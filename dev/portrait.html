@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portrait development</title>
+    <style>
+      body { margin: 1lh 2ch; background: var(--bg); color: var(--fg); font: var(--fs)/var(--lh) var(--font); }
+      h1 { font-size: 1em; color: var(--bright); }
+      .controls { display: flex; flex-wrap: wrap; gap: 1ch; margin: 1lh 0; }
+      .controls button { border: 1px solid var(--dim); padding: .25lh 1ch; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; }
+      .controls button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; background: var(--fg); color: var(--bg); }
+      ::selection { background: var(--fg); color: var(--bg); }
+      #status { color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <h1>portrait / 144 x 144 pixels</h1>
+    <div id="portrait"></div>
+    <div class="controls">
+      <button id="replay" type="button">[replay decode-in]</button>
+      <button id="reduced" type="button" aria-pressed="false">[reduced motion: off]</button>
+      <button id="theme" type="button" aria-pressed="false">[light theme: off]</button>
+    </div>
+    <p id="status" role="status">Press the portrait for sunglasses.</p>
+    <script type="module">
+      import '../src/tokens.css';
+      import { mountPortrait } from '../src/portrait.ts';
+      const target = document.querySelector('#portrait');
+      const status = document.querySelector('#status');
+      const reduced = document.querySelector('#reduced');
+      const theme = document.querySelector('#theme');
+      let reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function mount() {
+        reduced.setAttribute('aria-pressed', String(reducedMotion));
+        reduced.textContent = `[reduced motion: ${reducedMotion ? 'on' : 'off'}]`;
+        status.textContent = 'Press the portrait for sunglasses.';
+        return mountPortrait(target, { reducedMotion, onShades(on) {
+          status.textContent = on ? 'Sunglasses landed.' : 'Sunglasses lifted.';
+        } });
+      }
+      let portrait = mount();
+      document.querySelector('#replay').addEventListener('click', () => portrait.replay());
+      reduced.addEventListener('click', () => {
+        portrait.destroy();
+        reducedMotion = !reducedMotion;
+        portrait = mount();
+      });
+      theme.addEventListener('click', () => {
+        const on = document.documentElement.classList.toggle('light');
+        theme.setAttribute('aria-pressed', String(on));
+        theme.textContent = `[light theme: ${on ? 'on' : 'off'}]`;
+      });
+      addEventListener('pagehide', () => portrait.destroy());
+    </script>
+  </body>
+</html>

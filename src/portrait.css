@@ -1,0 +1,27 @@
+.portrait {
+  display: block;
+  width: 288px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  line-height: 0;
+  touch-action: manipulation;
+}
+
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.portrait:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 4px;
+  background: var(--fg);
+  color: var(--bg);
+}

@@ -1,0 +1,22 @@
+.egg-program { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; height: 100%; min-width: 0; background: var(--bg); color: var(--fg); font: var(--fs)/var(--lh) var(--font); padding: .5lh 1ch; }
+.egg-program ::selection { background: var(--fg); color: var(--bg); }
+.egg-program pre { margin: 0; font: inherit; white-space: pre; }
+.egg-program .egg-body { flex: 1; min-height: 0; overflow: auto; scrollbar-color: var(--dim) var(--bg); }
+.egg-program .egg-footer { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin-top: 1lh; }
+.egg-program button { border: 0; padding: 0; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; text-align: left; }
+.egg-program button:hover, .egg-program button:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; }
+.egg-program .egg-reverse { background: var(--fg); color: var(--bg); }
+.egg-program .egg-dim { color: var(--dim); }
+.egg-program .egg-error { color: var(--bright); font-weight: 700; min-height: 1lh; }
+.egg-program .egg-vim-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.egg-program .egg-vim { display: flex; flex-direction: column; }
+.egg-program .egg-tildes { color: var(--dim); flex: 1; overflow: hidden; }
+.egg-program .egg-tracks { display: grid; gap: .25lh; margin: 1lh 0; }
+.egg-program .egg-tracks button { overflow-wrap: anywhere; }
+.egg-program canvas { display: block; width: 100%; height: 100%; }
+.egg-program.egg-matrix { position: relative; padding: 0; }
+.egg-matrix .egg-footer { position: absolute; bottom: .5lh; right: 1ch; margin: 0; }
+.egg-train .egg-body { display: flex; align-items: center; overflow: hidden; }
+.egg-train pre { flex-shrink: 0; line-height: 1; }
+.egg-program a { color: var(--fg); text-decoration: underline; text-underline-offset: .15em; }
+@media (max-width: 719px) { .egg-program { padding: .5lh .5ch; } }

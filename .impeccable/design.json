@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T03:42:21-08:00",
+  "title": "Design System: jare-dev",
+  "extensions": {
+    "colorMeta": {
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Dark Bg",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "dark-fg": {
+        "role": "neutral",
+        "displayName": "Dark Fg",
+        "canonical": "#c8c8c8",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "dark-bright": {
+        "role": "primary",
+        "displayName": "Dark Bright",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "dark-dim": {
+        "role": "neutral",
+        "displayName": "Dark Dim",
+        "canonical": "#8a8a8a",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "light-bg": {
+        "role": "neutral",
+        "displayName": "Light Bg",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "light-fg": {
+        "role": "neutral",
+        "displayName": "Light Fg",
+        "canonical": "#2b2b2b",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "light-bright": {
+        "role": "primary",
+        "displayName": "Light Bright",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "light-dim": {
+        "role": "neutral",
+        "displayName": "Light Dim",
+        "canonical": "#5c5c5c",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(73% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Console body",
+        "purpose": "Terminus with the documented monospace fallback stack; base cell below 900px."
+      },
+      "body-desktop": {
+        "displayName": "Desktop cell",
+        "purpose": "Same Terminus cell from 900px."
+      },
+      "body-wide": {
+        "displayName": "Wide cell",
+        "purpose": "Same Terminus cell from 1800px."
+      },
+      "emphasis": {
+        "displayName": "Bright bold emphasis",
+        "purpose": "Headings, facts labels and semantic emphasis inherit the current cell size."
+      },
+      "art": {
+        "displayName": "Text art",
+        "purpose": "Tight preformatted box drawing and ASCII train, not prose."
+      },
+      "crt": {
+        "displayName": "CRT alternate",
+        "purpose": "IBM VGA 8x16, then Terminus and monospace; enabled only in CRT mode."
+      }
+    },
+    "shadows": [
+      {
+        "name": "crt-text-glow",
+        "value": "0 0 .35em color-mix(in srgb, var(--bright) 60%, transparent)",
+        "purpose": "Dark CRT mode only; light CRT removes it. No box shadows in the default console."
+      }
+    ],
+    "motion": [
+      {
+        "name": "command-type",
+        "value": "200ms total",
+        "purpose": "Default and clicked commands type, then output prints at once; reduced motion removes typing."
+      },
+      {
+        "name": "cursor-blink",
+        "value": "1s steps(1) infinite",
+        "purpose": "Block cursor hides at 50%; solid under reduced motion."
+      },
+      {
+        "name": "boot",
+        "value": "4000ms",
+        "purpose": "Kernel cadence 80ms; service cadence 170ms; login 60ms/character; attach 25ms/character. Any key or non-link click skips; reduced motion bypasses."
+      },
+      {
+        "name": "portrait-decode",
+        "value": "1000ms",
+        "purpose": "Random pixel threshold 0.6*r + 0.4*y/144, refreshed at roughly 50ms; no decode under reduced motion."
+      },
+      {
+        "name": "portrait-shimmer",
+        "value": "250ms",
+        "purpose": "Atkinson redither with uniform noise of plus or minus 10; disabled under reduced motion."
+      },
+      {
+        "name": "portrait-blink",
+        "value": "140ms every 4000–7000ms",
+        "purpose": "Eyelid patches; suppressed under sunglasses and reduced motion."
+      },
+      {
+        "name": "portrait-sunglasses",
+        "value": "12 steps × 50ms",
+        "purpose": "600ms portrait-only pixel slide; immediate under reduced motion."
+      },
+      {
+        "name": "crt-flicker",
+        "value": "120ms steps(1) infinite",
+        "purpose": "Opacity 1 to 0.97; disabled under reduced motion."
+      },
+      {
+        "name": "process-monitor",
+        "value": "1000ms",
+        "purpose": "CPU figures jitter; static under reduced motion."
+      },
+      {
+        "name": "matrix",
+        "value": "50ms frames",
+        "purpose": "Bright heads, foreground trails and an 8% background wash; disabled under reduced motion."
+      },
+      {
+        "name": "train",
+        "value": "3000ms",
+        "purpose": "Right-to-left ASCII train; static output under reduced motion."
+      },
+      {
+        "name": "copy-feedback",
+        "value": "2000ms",
+        "purpose": "Copy button temporarily reports copied or failure, then restores its label."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stacked-console",
+        "value": "max-width: 719px"
+      },
+      {
+        "name": "desktop-cell",
+        "value": "min-width: 900px"
+      },
+      {
+        "name": "wide-cell",
+        "value": "min-width: 1800px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Underlined text action",
+      "kind": "button",
+      "refersTo": "text-button",
+      "description": "The borderless text control used for copy actions and small terminal controls.",
+      "html": "<button class=\"ds-text-action\">[copy]</button>",
+      "css": ".ds-text-action { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); border: 0; border-radius: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: .15em; } .ds-text-action:hover { color: var(--bright); } .ds-text-action:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; }"
+    },
+    {
+      "name": "Shell prompt",
+      "kind": "input",
+      "description": "A visible command mirror overlaid with a transparent native input; the app synchronizes its text.",
+      "html": "<label class=\"ds-prompt\"><span>guest@jare-dev:~$ </span><span>help</span><span class=\"ds-cursor\">█</span><input class=\"ds-shell-input\" aria-label=\"Shell command\" value=\"help\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></label>",
+      "css": ".ds-prompt { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: block; position: relative; max-width: 80ch; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; } .ds-shell-input { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); position: absolute; inset: 0; opacity: 0; width: 100%; padding: 0; border: 0; caret-color: var(--bright); } .ds-prompt:focus-within { outline: 1px solid var(--dim); outline-offset: 2px; } .ds-cursor { color: var(--bright); animation: ds-cursor-blink 1s steps(1) infinite; } @keyframes ds-cursor-blink { 50% { visibility: hidden; } } @media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }"
+    },
+    {
+      "name": "Login field",
+      "kind": "input",
+      "description": "The visible field on the plain console login screen; not a modal.",
+      "html": "<label class=\"ds-login\">jare-dev login: <input aria-label=\"User name\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></label>",
+      "css": ".ds-login, .ds-login input { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); } .ds-login input { max-width: 70vw; border: 0; border-bottom: 1px solid var(--dim); border-radius: 0; caret-color: var(--bright); } .ds-login input:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; }"
+    },
+    {
+      "name": "tmux status bar",
+      "kind": "nav",
+      "refersTo": "statusbar",
+      "description": "Wrapping reverse-video window links with the current window un-reversed and a separate resume link.",
+      "html": "<nav class=\"ds-statusbar\" aria-label=\"Terminal windows\"><span class=\"ds-session\">[jare-dev]</span><span class=\"ds-windows\"><a href=\"#home\" aria-current=\"page\">0:home*</a><a href=\"#work\">1:work</a><a href=\"#projects\">2:projects-</a><a href=\"#skills\">3:skills</a><a href=\"#school\">4:school</a><a href=\"#fun\">5:fun</a><a href=\"#contact\">6:contact</a></span><span class=\"ds-right\"><a href=\"/resume_jared_lyon.pdf\" target=\"_blank\" rel=\"noopener\">resume.pdf</a></span></nav>",
+      "css": ".ds-statusbar { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1ch; padding: 0 1ch; color: var(--bg); background: var(--fg); } .ds-windows { display: flex; flex-wrap: wrap; column-gap: 1ch; } .ds-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0 2ch; } .ds-statusbar a { color: inherit; text-decoration: underline; text-underline-offset: .15em; } .ds-statusbar a[aria-current] { color: var(--fg); background: var(--bg); } .ds-statusbar a:hover { color: var(--bg); font-weight: 700; } .ds-statusbar a:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; } @media (max-width: 719px) { .ds-session { display: none; } .ds-windows { display: contents; } .ds-right { margin-left: 0; } }"
+    },
+    {
+      "name": "Neofetch facts",
+      "kind": "custom",
+      "description": "Bright labels and aligned values are the console information display, without a card surface.",
+      "html": "<div class=\"ds-facts\"><p class=\"ds-facts-head\">jared@jare-dev</p><p class=\"ds-facts-head\">--------------</p><dl><div><dt>Name</dt><dd>Jared Lyon</dd></div><div><dt>Role</dt><dd>ML/AI Engineer @ Neptune Ops</dd></div><div><dt>Focus</dt><dd>LLM agents, RAG, fine-tuning</dd></div><div><dt>Resume</dt><dd><a href=\"/resume_jared_lyon.pdf\" target=\"_blank\" rel=\"noopener\">resume.pdf</a></dd></div></dl></div>",
+      "css": ".ds-facts { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); min-width: 0; max-width: 80ch; } .ds-facts-head { margin: 0; color: var(--bright); } .ds-facts dl { margin: .5lh 0; } .ds-facts dl > div { display: grid; grid-template-columns: 10ch minmax(0, 1fr); } .ds-facts dt { color: var(--bright); font-weight: 700; } .ds-facts dd { margin: 0; } .ds-facts a { color: inherit; text-decoration: underline; text-underline-offset: .15em; } .ds-facts a:hover { color: var(--bright); } .ds-facts a:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; } @media (max-width: 719px) { .ds-facts dl > div { grid-template-columns: 9ch minmax(0, 1fr); } }"
+    },
+    {
+      "name": "File listing row",
+      "kind": "custom",
+      "description": "Aligned bright filename links and quiet metadata become a stacked row on phones.",
+      "html": "<div class=\"ds-file\"><span class=\"ds-permissions\">-rw-r--r--  </span><span class=\"ds-date\">now  </span><a href=\"/projects/calfog\">calfog.md</a><span class=\"ds-summary\">  ML forecasting for California tule fog</span></div>",
+      "css": ".ds-file { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); max-width: 80ch; white-space: pre-wrap; overflow-wrap: anywhere; } .ds-permissions, .ds-date { color: var(--dim); } .ds-file a { justify-self: start; color: var(--bright); text-decoration: underline; text-underline-offset: .15em; } .ds-file a:hover { color: var(--bright); } .ds-file a:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; } @media (max-width: 719px) { .ds-file { display: block; } .ds-permissions { display: none; } .ds-date { font-size: .875em; } .ds-summary { display: block; padding-left: 2ch; color: var(--dim); } }"
+    },
+    {
+      "name": "Program footer",
+      "kind": "custom",
+      "description": "A wrapping pager status line and visible quit control; program exits also invert on hover.",
+      "html": "<footer class=\"ds-program-footer\"><span class=\"ds-reverse\"> Manual page jared(1) (press q to quit)</span><button>[q]</button></footer>",
+      "css": ".ds-program-footer { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2ch; margin-top: 1lh; } .ds-reverse { background: var(--fg); color: var(--bg); } .ds-program-footer button { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); padding: 0; border: 0; border-radius: 0; text-align: left; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; } .ds-program-footer button:hover, .ds-program-footer button:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The jare-dev Linux Console",
+    "overview": "The interface is a crisp virtual console: left-aligned command output, a working prompt, bitmap lettering and a reverse-video tmux bar. Dense text is the material, not decoration around a conventional portfolio. The voice is dry and lightly self-deprecating; actual content stays readable without using the shell.\n\nBlack, white and grey carry every ordinary state. Weight, spacing and inversion establish hierarchy rather than a display-size headline or accent colour. The dithered photographic portrait gives the console a human subject without softening its square, character-cell geometry. CRT is an explicit alternate mode, not the default atmosphere.",
+    "keyCharacteristics": [
+      "One character-cell scale per viewport, with bold bright emphasis.",
+      "Flat, full-bleed output with an 80-column reading measure.",
+      "Underlined text actions and reverse-video navigation and focus.",
+      "Pixelated photographic portrait and terminal-native text glyphs.",
+      "Immediate output; short command typing and opt-in terminal programs."
+    ],
+    "rules": [
+      {
+        "name": "The Four Inks Rule",
+        "body": "Use the active theme's background, foreground, bright and dim variables; inversion changes their assignment, not the palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Cell Rule",
+        "body": "Do not add a marketing type ramp; distinguish console roles with weight, ink, whitespace and reverse video.",
+        "section": "typography"
+      },
+      {
+        "name": "The CRT Exception Rule",
+        "body": "Only CRT mode adds scanlines, a vignette and flicker. Its dark-theme text glow is `0 0 .35em color-mix(in srgb, var(--bright) 60%, transparent)`; light CRT disables the text glow. The overlay is fixed and pointer-transparent. Scanlines alternate transparent two-pixel bands with a one-pixel band mixed from console ground at 35%; the vignette starts at 60% and reaches a 70% ground mix at the edge.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the four active colour variables for text, controls and canvas drawing.",
+      "Do keep output left-aligned and at most 80ch wide.",
+      "Do express hierarchy with bright bold ink, quiet metadata and reverse-video state.",
+      "Do preserve underlined actions, visible keyboard focus and a visible program exit.",
+      "Do honour reduced motion and keep portrait pixels crisp."
+    ],
+    "donts": [
+      "Don't introduce accent colours, rounded cards or decorative gradients into the normal console.",
+      "Don't replace Terminus with a proportional display face or add a headline-size ramp.",
+      "Don't turn terminal text glyphs into an unrelated drawn-icon language.",
+      "Don't generalize portrait slides, matrix trails or CRT glow into ordinary interface transitions.",
+      "Don't make typing the only route to content or hide the resume behind a command."
+    ]
+  }
+}

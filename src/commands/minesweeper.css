@@ -1,0 +1,39 @@
+.minesweeper {
+  padding: 0.5lh 1ch;
+  max-width: 80ch;
+  color: var(--fg);
+  background: var(--bg);
+  font: var(--fs)/var(--lh) var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.minesweeper p { margin: 0 0 1lh; }
+.minesweeper-header { color: var(--bright); font-weight: 700; }
+.minesweeper-help { color: var(--dim); }
+.minesweeper-grid { display: grid; grid-template-columns: repeat(9, 3ch); width: max-content; }
+.minesweeper button {
+  appearance: none;
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.minesweeper-cell { padding: 0; min-height: 1.75em; white-space: pre; }
+.minesweeper button:hover { color: var(--bright); }
+.minesweeper .cursor,
+.minesweeper button:focus-visible {
+  background: var(--fg);
+  color: var(--bg);
+  outline: 1px solid var(--bright);
+  outline-offset: 2px;
+}
+.minesweeper .minesweeper-result { margin-top: 1lh; color: var(--bright); }
+.minesweeper-controls { display: flex; gap: 1ch; flex-wrap: wrap; }
+.minesweeper-controls button { padding: 0.25em 0; min-height: 2em; }
+.minesweeper ::selection { background: var(--fg); color: var(--bg); }
+@media (max-width: 719px) {
+  .minesweeper-cell { min-height: 2.25em; }
+}

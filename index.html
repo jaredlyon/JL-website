@@ -1,13 +1,365 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/mario.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>jaredalyon.dev</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<html lang="en" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Jared Lyon - ML/AI Engineer</title>
+<meta name="description" content="Jared Lyon is an ML/AI engineer at Neptune Ops building LLM agents and RAG systems, and an MS Data Science student at UC Irvine.">
+<link rel="canonical" href="https://jaredalyon.dev/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/terminus-regular.woff" as="font" type="font/woff" crossorigin>
+<meta property="og:title" content="Jared Lyon - ML/AI Engineer">
+<meta property="og:description" content="LLM agents, RAG and fine-tuning at Neptune Ops. MS Data Science, UC Irvine.">
+<meta property="og:image" content="https://jaredalyon.dev/og.png">
+<meta property="og:url" content="https://jaredalyon.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body>
+<nav class="statusbar" aria-label="Windows">
+  <span class="session">[jare-dev]</span>
+  <span class="windows">
+    <a href="/#home" data-window="home" aria-current="page">0:home</a>
+    <a href="/work#work" data-window="work">1:work</a>
+    <a href="/projects#projects" data-window="projects">2:projects</a>
+    <a href="/skills#skills" data-window="skills">3:skills</a>
+    <a href="/school#school" data-window="school">4:school</a>
+    <a href="/fun#fun" data-window="fun">5:fun</a>
+    <a href="/contact#contact" data-window="contact">6:contact</a>
+  </span>
+  <span class="right">
+    <span class="note" hidden></span>
+    <a class="resume" href="/resume_jared_lyon.pdf" target="_blank" rel="noopener">resume.pdf</a>
+    <span class="clock"></span>
+  </span>
+</nav>
+<main class="viewport" tabindex="-1">
+<div id="content">
+
+<section id="home" data-window="home">
+  <h1>Jared Lyon</h1>
+  <div class="neofetch-static">
+    <img class="portrait-static" src="/portrait.png" width="288" height="288" alt="Portrait of Jared Lyon">
+    <div class="facts" data-neofetch>
+      <p class="facts-head">jared@jare-dev</p>
+      <p class="facts-rule" aria-hidden="true">--------------</p>
+      <dl>
+        <div><dt>Name</dt><dd>Jared Lyon</dd></div>
+        <div><dt>Role</dt><dd>ML/AI Engineer @ Neptune Ops</dd></div>
+        <div><dt>School</dt><dd>MS Data Science, UC Irvine (Dec 2026)</dd></div>
+        <div><dt>Location</dt><dd>San Francisco Bay Area, CA</dd></div>
+        <div><dt>Focus</dt><dd>LLM agents, RAG, fine-tuning</dd></div>
+        <div><dt>GPU</dt><dd>NVIDIA DGX Spark, 128 GB unified</dd></div>
+        <div><dt>Uptime</dt><dd data-uptime>7 years building things</dd></div>
+        <div><dt>Packages</dt><dd>13 projects, 15 upstream PRs, 1 paper</dd></div>
+        <div><dt>Resume</dt><dd><a href="/resume_jared_lyon.pdf" target="_blank" rel="noopener">resume.pdf</a></dd></div>
+        <div><dt>Links</dt><dd><a href="https://github.com/jaredlyon" target="_blank" rel="noopener">github</a>  <a href="https://www.linkedin.com/in/jaredalyon/" target="_blank" rel="noopener">linkedin</a>  <a href="mailto:jaredalyon@gmail.com">email</a></dd></div>
+      </dl>
+      <p class="facts-palette" aria-hidden="true">░░▒▒▓▓██</p>
+    </div>
+  </div>
+  <article data-path="about.md">
+    <p>Hey there! I'm Jared. I'm an ML/AI engineer at Neptune Ops, where I build LLM research agents, RAG systems and the infrastructure under them. I'm also finishing a master's in Data Science at UC Irvine in December 2026.</p>
+    <p>Before this I studied Computer Science and Biology at Northeastern, helped lead the assistant teaching team for its database course, and built bioinformatics data pipelines at MIT's BioMicro Center.</p>
+    <p>Off the clock I run a DGX Spark home lab, contribute to open-source coding agents, build custom PCs and produce short films. I'm always happy to talk about interesting ML/AI work: <a href="mailto:jaredalyon@gmail.com">jaredalyon@gmail.com</a></p>
+  </article>
+</section>
+
+<section id="work" data-window="work">
+  <h2>~/work</h2>
+  <article class="entry" data-path="work/neptune-ops.md" data-date="now" data-summary="ML/AI Engineer">
+    <h3>Neptune Ops | ML/AI Engineer</h3>
+    <p class="meta">San Francisco, CA (Hybrid) · March 2026 - Present</p>
+    <ul>
+      <li>Built a multi-stage LLM research agent (Claude Sonnet/Haiku with web search, OpenAI GPT) that finds influential people for precision digital advocacy campaigns and writes source-grounded profile cards, with a grounding gate that rejects any claim without a verified source</li>
+      <li>Building a DPO fine-tuning pipeline that turns analysts’ card picks into preference pairs to train a self-hosted Qwen writer model served with vLLM</li>
+      <li>Developed an agentic RAG service (LangChain, Qdrant, PyTorch, FastAPI) that indexes documents and relationship graphs to ground LLM generation across a multi-host system</li>
+      <li>Shipped FastAPI + Next.js analyst and client apps on AWS (EC2, EKS) over a shared Neon Postgres database, with schema migrations, row-level security, and GitHub Actions/OpenTofu CI/CD with 100% test-coverage gates and Slack alerting</li>
+    </ul>
+  </article>
+  <article class="entry" data-path="work/mit-biomicro.md" data-date="Jun 2024" data-summary="Bioinformatics Co-op">
+    <h3>MIT BioMicro Center | Bioinformatics Co-op</h3>
+    <p class="meta">Cambridge, MA · January 2024 - June 2024</p>
+    <ul>
+      <li>Managed data discovery, standardization and organization for graduate and postdoc manuscripts in systems biology, chemical engineering and bioengineering</li>
+      <li>Analyzed user workflows and toolchains to guide upcoming releases of the open-source NextSEEK data management software</li>
+      <li>Built automated data pipelines for 100,000+ samples across 70+ data types for PIs in consortia including the MIT Superfund Research Program and Hi-IMPAcTB</li>
+    </ul>
+    <p class="links"><a href="https://github.com/BMCBCC/NExtSEEK" target="_blank" rel="noopener">github.com/BMCBCC/NExtSEEK</a></p>
+  </article>
+  <article class="entry" data-path="work/northeastern-ta.md" data-date="Dec 2024" data-summary="Head Teaching Assistant">
+    <h3>Northeastern University | Head Teaching Assistant</h3>
+    <p class="meta">Boston, MA · May 2023 - December 2024</p>
+    <ul>
+      <li>Served as head TA for CS 3200 Database Design for 2 semesters</li>
+      <li>Led teams of 9-12 TAs: ran course logistics, hosted 80-150 weekly office hours, wrote grading rubrics, graded assignments and labs, and supported 200-300 students per semester</li>
+      <li>Assisted in teaching Object-Oriented Design (CS 3500), Database Design (CS 3200) and First-Year Seminar (CS 1200) for 5 consecutive semesters</li>
+    </ul>
+  </article>
+  <article class="entry" data-path="work/electric-racing.md" data-date="Jun 2023" data-summary="Developer &amp; Product Analyst">
+    <h3>Northeastern Electric Racing | Developer &amp; Product Analyst</h3>
+    <p class="meta">Boston, MA · September 2022 - June 2023</p>
+    <ul>
+      <li>Developed backend test suites for Prisma ORM supporting FinishLine, a custom project management dashboard</li>
+      <li>Translated engineering leads’ requests into ticket documentation for the dev team</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Northeastern-Electric-Racing/FinishLine" target="_blank" rel="noopener">github.com/Northeastern-Electric-Racing/FinishLine</a></p>
+  </article>
+  <article class="entry" data-path="work/teaspoon.md" data-date="Aug 2023" data-summary="Shift Lead">
+    <h3>Teaspoon Campbell | Shift Lead</h3>
+    <p class="meta">Campbell, CA · (Seasonal) May 2019 - August 2023</p>
+    <ul>
+      <li>Led teams of 2-5 baristas making 500-1,200 handcrafted boba drinks per day in a fast-paced environment</li>
+      <li>Trained new cashiers and baristas in café procedures, health codes and customer service</li>
+    </ul>
+  </article>
+</section>
+
+<section id="projects" data-window="projects">
+  <h2>~/projects</h2>
+  <article class="entry" data-path="projects/calfog.md" data-date="now" data-summary="ML forecasting for California tule fog">
+    <h3>CalFog: ML Forecasting for California Tule Fog</h3>
+    <p class="meta">Solo Project · March 2026 - Present</p>
+    <ul>
+      <li>Built an hourly fog-forecasting pipeline for 5 Central Valley airports from NOAA visibility reports (18 ordinal classes), weather and EPA air-quality data</li>
+      <li>Compared logistic regression, temporal CNNs (PyTorch) and stacked ensembles with significance testing; deployed a live shadow-mode evaluator on a DGX Spark</li>
+      <li>Ran a 35-finding correctness audit (including a one-hour data-leakage bug) and froze a pre-registered analysis plan before regenerating all results</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/calfog.io" target="_blank" rel="noopener">github.com/jaredlyon/calfog.io</a></p>
+  </article>
+  <article class="entry" data-path="projects/copd-capstone.md" data-date="now" data-summary="Synthetic COPD patient data from MIMIC-IV (UCI capstone)">
+    <h3>COPD Synthetic Patient Data from MIMIC-IV</h3>
+    <p class="meta">UCI Capstone, Group Project · September 2026 - Present</p>
+    <ul>
+      <li>Generated synthetic longitudinal lab histories for COPD patients from a credentialed MIMIC-IV extract (800 patients, ~415k lab records, 680 lab types)</li>
+      <li>Built and compared six generators, from CART, mixed-effects and Gaussian-copula models (R) to VAE, transformer and diffusion models (PyTorch, Ray Tune)</li>
+      <li>Scored each generator’s downstream utility with a repeated-sampling evaluation harness</li>
+    </ul>
+  </article>
+  <article class="entry" data-path="projects/oh-my-pi.md" data-date="now" data-summary="15 merged PRs to an open-source AI coding-agent CLI">
+    <h3>oh-my-pi (AI Coding Agent CLI)</h3>
+    <p class="meta">Open-Source Contributor · October 2026 - Present</p>
+    <ul>
+      <li>Merged 15 PRs into an open-source TypeScript AI coding-agent CLI, fixing Kitty-protocol image rendering in its terminal UI (format conversion, placement cleanup, SVG caching) and making its event-loop watchdog attribute stalls to their source</li>
+      <li>Consolidated duplicated helpers (slugs, tool-call IDs, harness paths) into shared utilities, fixed theme-dependent Markdown rendering, and kept "."/".." session IDs from escaping the local storage root</li>
+    </ul>
+    <p class="links"><a href="https://github.com/can1357/oh-my-pi/pulls/jaredlyon" target="_blank" rel="noopener">github.com/can1357/oh-my-pi/pulls/jaredlyon</a></p>
+  </article>
+  <article class="entry" data-path="projects/dynmap-updated.md" data-date="now" data-summary="Dynmap ported to Minecraft 26.x for Paper and Fabric">
+    <h3>dynmap-updated</h3>
+    <p class="meta">Open-Source Fork Maintainer · July 2026 - Present</p>
+    <ul>
+      <li>Ported Dynmap, the live browser map for Minecraft servers, to Minecraft 26.2 and 26.3 on both Paper and Fabric (Java 25), moving the Fabric module from Yarn to official names</li>
+      <li>Fixed empty maps caused by 26.x block-palette changes; 4 releases with 180+ downloads</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/dynmap-updated" target="_blank" rel="noopener">github.com/jaredlyon/dynmap-updated</a></p>
+  </article>
+  <article class="entry" data-path="projects/company-brain.md" data-date="Oct 2026" data-summary="Permission-aware company knowledge base; 2nd place at a hackathon">
+    <h3>Company Brain</h3>
+    <p class="meta">2nd Place, SF Tech Week Hackathon (Cognee × Scalekit × Respan) · October 2026</p>
+    <ul>
+      <li>Built the memory/API layer of a permission-aware company knowledge base with one teammate: Slack, GitHub and HubSpot data in a Cognee knowledge graph with per-client access control, served by FastAPI with local Nemotron embeddings on a DGX Spark</li>
+      <li>Wrote a 14-scenario evaluation harness (deterministic checks + LLM judge, traced in Respan); adding the CRM as a third source raised the pass rate from 4/11 to 11/11</li>
+    </ul>
+    <p class="links"><a href="https://github.com/curranToir/october-7-th-hack-a-ton" target="_blank" rel="noopener">github.com/curranToir/october-7-th-hack-a-ton</a></p>
+  </article>
+  <article class="entry" data-path="projects/qwencraft.md" data-date="Oct 2026" data-summary="A local Qwen model plays Minecraft">
+    <h3>qwencraft</h3>
+    <p class="meta">Solo Project · October 2026</p>
+    <ul>
+      <li>Built a harness that lets a local Qwen model, served with vLLM on a DGX Spark, play Minecraft 26.3 through tool calls: a TypeScript planner drives a custom Fabric mod, MCPFabric and Baritone, with survival reflexes, safety guards and memory</li>
+      <li>Benchmarked it on a test server: it gathered wood and crafted a pickaxe unaided, killed 4 mobs in 8.4 seconds, and answered player chat within 5 seconds while mining</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/qwencraft" target="_blank" rel="noopener">github.com/jaredlyon/qwencraft</a></p>
+  </article>
+  <article class="entry" data-path="projects/herdr-respan-adapter.md" data-date="Oct 2026" data-summary="Rust plugin that traces coding agents to Respan">
+    <h3>herdr-respan-adapter</h3>
+    <p class="meta">Solo Project · October 2026</p>
+    <ul>
+      <li>Built a Rust plugin for herdr, a terminal workspace for coding agents, that traces 12 agent CLIs (Claude Code, Codex, omp, Gemini and more) to the Respan observability API: prompts, tool calls, subagents, token usage and timing</li>
+      <li>Added secret redaction and offline spooling, CI on Linux, macOS and Windows, and 5 releases with binaries for 5 targets</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/herdr-respan-adapter" target="_blank" rel="noopener">github.com/jaredlyon/herdr-respan-adapter</a></p>
+  </article>
+  <article class="entry" data-path="projects/svi-fema.md" data-date="Mar 2026" data-summary="Do social-vulnerability scores predict FEMA aid? Graph models vs an MLP">
+    <h3>SVI x FEMA Spatial Graph Modeling</h3>
+    <p class="meta">UCI CS 273P, Group Project · March 2026</p>
+    <ul>
+      <li>Tested whether CDC social-vulnerability indicators and county adjacency predict FEMA household disaster aid across about 3,100 US counties</li>
+      <li>Built the evaluation pipeline and the graph-attention and residual GCN experiments (PyTorch); a plain MLP beat the GCN on held-out counties (R² 0.57 vs 0.40)</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/svi-fema-spatial-graph-modeling" target="_blank" rel="noopener">github.com/jaredlyon/svi-fema-spatial-graph-modeling</a></p>
+  </article>
+  <article class="entry" data-path="projects/minesweeper-3d.md" data-date="Dec 2025" data-summary="3D Minesweeper solved with a Dueling DQN">
+    <h3>Solving 3D Minesweeper via 3D Dueling CNN</h3>
+    <p class="meta">Group Project · September 2025 - December 2025</p>
+    <ul>
+      <li>Built a 3D Minesweeper AI framework in a custom Gymnasium environment comparing 4 agents (Random, Heuristic, Bayesian, Deep Q-Network) on 5×5×5 boards with 5-10 mines</li>
+      <li>Engineered a Dueling Double DQN with 3D CNNs, multi-channel state augmentation and hybrid action selection, raising win rate from 0.5% to 50-70%</li>
+      <li>Pre-trained on 10k+ expert Bayesian transitions and stabilized 400k+ step GPU training with reward normalization and vectorized environments</li>
+    </ul>
+    <p class="links"><a href="https://github.com/DrNekoSenpai/CS271-Minesweeper/tree/dev" target="_blank" rel="noopener">github.com/DrNekoSenpai/CS271-Minesweeper</a></p>
+  </article>
+  <div data-dir="projects/archive" data-date="2021-25" data-summary="older projects">
+    <h3>~/projects/archive</h3>
+    <article class="entry" data-path="projects/archive/lol-pipeline.md" data-date="2025" data-summary="Which in-game stats decide a League match">
+      <h3>League of Legends Wincon Data Pipeline</h3>
+      <p class="meta">Solo Project · 2025</p>
+      <ul>
+        <li>Built a Python pipeline that pulls complete League of Legends match history, timeline and statistics from the public Riot API</li>
+        <li>Flattened 500,000+ timeline data points into an analysis-ready dataset of time-dependent player and team metrics</li>
+        <li>Applied XGBoost and feature-importance analysis to find which in-game statistics drive wins</li>
+      </ul>
+      <p class="links"><a href="https://github.com/jaredlyon/lol-gamestate-predictor" target="_blank" rel="noopener">github.com/jaredlyon/lol-gamestate-predictor</a></p>
+    </article>
+    <article class="entry" data-path="projects/archive/cryptocompress.md" data-date="Dec 2023" data-summary="C++ tool that compresses and encrypts text files">
+      <h3>CryptoCompress</h3>
+      <p class="meta">Solo Project · December 2023</p>
+      <ul>
+        <li>Engineered a C++ tool for simultaneous lossless compression and encryption of .txt files</li>
+        <li>Integrated Google brotli for compression and libsodium for cryptographic operations</li>
+      </ul>
+      <p class="links"><a href="https://github.com/jaredlyon/CryptoCompress" target="_blank" rel="noopener">github.com/jaredlyon/CryptoCompress</a></p>
+    </article>
+    <article class="entry" data-path="projects/archive/spoonerinv.md" data-date="Apr 2023" data-summary="Inventory database app for boba shops">
+      <h3>SpoonerInv</h3>
+      <p class="meta">Backend Developer · February - April 2023</p>
+      <ul>
+        <li>Designed and built an end-to-end data platform for inventory, ingredient and order tracking across multiple boba stores by region</li>
+        <li>Built the backend with MySQL 8 and Python Flask in a team of 4 over a 10-week sprint</li>
+      </ul>
+      <p class="links"><a href="https://github.com/jaredlyon/SpoonerInv" target="_blank" rel="noopener">github.com/jaredlyon/SpoonerInv</a></p>
+    </article>
+    <article class="entry" data-path="projects/archive/operation-politics.md" data-date="Nov 2022" data-summary="Bots for a several-thousand-member Discord community">
+      <h3>Operation Politics</h3>
+      <p class="meta">Lead Developer · October 2021 - November 2022</p>
+      <ul>
+        <li>Developed, maintained and hosted the bots behind a cross-ideological Discord community of several thousand members</li>
+        <li>Automated moderation and organization with Discord.js and discord.py</li>
+        <li>Designed a custom RethinkDB data store for 2,500+ users</li>
+      </ul>
+      <p class="links"><a href="https://github.com/jaredlyon/Operation-Politibot" target="_blank" rel="noopener">github.com/jaredlyon/Operation-Politibot</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="skills" data-window="skills">
+  <h2>~/skills</h2>
+  <article data-path="skills.txt">
+    <dl class="rows">
+      <div><dt>Languages</dt><dd>Python • TypeScript/JavaScript • SQL • Bash • Go • Rust • R • Java • C++/C • HTML/CSS</dd></div>
+      <div><dt>ML/AI</dt><dd>PyTorch • scikit-learn • XGBoost • LangChain • RAG • DPO fine-tuning • vLLM • Ollama • Claude &amp; OpenAI APIs</dd></div>
+      <div><dt>Data &amp; Backend</dt><dd>PostgreSQL (Neon) • Qdrant • SQLite • MongoDB • FastAPI • Next.js/React</dd></div>
+      <div><dt>Cloud &amp; DevOps</dt><dd>Docker • OpenTofu/Terraform • GitHub Actions • Linux (Ubuntu/Debian) • LXD</dd></div>
+      <div><dt>AWS</dt><dd>EC2 • EKS • ECR • S3 • IAM • VPC • Route 53 • CloudFront • WAF • CloudWatch • SNS • SQS • Secrets Manager • SSM • KMS • Lambda</dd></div>
+      <div><dt>Tools</dt><dd>omp (oh-my-pi) • Claude Code • Codex CLI • Git • VSCode • Jupyter • RStudio • IntelliJ</dd></div>
+    </dl>
+  </article>
+</section>
+
+<section id="school" data-window="school">
+  <h2>~/school</h2>
+  <article class="entry" data-path="school/uci.md" data-date="Dec 2026" data-summary="Master of Data Science">
+    <h3>University of California, Irvine</h3>
+    <p class="meta">Master of Data Science, Bren School of Information &amp; Computer Sciences · finishing December 2026 · GPA 3.678 / 4.000</p>
+    <ul>
+      <li>Coursework: Machine Learning with Generative Models, Data Science Capstone, Neural Nets &amp; Deep Learning, Statistical Methods II, Fundamentals of Algorithms w/ Applications, Data Structures w/ Applications, Machine Learning &amp; Data Mining, Intermediate Probability &amp; Statistical Theory II, Statistical Methods I, Introduction to Artificial Intelligence, Intermediate Probability &amp; Statistical Theory I, Databases &amp; Data Management</li>
+    </ul>
+  </article>
+  <article class="entry" data-path="school/northeastern.md" data-date="Dec 2024" data-summary="BS, Computer Science &amp; Biology">
+    <h3>Northeastern University</h3>
+    <p class="meta">BS, Combined Major in Computer Science &amp; Biology, Minor in Law &amp; Public Policy · Khoury College of Computer Sciences · GPA 3.680 / 4.000</p>
+    <ul>
+      <li>Coursework: Software Development, Large Scale Information Storage &amp; Retrieval, Computational Methods in Bioinformatics, Algorithms &amp; Data, Programming in C++, Theory of Computation, Object-Oriented Design, Database Design, Fundamentals in Computer Science I &amp; II, Biology Capstone Project, Neurobiology, Organic Chemistry I &amp; II, Biochemistry, Biology Project Lab, Biostatistics, Medical Microbiology</li>
+      <li>Activities &amp; Societies: Northeastern Electric Racing Software Solutions Team, NU Barkada</li>
+      <li>Awards: Dean’s List x4, Academic Excellence Merit Scholarship</li>
+    </ul>
+  </article>
+  <article class="entry" data-path="school/paper.md" data-date="2024" data-summary="FAIR data management, Frontiers in Immunology">
+    <h3>Publication</h3>
+    <ul>
+      <li>Mugahid, D., <strong>Lyon, J.</strong>, Demurjian, C., Eolin, N., Whittaker, C., Godek, M., Lauffenburger, D. A., Fortune, S., &amp; Levine, S. (2024). A practical guide to FAIR data management in the age of multi-OMICS and AI. <em>Frontiers in Immunology: Microbial Immunology.</em> 15:1439434.</li>
+    </ul>
+    <p class="links"><a href="https://doi.org/10.3389/fimmu.2024.1439434" target="_blank" rel="noopener">doi.org/10.3389/fimmu.2024.1439434</a></p>
+  </article>
+</section>
+
+<section id="fun" data-window="fun">
+  <h2>~/fun</h2>
+  <article class="entry" data-path="fun/homelab.md" data-date="now" data-summary="Home lab &amp; custom PC building">
+    <h3>Home Lab &amp; Custom PC Building</h3>
+    <p class="meta">Personal &amp; Freelance · March 2019 - Present</p>
+    <ul>
+      <li>Run an NVIDIA DGX Spark (GB10 Grace Blackwell, 128 GB unified memory) as a personal ML workstation and server</li>
+      <li>Serve open-weight LLMs locally (Qwen 27B with vLLM, Ollama) for coding agents, RAG experiments and a self-hosted assistant</li>
+      <li>Train side-project models and provision isolated, GPU-enabled LXD containers for classmates’ group projects</li>
+      <li>Design and assemble custom ATX and Mini-ITX PCs for clients’ gaming, editing and virtualization needs</li>
+    </ul>
+    <p class="links"><a href="https://pcpartpicker.com/b/tw6rxr" target="_blank" rel="noopener">pcpartpicker.com/b/tw6rxr</a></p>
+  </article>
+  <article class="entry" data-path="fun/film.md" data-date="now" data-summary="Film &amp; TV production">
+    <h3>Film &amp; TV Production</h3>
+    <p class="meta">Freelance · September 2019 - Present</p>
+    <ul>
+      <li>Worked as Unit Production Manager, Assistant Director, Associate Producer and Executive Producer on independent film projects</li>
+      <li>Directed and produced short films in collaboration with NYU Tisch School of the Arts</li>
+    </ul>
+    <p class="links"><a href="https://www.youtube.com/playlist?list=PLUOd_w2Nu8k6Z0t2swcBmPvONDldOkyPl" target="_blank" rel="noopener">youtube.com (playlist)</a></p>
+  </article>
+  <article class="entry" data-path="fun/minecraft.md" data-date="now" data-summary="Minecraft">
+    <h3>Minecraft</h3>
+    <ul>
+      <li>Run a Minecraft server on the DGX Spark and keep its plugins working across Minecraft updates (dynmap-updated, Celeste-26.2)</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/dynmap-updated" target="_blank" rel="noopener">dynmap-updated</a> <a href="https://github.com/jaredlyon/Celeste-26.2" target="_blank" rel="noopener">Celeste-26.2</a> <a href="https://github.com/jaredlyon/qwencraft" target="_blank" rel="noopener">qwencraft</a></p>
+  </article>
+  <article class="entry" data-path="fun/photography.md" data-date="now" data-summary="Photography">
+    <h3>Photography</h3>
+    <ul>
+      <li>Shoot photos for fun; the good ones end up on Flickr</li>
+    </ul>
+    <p class="links"><a href="https://www.flickr.com/photos/186022573@N06/" target="_blank" rel="noopener">flickr.com</a></p>
+  </article>
+  <article class="entry" data-path="fun/music.md" data-date="now" data-summary="Music">
+    <h3>Music</h3>
+    <ul>
+      <li>Always have a playlist running; they live on Spotify &amp; I would love to hear about yours!</li>
+    </ul>
+    <p class="links"><a href="https://open.spotify.com/user/kingwaffleshnoz" target="_blank" rel="noopener">open.spotify.com</a></p>
+  </article>
+  <article class="entry" data-path="fun/gaming.md" data-date="now" data-summary="Gaming">
+    <h3>Gaming</h3>
+    <ul>
+      <li>Play too much League of Legends (but never ranked); find me on Steam</li>
+    </ul>
+    <p class="links"><a href="https://steamcommunity.com/id/bwubbwub/" target="_blank" rel="noopener">steamcommunity.com</a></p>
+  </article>
+</section>
+
+<section id="contact" data-window="contact">
+  <h2>~/contact</h2>
+  <article data-path="contact.txt">
+    <dl class="rows">
+      <div><dt>Email</dt><dd><a href="mailto:jaredalyon@gmail.com">jaredalyon@gmail.com</a> <button type="button" data-copy="jaredalyon@gmail.com">[copy]</button></dd></div>
+      <div><dt>GitHub</dt><dd><a href="https://github.com/jaredlyon" target="_blank" rel="noopener">github.com/jaredlyon</a></dd></div>
+      <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/jaredalyon/" target="_blank" rel="noopener">linkedin.com/in/jaredalyon</a></dd></div>
+      <div><dt>Resume</dt><dd><a href="/resume_jared_lyon.pdf" target="_blank" rel="noopener">resume.pdf</a></dd></div>
+    </dl>
+    <p>I'm always happy to talk about interesting ML/AI work.</p>
+    <p>thanks for visiting! have a great day :)</p>
+  </article>
+</section>
+
+<footer class="credits">
+  <p>Terminus Font by Dimitar Zhekov, TTF build by Tilman Blumenbach (SIL OFL 1.1)</p>
+  <p>IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (CC BY-SA 4.0)</p>
+  <p>sl train by Toyoda Masashi. cowsay cow by Tony Monroe.</p>
+  <p>Source: <a href="https://github.com/jaredlyon/JL-website" target="_blank" rel="noopener">https://github.com/jaredlyon/JL-website</a></p>
+</footer>
+
+</div>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>
