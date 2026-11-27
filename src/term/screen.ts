@@ -207,7 +207,7 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     const root = document.createElement('section'); root.className = 'terminal-window'; root.dataset.terminalWindow = id; root.hidden = true;
     const output = document.createElement('div'); output.className = 'buffer';
     const prompt = document.createElement('form'); prompt.className = 'prompt';
-    const label = document.createElement('span'); const mirror = document.createElement('span'); mirror.className = 'input-mirror';
+    const label = document.createElement('span'); label.className = 'ps1'; const mirror = document.createElement('span'); mirror.className = 'input-mirror';
     const cursor = document.createElement('span'); cursor.className = 'cursor'; cursor.textContent = '█'; cursor.setAttribute('aria-hidden', 'true');
     const input = document.createElement('input'); input.className = 'shell-input'; input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off'); input.spellcheck = false; input.setAttribute('aria-label', 'Shell command');
     prompt.append(label, mirror, cursor, input); root.append(output, prompt); viewport.append(root);
