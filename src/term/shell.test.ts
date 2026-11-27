@@ -18,7 +18,8 @@ describe('shell parsing', () => {
   it('dispatches aliases and reports unknown commands', async () => {
     const { ctx, lines } = createFakeCtx();
     await dispatch(ctx, [{ name: 'test', aliases: ['t'], run: (ctx, args) => ctx.print(args.join(' ')) }], 't "hello world"');
-    await dispatch(ctx, [], 'missing');
+    expect(await dispatch(ctx, [], '   ')).toBe(true);
+    expect(await dispatch(ctx, [], 'missing')).toBe(false);
     expect(lines).toEqual(['hello world', 'bash: missing: command not found']);
   });
 });

@@ -27,6 +27,9 @@ export type Style = 'normal' | 'dim' | 'bright' | 'err';
 export interface Span { text: string; style?: Style; href?: string; cmd?: string; }
 export type Line = string | Span[];
 
+export const SKINS = ['omp', 'classic'] as const;
+export type Skin = (typeof SKINS)[number];
+
 export interface State {
   user(): string;                       // 'guest' by default; 'root' while root
   setUser(name: string): void;
@@ -38,6 +41,9 @@ export interface State {
   setTheme(theme: 'dark' | 'light'): void;
   crt(): boolean;
   setCrt(on: boolean): void;
+  skin(): Skin;                         // 'omp' until the visitor chooses
+  skinChosen(): boolean;
+  setSkin(skin: Skin): void;
 }
 
 export interface VfsNode { name: string; kind: 'file' | 'dir'; hidden: boolean; date?: string; summary?: string; }

@@ -1,4 +1,4 @@
-import { SECRETS, type SecretId, type State } from './types';
+import { SECRETS, SKINS, type SecretId, type Skin, type State } from './types';
 
 export function sanitizeUser(raw: string): string | null {
   const name = raw.trim().toLowerCase();
@@ -27,6 +27,9 @@ export function createState(): State {
   let root = stored('jare.root', true) === '1';
   let theme: 'light' | 'dark' = stored('jare.theme') === 'light' ? 'light' : 'dark';
   let crt = stored('jare.crt') === '1';
+  const storedSkin = stored('jare.skin');
+  let chosen = SKINS.includes(storedSkin as Skin);
+  let skin: Skin = chosen ? storedSkin as Skin : 'omp';
   let found: SecretId[] = [];
   try {
     const value: unknown = JSON.parse(stored('jare.secrets') ?? '[]');
@@ -34,8 +37,10 @@ export function createState(): State {
   } catch { /* Ignore invalid persisted data. */ }
   const apply = () => {
     if (typeof document === 'undefined') return;
-    document.documentElement.classList.toggle('light', theme === 'light');
-    document.documentElement.classList.toggle('crt', crt);
+    const classes = document.documentElement.classList;
+    classes.toggle('skin-omp', skin === 'omp');
+    classes.toggle('light', skin === 'classic' && theme === 'light');
+    classes.toggle('crt', skin === 'classic' && crt);
   };
   apply();
   return {
@@ -49,5 +54,8 @@ export function createState(): State {
     setTheme(value) { theme = value; store('jare.theme', theme); apply(); },
     crt: () => crt,
     setCrt(on) { crt = on; store('jare.crt', on ? '1' : '0'); apply(); },
+    skin: () => skin,
+    skinChosen: () => chosen,
+    setSkin(value) { skin = value; chosen = true; store('jare.skin', value); apply(); },
   };
 }

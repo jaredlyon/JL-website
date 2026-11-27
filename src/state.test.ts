@@ -16,6 +16,12 @@ describe('describeClient', () => {
     expect(describeClient('Linux Chrome/131 OPR/115')).toBe('Opera on Linux');
   });
 });
+it('defaults to the omp skin until one is chosen, then remembers it', () => {
+  const state = createState();
+  expect(state.skin()).toBe('omp'); expect(state.skinChosen()).toBe(false);
+  state.setSkin('classic');
+  expect(createState().skin()).toBe('classic'); expect(createState().skinChosen()).toBe(true);
+});
 it('keeps state usable without browser storage and deduplicates secrets', () => {
   const state = createState(); state.setUser('lucas'); state.setRoot(true);
   expect(state.user()).toBe('root'); state.setRoot(false); expect(state.user()).toBe('lucas');

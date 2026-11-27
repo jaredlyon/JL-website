@@ -1,5 +1,5 @@
 // In-memory Ctx for unit tests and the dev harness. No timers, no DOM required.
-import { HOME, type Ctx, type Line, type Program, type SecretId, type State, type System, type Vfs, type VfsNode } from '../types';
+import { HOME, type Ctx, type Line, type Program, type SecretId, type Skin, type State, type System, type Vfs, type VfsNode } from '../types';
 
 export const lineText = (line: Line = ''): string => (typeof line === 'string' ? line : line.map((s) => s.text).join(''));
 
@@ -8,6 +8,8 @@ function memoryState(): State {
   let root = false;
   let theme: 'dark' | 'light' = 'dark';
   let crt = false;
+  let skin: Skin = 'classic';
+  let chosen = false;
   const found: SecretId[] = [];
   return {
     user: () => (root ? 'root' : user),
@@ -20,6 +22,9 @@ function memoryState(): State {
     setTheme: (t) => { theme = t; },
     crt: () => crt,
     setCrt: (on) => { crt = on; },
+    skin: () => skin,
+    skinChosen: () => chosen,
+    setSkin: (s) => { skin = s; chosen = true; },
   };
 }
 

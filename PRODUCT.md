@@ -30,7 +30,9 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 
 ## Brand Commitments
 - Jared pinned the look in his own words: "a classic black and white terminal"; "when someone opens the page, it should print some funny command line stuff in linux style, before rendering a terminal-style gui for navigation".
-- Strict black, white and greys. Host name `jare-dev`.
+- Two skins the visitor chooses between. `omp` (highlighted by default): Jared's own omp TUI, dark-github colours, JetBrains Mono, rounded tool boxes, a pink session accent, a colour photo. `classic`: strict black, white and greys, Terminus, a dithered portrait.
+- Boot, theme picker, login and power-off screens are always the black-and-white console. Host name `jare-dev`.
+- Jared on the second skin: "looks sick, but it's not very legible. what if we made a version that more closely resembles how omp's tui looks? content stays the same though, im just asking for a reskin".
 - Voice: dry, nerdy, lightly self-deprecating; nothing a recruiter would wince at.
 
 ## Evidence on Hand
@@ -46,4 +48,4 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 4. The content reads without JavaScript.
 
 ## Accessibility & Inclusion
-Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit.
+Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit. The first-visit theme picker picks omp after 8 seconds and waits indefinitely under reduced motion.

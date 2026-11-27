@@ -177,17 +177,13 @@ describe('hidden text commands', () => {
     expect(calls).toEqual(["openUrl:mailto:jaredalyon@gmail.com?subject=Let's%20talk"]);
   });
 
-  it('sets either theme and rejects invalid usage without changing state', async () => {
+  it('crt in the omp skin prints the pointer, leaves crt off and records nothing', async () => {
     const { ctx, lines } = createFakeCtx();
-    await run(ctx, 'theme', ['light']);
-    expect(ctx.state.theme()).toBe('light');
-    await run(ctx, 'theme');
-    await run(ctx, 'theme', ['rainbow']);
-    await run(ctx, 'theme', ['dark', 'extra']);
-    expect(ctx.state.theme()).toBe('light');
-    expect(lines.filter((line) => line === 'usage: theme light|dark')).toHaveLength(3);
-    await run(ctx, 'theme', ['dark']);
-    expect(ctx.state.theme()).toBe('dark');
+    ctx.state.setSkin('omp');
+    await run(ctx, 'crt');
+    expect(lines).toEqual(['crt: CRT is a classic-skin mode. Try: theme classic']);
+    expect(ctx.state.crt()).toBe(false);
+    expect(ctx.state.found()).toEqual([]);
   });
 
   it('toggles CRT and prints its font credit exactly', async () => {
@@ -204,7 +200,7 @@ describe('hidden text commands', () => {
     ['sudo', ['ls'], 'sudo'], ['make', ['boba'], 'boba'], ['boba', [], 'boba'],
     ['fortune', [], 'fortune'], ['cowsay', ['hi'], 'cowsay'], ['git', ['log'], 'gitlog'],
     ['calfog', [], 'calfog'], ['nvidia-smi', [], 'nvidia-smi'], ['omp', [], 'omp'],
-    ['claude', [], 'omp'], ['hire', ['jared'], 'hire'], ['theme', ['light'], 'theme'],
+    ['claude', [], 'omp'], ['hire', ['jared'], 'hire'],
     ['crt', [], 'crt'],
   ])('%s records secret %s once', async (name, args, secret) => {
     const { ctx, lines } = createFakeCtx();

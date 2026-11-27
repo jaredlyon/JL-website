@@ -1,0 +1,81 @@
+/* omp skin: Jared's omp TUI. Console screens (boot, picker, login, power-off, detached) never match. */
+html.skin-omp:not(.console) {
+  scrollbar-color: var(--rule) var(--bg);
+
+  .viewport { display: flex; flex-direction: column; padding-bottom: 0; }
+  .terminal-window { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .buffer { flex: 1; max-width: 84ch; }
+  .buffer > .command-line.blank { display: none; }
+
+  /* Tool box: omp's frame with the command set into the top edge. */
+  .cmd-block { position: relative; border: 1px solid var(--frame); border-radius: 6px; margin: 1.25lh 0 .5lh; padding: .75lh 1ch .25lh; }
+  .cmd-block.running { border-color: var(--accent); }
+  .cmd-block.failed { border-color: var(--err); }
+  .cmd-output { padding-left: 0; }
+  .cmd-block > .command-line {
+    position: absolute; top: 0; left: 3ch; transform: translateY(-50%);
+    max-width: calc(100% - 6ch); min-height: 0; padding: 0 1ch;
+    background: var(--bg); color: var(--fg); white-space: pre; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cmd-block > .command-line .ps1 { display: none; }
+  .cmd-block.done > .command-line::before { content: '✓ '; color: var(--ok); }
+  .cmd-block.running > .command-line::before { content: '… '; color: var(--dim); }
+  .cmd-block.failed > .command-line::before { content: '✗ '; color: var(--err); }
+
+  /* Composer: input between two session-coloured rules, pinned above the dock. */
+  .prompt {
+    position: sticky; bottom: 0; z-index: 1; max-width: none; margin: .5lh -1ch 0; padding: .25lh 1ch;
+    background: var(--bg); border-block: 1px solid var(--session); caret-color: var(--session);
+  }
+  .terminal-window.busy > .prompt { display: block; }
+  .prompt:focus-within { outline: none; }
+  .prompt:not(:focus-within) .cursor { color: transparent; outline: 1px solid var(--fg); outline-offset: -1px; animation: none; }
+
+  /* Status dock. */
+  .statusbar {
+    display: grid; grid-template-columns: auto auto auto auto 1fr auto;
+    grid-template-areas: "session path secrets note . resume" "windows windows windows windows windows theme";
+    gap: 0; color: var(--dim); background: var(--bg); padding: .25lh 1ch .5lh;
+  }
+  .statusbar .right { display: contents; }
+  .statusbar .session { grid-area: session; color: var(--fg); }
+  .statusbar .session::before { content: 'π '; color: var(--session); }
+  .statusbar .seg { display: inline; }
+  .statusbar .seg-path { grid-area: path; color: var(--cyan); }
+  .statusbar .seg-secrets { grid-area: secrets; color: var(--purple); }
+  .statusbar .note { grid-area: note; color: var(--fg); }
+  .statusbar .seg::before, .statusbar .note::before { content: ' · '; white-space: pre; color: var(--frame); }
+  .statusbar .resume { grid-area: resume; justify-self: end; color: var(--session); }
+  .statusbar .clock { display: none; }
+  .statusbar .theme-switch { grid-area: theme; justify-self: end; color: var(--dim); }
+  .statusbar .windows { grid-area: windows; column-gap: 0; }
+  .statusbar .windows a { color: var(--fg); text-decoration: none; }
+  .statusbar .windows a + a::before { content: ' · '; display: inline-block; white-space: pre; color: var(--frame); font-weight: 400; }
+  .statusbar a:hover { color: var(--bright); font-weight: inherit; text-decoration: underline; }
+  .statusbar .windows a[aria-current] { color: var(--session); background: none; font-weight: 700; }
+
+  /* Content inks. */
+  h3, a, [data-copy], .ls-row > a { color: var(--accent); }
+  strong, b, dt { color: var(--purple); }
+  .err { color: var(--err); }
+  li::marker { color: var(--bullet); }
+  .facts-head { color: var(--bright); }
+  .facts-rule { color: var(--frame); }
+  .term-line.dim { font-style: italic; }
+  .facts-palette {
+    color: transparent; width: 8ch;
+    background: linear-gradient(90deg, #ff7b72 0 12.5%, #3fb950 0 25%, #d29922 0 37.5%, #58a6ff 0 50%, #bc8cff 0 62.5%, #39c5cf 0 75%, #b1bac4 0 87.5%, #6e7681 0);
+  }
+  .portrait-mount { display: none; }
+  .portrait-photo { display: block; width: 288px; max-width: 100%; height: auto; }
+  :focus-visible:not(.viewport) { outline: 1px solid var(--accent); }
+
+  @media (max-width: 719px) {
+    .statusbar { display: flex; flex-wrap: wrap; gap: 0 1.5ch; }
+    .statusbar .session, .statusbar .seg { display: none; }
+    .statusbar .windows { display: contents; }
+    .statusbar .windows a + a::before, .statusbar .note::before { content: none; }
+    .cmd-block { padding-inline: .5ch; }
+    .cmd-block > .command-line { left: 1ch; max-width: calc(100% - 2ch); }
+  }
+}

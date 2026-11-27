@@ -16,3 +16,22 @@ it('links file-target listings to the file itself, not a duplicated child path',
   await dispatch(ctx, commands, 'ls projects');
   expect(printed).toEqual([[{ text: 'calfog.md', cmd: 'cat ~/projects/calfog.md', href: '/projects/calfog' }]]);
 });
+
+it('switches skins without a secret and keeps light mode classic-only', async () => {
+  const { ctx, lines } = createFakeCtx();
+  await dispatch(ctx, commands, 'theme omp');
+  expect(ctx.state.skin()).toBe('omp');
+  expect(lines.at(-1)).toBe('Theme: omp. Switch back: theme classic');
+  await dispatch(ctx, commands, 'theme light');
+  expect(lines.at(-1)?.startsWith('theme: light is a classic-skin mode.')).toBe(true);
+  expect(ctx.state.theme()).toBe('dark');
+  await dispatch(ctx, commands, 'theme classic');
+  expect(ctx.state.skin()).toBe('classic');
+  expect(ctx.state.found()).toEqual([]);
+  await dispatch(ctx, commands, 'theme light');
+  expect(ctx.state.theme()).toBe('light');
+  expect(ctx.state.found()).toEqual(['theme']);
+  await dispatch(ctx, commands, 'theme');
+  await dispatch(ctx, commands, 'theme rainbow');
+  expect(lines.slice(-2)).toEqual(['usage: theme omp|classic', 'usage: theme omp|classic']);
+});

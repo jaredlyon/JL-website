@@ -237,19 +237,9 @@ export const commands: CommandSpec[] = [
     },
   },
   {
-    name: 'theme',
-    run(ctx, args) {
-      if (args.length !== 1 || (args[0] !== 'light' && args[0] !== 'dark')) {
-        ctx.print('usage: theme light|dark');
-        return;
-      }
-      ctx.state.setTheme(args[0]);
-      ctx.secret('theme');
-    },
-  },
-  {
     name: 'crt',
     run(ctx) {
+      if (ctx.state.skin() === 'omp') { ctx.print([{ text: 'crt: CRT is a classic-skin mode. Try: ' }, { text: 'theme classic', cmd: 'theme classic' }]); return; }
       const on = !ctx.state.crt();
       ctx.state.setCrt(on);
       ctx.print(on

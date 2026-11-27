@@ -1,4 +1,4 @@
-import { RESUME_URL, type State } from '../types';
+import { RESUME_URL, type Skin, type State } from '../types';
 import { describeClient, store, stored } from '../state';
 
 const KERNEL = [
@@ -22,27 +22,34 @@ const SERVICES = [
   'Started 100% Test Coverage Gate (it is watching).',
   'Reached target Graphical Interface (sort of).',
 ];
+const LAUNCH: Record<Skin, string> = { omp: 'omp --continue', classic: 'tmux attach -t portfolio' };
+const OPTIONS: [Skin, string][] = [['omp', '  [1] omp      colour, boxed output'], ['classic', '  [2] classic  black-and-white tmux']];
 export function screenResume(): HTMLAnchorElement {
   const link = document.createElement('a'); link.className = 'screen-resume'; link.href = RESUME_URL;
   link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'resume.pdf'; return link;
 }
 
 export function boot(root: HTMLElement, state: State, reduced: boolean, done: () => void, force = false, extra?: string): () => void {
-  let finished = false;
+  let finished = false, picker: HTMLElement | null = null;
+  const params = new URLSearchParams(location.search);
+  const pickerDue = !state.skinChosen() && params.get('boot') !== '0';
   const timers: ReturnType<typeof setTimeout>[] = [];
   const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
   const finish = () => {
     if (finished) return;
-    finished = true; timers.forEach(clearTimeout);
+    finished = true; clearTimers();
     document.removeEventListener('keydown', skip); root.removeEventListener('click', skip);
     store('jare.booted', '1', true); document.documentElement.classList.remove('booting');
     root.replaceChildren(); done();
   };
   const skip = (event: Event) => {
-    if ((event.target as Element)?.closest?.('a')) return;
-    event.preventDefault(); finish();
+    if (picker || (event.target as Element)?.closest?.('a')) return;
+    event.preventDefault();
+    if (pickerDue) showPicker(false); else finish();
   };
-  if (reduced || (!force && (stored('jare.booted', true) || new URLSearchParams(location.search).get('boot') === '0'))) { finish(); return () => {}; }
+  const skipped = reduced || (!force && (stored('jare.booted', true) !== null || params.get('boot') === '0'));
+  if (skipped && !pickerDue) { finish(); return () => {}; }
   document.documentElement.classList.add('booting');
   root.replaceChildren();
   const output = document.createElement('div'); output.className = 'boot-output';
@@ -56,12 +63,51 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     } else row.textContent = text;
     output.append(row); return row;
   };
-  KERNEL.forEach((text, i) => later(i * 80, () => line(text)));
-  SERVICES.forEach((text, i) => later(800 + i * 170, () => line(text, true)));
-  if (extra) later(2340, () => line(extra));
   const type = (row: HTMLElement, text: string, ms: number) => {
     [...text].forEach((char, index) => later(index * ms, () => { row.textContent += char; }));
   };
+  function showPicker(quiet: boolean): void {
+    clearTimers(); footer.replaceChildren(screenResume());
+    picker = document.createElement('div'); picker.className = 'picker';
+    const intro = document.createElement('p'); intro.textContent = 'Choose how to view the portfolio (click, tap, or press 1 or 2):';
+    const note = document.createElement('p'); note.className = 'dim picker-note';
+    let current = 0, seconds = 8, chosen = false;
+    const buttons = OPTIONS.map(([skin, label]) => {
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.skin = skin; button.textContent = label;
+      button.addEventListener('click', () => choose(skin)); return button;
+    });
+    const highlight = (index: number) => {
+      current = index; buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index))); buttons[index].focus();
+    };
+    const waiting = () => { note.textContent = `Press Enter to open ${OPTIONS[current][0]}. You can switch any time from the bottom bar.`; };
+    const tick = () => {
+      if (seconds === 0) { choose(OPTIONS[current][0]); return; }
+      note.textContent = `Opening ${OPTIONS[current][0]} in ${seconds--}s. You can switch any time from the bottom bar.`;
+      later(1000, tick);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === '1' || event.key === '2') { event.preventDefault(); choose(OPTIONS[Number(event.key) - 1][0]); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); clearTimers(); highlight(event.key === 'ArrowUp' ? 0 : 1); waiting(); }
+      // The highlighted button normally has focus and handles Enter itself.
+      else if (event.key === 'Enter' && !(event.target as Element)?.closest?.('button')) { event.preventDefault(); choose(OPTIONS[current][0]); }
+    };
+    function choose(skin: Skin): void {
+      if (chosen) return;
+      chosen = true; clearTimers(); document.removeEventListener('keydown', onKey);
+      highlight(OPTIONS.findIndex(([id]) => id === skin)); state.setSkin(skin);
+      if (reduced || quiet) { finish(); return; }
+      type(line(`${state.user()}@jare-dev:~$ `), LAUNCH[skin], 25);
+      later((LAUNCH[skin].length - 1) * 25 + 150, finish);
+    }
+    picker.append(intro, ...buttons, note); output.append(picker);
+    document.addEventListener('keydown', onKey);
+    highlight(0);
+    if (reduced) waiting(); else tick();
+  }
+  if (skipped) { showPicker(true); return finish; }
+  KERNEL.forEach((text, i) => later(i * 80, () => line(text)));
+  SERVICES.forEach((text, i) => later(800 + i * 170, () => line(text, true)));
+  if (extra) later(2340, () => line(extra));
   later(2400, () => type(line('jare-dev login: '), state.user(), 60));
   later(2800, () => line('Password:'));
   later(3150, () => {
@@ -69,8 +115,11 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     if (state.user() !== 'guest') line(`Welcome, ${state.user()}.`);
     if (now.getHours() < 5) line(`It's ${now.getHours() || 12}:${String(now.getMinutes()).padStart(2, '0')}am. Why are you reviewing portfolios? (Respect.)`);
   });
-  later(3250, () => type(line(`${state.user()}@jare-dev:~$ `), 'tmux attach -t portfolio', 25));
-  later(4000, finish);
+  if (pickerDue) later(3250, () => showPicker(false));
+  else {
+    later(3250, () => type(line(`${state.user()}@jare-dev:~$ `), LAUNCH[state.skin()], 25));
+    later(4000, finish);
+  }
   document.addEventListener('keydown', skip); root.addEventListener('click', skip);
   return finish;
 }

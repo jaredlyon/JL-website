@@ -12,6 +12,7 @@ const HELP = `Commands
   cat <file>            print a file (try: cat about.md)
   open <thing>          resume.pdf, github, linkedin, email, or a project
   login <name>          change your user name
+  theme omp|classic     switch the look
   whoami  pwd  history  clear  neofetch
 Windows
   click the bar, press 0-6, or Ctrl+b then a number
@@ -19,6 +20,7 @@ Some commands aren't listed. \`secrets\` shows how many you've found.
 Fonts and art: \`credits\``;
 const CREDITS = `Terminus Font by Dimitar Zhekov, TTF build by Tilman Blumenbach (SIL OFL 1.1)
 IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (CC BY-SA 4.0)
+JetBrains Mono by JetBrains (SIL OFL 1.1)
 sl train by Toyoda Masashi. cowsay cow by Tony Monroe.
 Source: https://github.com/jaredlyon/JL-website`;
 const command = (name: string, summary: string, run: CommandSpec['run']): CommandSpec => ({ name, summary, run });
@@ -91,6 +93,17 @@ export const commands: CommandSpec[] = [
     else if (name === 'jared') ctx.print('login: nice try. jared is already logged in on tty1.');
     else { ctx.state.setUser(name); ctx.print(`Welcome, ${name}.`); }
   }),
+  command('theme', 'switch the look', (ctx, args) => {
+    const [arg] = args;
+    if (args.length === 1 && (arg === 'omp' || arg === 'classic')) {
+      const other = arg === 'omp' ? 'classic' : 'omp';
+      ctx.state.setSkin(arg);
+      ctx.print([{ text: `Theme: ${arg}. Switch back: ` }, { text: `theme ${other}`, cmd: `theme ${other}` }]);
+    } else if (args.length === 1 && (arg === 'light' || arg === 'dark')) {
+      if (ctx.state.skin() === 'omp') ctx.print([{ text: `theme: ${arg} is a classic-skin mode. Try: ` }, { text: 'theme classic', cmd: 'theme classic' }]);
+      else { ctx.state.setTheme(arg); ctx.secret('theme'); }
+    } else ctx.print('usage: theme omp|classic');
+  }),
   command('whoami', 'current user', ctx => ctx.print(ctx.state.user())),
   command('history', 'command history', ctx => (histories.get(ctx) ?? []).forEach((line, i) => ctx.print(`${String(i + 1).padStart(4)}  ${line}`))),
   command('clear', 'clear the screen', ctx => ctx.clear()),
@@ -104,7 +117,10 @@ export const commands: CommandSpec[] = [
     const target = document.createElement('div'); target.className = 'portrait-mount';
     const facts = document.querySelector<HTMLElement>('#content [data-neofetch]')!.cloneNode(true) as HTMLElement;
     facts.querySelector('[data-uptime]')!.textContent = `${years(ctx.now())} years building things`;
-    card.append(target, facts); ctx.printNode(card);
+    // The src is set by the screen only in the omp skin, so classic sessions never download the photo.
+    const photo = document.createElement('img'); photo.className = 'portrait-photo'; photo.dataset.src = '/portrait-photo.jpg';
+    photo.width = photo.height = 288; photo.alt = 'Portrait of Jared Lyon';
+    card.append(target, photo, facts); ctx.printNode(card);
     const portrait = mountPortrait(target, { reducedMotion: ctx.reducedMotion, onShades: on => { if (on) ctx.secret('shades'); } });
     card.addEventListener('dispose', () => portrait.destroy(), { once: true });
   }),

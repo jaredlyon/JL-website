@@ -45,7 +45,15 @@ dd { margin: 0; }
 .js .viewport { grid-row: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; padding: .5lh 1ch; position: relative; }
 .js #content { display: none; }
 .terminal-window { position: relative; min-width: 0; }
-.buffer, .prompt { max-width: 80ch; }
+.buffer, .prompt { max-width: 82ch; }
+.cmd-output { padding-left: 2ch; }
+.cmd-block { margin-bottom: .5lh; }
+.terminal-window.busy > .prompt { display: none; }
+.statusbar .seg, .portrait-photo { display: none; }
+.no-js .theme-switch { display: none; }
+.picker p { margin: 0; }
+.picker button { display: block; white-space: pre; text-decoration: none; }
+.picker button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .term-line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }
 .command-line { color: var(--bright); }
 .prompt { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }

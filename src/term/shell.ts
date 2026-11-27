@@ -28,10 +28,12 @@ export function complete(input: string, cwd: string, vfs: Vfs, names: string[]):
   return { completed: options.length === 1 ? prefix + options[0] + (options[0].endsWith('/') ? '' : ' ') : input, options };
 }
 
-export async function dispatch(ctx: Ctx, commands: CommandSpec[], line: string): Promise<void> {
+/** Resolves false only when the command does not exist. */
+export async function dispatch(ctx: Ctx, commands: CommandSpec[], line: string): Promise<boolean> {
   const [name, ...args] = parse(line);
-  if (!name) return;
+  if (!name) return true;
   const command = commands.find(cmd => cmd.name === name || cmd.aliases?.includes(name));
-  if (command) await command.run(ctx, args, line);
-  else ctx.print(`bash: ${name}: command not found`);
+  if (!command) { ctx.print(`bash: ${name}: command not found`); return false; }
+  await command.run(ctx, args, line);
+  return true;
 }

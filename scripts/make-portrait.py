@@ -1,7 +1,8 @@
 """Builds the portrait assets from assets-src/website-pic.jpg.
 
-Writes src/assets/portrait-gray.png (144x144, 8-bit grey; the runtime re-dithers it)
-and public/portrait.png (144x144, 1-bit Atkinson dither; the no-JS image).
+Writes src/assets/portrait-gray.png (144x144, 8-bit grey; the runtime re-dithers it),
+public/portrait.png (144x144, 1-bit Atkinson dither; the no-JS image)
+and public/portrait-photo.jpg (576x576 colour; the omp skin's photo).
 Run from the repo root: python3 scripts/make-portrait.py
 """
 from PIL import Image, ImageFilter, ImageOps
@@ -9,9 +10,11 @@ from PIL import Image, ImageFilter, ImageOps
 SIZE = 144
 src = Image.open("assets-src/website-pic.jpg")
 w = src.width
-gray = ImageOps.autocontrast(
-    src.crop((0, int(0.08 * w), int(0.72 * w), int(0.80 * w))).convert("L"), cutoff=2
-).resize((SIZE, SIZE), Image.LANCZOS)
+crop = src.crop((0, int(0.08 * w), int(0.72 * w), int(0.80 * w)))
+crop.convert("RGB").resize((576, 576), Image.LANCZOS).save(
+    "public/portrait-photo.jpg", quality=82, optimize=True, progressive=True
+)
+gray = ImageOps.autocontrast(crop.convert("L"), cutoff=2).resize((SIZE, SIZE), Image.LANCZOS)
 # Sharpen and darken midtones so eyes and mouth survive a 1-bit dither (picked by eye at 3x).
 gray = gray.filter(ImageFilter.UnsharpMask(radius=2, percent=120, threshold=2))
 gray = gray.point(lambda v: round(255 * (v / 255) ** 1.4))

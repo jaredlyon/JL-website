@@ -7,7 +7,7 @@ import { complete, dispatch } from './shell';
 
 interface TerminalWindow {
   id: WindowId; root: HTMLElement; output: HTMLElement; prompt: HTMLElement; label: HTMLElement; mirror: HTMLElement; input: HTMLInputElement;
-  cwd: string; history: string[]; historyIndex: number; initialized: boolean; pending: Promise<void>; busy: boolean; ctx: Ctx;
+  cwd: string; history: string[]; historyIndex: number; initialized: boolean; pending: Promise<void>; busy: boolean; ctx: Ctx; block: HTMLElement | null;
 }
 
 export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: State, vfs: Vfs): void {
@@ -17,6 +17,8 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
   const clock = nav.querySelector<HTMLElement>('.clock')!;
   const note = nav.querySelector<HTMLElement>('.note')!;
   const windowLinks = [...nav.querySelectorAll<HTMLAnchorElement>('[data-window]')];
+  const session = nav.querySelector<HTMLElement>('.session')!, pathSeg = nav.querySelector<HTMLElement>('.seg-path')!;
+  const secretsSeg = nav.querySelector<HTMLElement>('.seg-secrets')!, themeSwitch = nav.querySelector<HTMLAnchorElement>('.theme-switch')!;
   let active: TerminalWindow;
   let previous: WindowId | null = 'projects';
   let mode: 'tmux' | 'boot' | 'login' | 'off' | 'detached' = 'boot';
@@ -26,15 +28,21 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
   const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   const special = document.createElement('div'); special.className = 'special-screen'; special.hidden = true; viewport.append(special);
   const cleanup = (root: HTMLElement) => root.querySelectorAll('#neofetch').forEach(node => node.dispatchEvent(new Event('dispose')));
-  const promptText = (win: TerminalWindow) => `${state.user()}@${HOST}:${win.cwd === HOME ? '~' : win.cwd.startsWith(HOME + '/') ? '~' + win.cwd.slice(HOME.length) : win.cwd}${state.isRoot() ? '#' : '$'} `;
+  const shortCwd = (cwd: string) => cwd === HOME ? '~' : cwd.startsWith(HOME + '/') ? '~' + cwd.slice(HOME.length) : cwd;
+  const promptText = (win: TerminalWindow) => `${state.user()}@${HOST}:${shortCwd(win.cwd)}${state.isRoot() ? '#' : '$'} `;
   const refreshPrompt = () => {
     for (const win of windows.values()) { win.label.textContent = promptText(win); win.mirror.textContent = win.input.value; }
-    if (active) document.title = `${state.user()}@${HOST}: ${active.cwd === HOME ? '~' : active.cwd}`;
+    if (active) { document.title = `${state.user()}@${HOST}: ${active.cwd === HOME ? '~' : active.cwd}`; pathSeg.textContent = `▪ ${shortCwd(active.cwd)}`; }
   };
   const updateNav = () => {
+    const omp = state.skin() === 'omp', other = omp ? 'classic' : 'omp';
+    if (omp) document.querySelectorAll<HTMLImageElement>('img.portrait-photo:not([src])').forEach(img => { img.src = img.dataset.src ?? ''; });
+    session.textContent = omp ? HOST : `[${HOST}]`;
+    secretsSeg.textContent = `◫ ${state.found().length}/26 secrets`;
+    themeSwitch.textContent = `theme:${state.skin()}`; themeSwitch.dataset.cmd = `theme ${other}`; themeSwitch.title = `Switch to the ${other} look`;
     windowLinks.forEach((link, index) => {
       const id = link.dataset.window as WindowId;
-      link.textContent = `${index}:${id}${id === active?.id ? '*' : id === previous ? '-' : ''}`;
+      link.textContent = omp ? `${index} ${id}` : `${index}:${id}${id === active?.id ? '*' : id === previous ? '-' : ''}`;
       if (id === active?.id) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
     nav.hidden = mode !== 'tmux';
@@ -52,14 +60,10 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     }
     target.append(row); return row;
   };
-  const destination = (win: TerminalWindow) => mounted?.root ?? (mode === 'detached' ? special : win.output);
-  const scrollAfter = (marker: HTMLElement) => {
-    if (!marker.isConnected) return;
-    const top = marker.offsetTop;
-    viewport.scrollTop = marker.parentElement!.offsetHeight - marker.offsetTop > viewport.clientHeight ? top : viewport.scrollHeight;
-  };
+  const destination = (win: TerminalWindow) => mounted?.root ?? (mode === 'detached' ? special : win.block ?? win.output);
   const show = (next: typeof mode) => {
     mode = next;
+    document.documentElement.classList.toggle('console', next !== 'tmux');
     for (const win of windows.values()) win.root.hidden = next !== 'tmux' || win !== active;
     special.hidden = next === 'tmux';
     updateNav();
@@ -105,7 +109,10 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
   const reset = (extra?: string) => {
     generation++;
     finishStream?.(); mounted?.finish();
-    for (const win of windows.values()) { cleanup(win.output); win.output.replaceChildren(); win.initialized = false; win.cwd = HOME; win.input.value = ''; win.pending = Promise.resolve(); win.busy = false; }
+    for (const win of windows.values()) {
+      cleanup(win.output); win.output.replaceChildren(); win.initialized = false; win.cwd = HOME; win.input.value = ''; win.pending = Promise.resolve();
+      win.busy = false; win.block = null; win.root.classList.remove('busy'); win.root.style.minHeight = '';
+    }
     show('boot');
     boot(special, state, reduced, () => { mode = 'tmux'; route(); }, true, extra);
   };
@@ -147,34 +154,52 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
 
   async function enqueue(win: TerminalWindow, line: string, typed = false, top = false): Promise<void> {
     const token = generation;
+    const setBusy = (on: boolean) => { win.busy = on; win.root.classList.toggle('busy', on); };
     win.pending = win.pending.then(async () => {
       if (token !== generation) return;
-      win.busy = true; win.prompt.hidden = true; win.root.style.paddingBottom = '';
+      setBusy(true); win.root.style.minHeight = '';
       win.history.push(line); win.historyIndex = win.history.length;
-      const marker = appendLine(destination(win), promptText(win), 'command-line');
-      if (typed && !reduced && line.length) {
-        const start = performance.now();
-        await new Promise<void>(resolve => {
-          const step = () => {
-            if (token !== generation) { resolve(); return; }
-            const t = Math.min(1, (performance.now() - start) / 200);
-            marker.textContent = promptText(win) + line.slice(0, Math.floor(t * line.length));
-            if (t < 1) requestAnimationFrame(step); else resolve();
-          }; step();
-        });
-      } else marker.textContent = promptText(win) + line;
-      if (token !== generation) return;
-      await dispatch(win.ctx, allCommands, line);
-      if (token !== generation) return;
-      refreshPrompt(); win.busy = false; win.prompt.hidden = false;
-      if (mode === 'tmux' && win === active) {
-        if (top) {
-          // Room below the output so the command can sit at the top even when its output is short.
-          win.root.style.paddingBottom = `${Math.max(0, viewport.clientHeight - (win.root.offsetHeight - marker.offsetTop))}px`;
-          viewport.scrollTop = marker.offsetTop;
-        } else scrollAfter(marker);
+      const target = destination(win);
+      let anchor: HTMLElement, block: HTMLElement | null = null, ok = true;
+      if (line.trim()) {
+        block = anchor = document.createElement('div'); block.className = 'cmd-block running';
+        const title = document.createElement('div'); title.className = 'term-line command-line';
+        const ps1 = document.createElement('span'); ps1.className = 'ps1'; ps1.textContent = promptText(win);
+        const cmd = document.createElement('span'); cmd.className = 'cmd';
+        const output = document.createElement('div'); output.className = 'cmd-output';
+        title.append(ps1, cmd); block.append(title, output); target.append(block);
+        win.block = output;
+        if (typed && !reduced) {
+          const start = performance.now();
+          await new Promise<void>(resolve => {
+            const step = () => {
+              if (token !== generation) { resolve(); return; }
+              const t = Math.min(1, (performance.now() - start) / 200);
+              cmd.textContent = line.slice(0, Math.floor(t * line.length));
+              if (t < 1) requestAnimationFrame(step); else resolve();
+            }; step();
+          });
+        } else cmd.textContent = line;
+        if (token !== generation) return;
+        ok = await dispatch(win.ctx, allCommands, line);
+        if (token !== generation) return;
+        win.block = null; block.classList.replace('running', ok ? 'done' : 'failed');
+      } else {
+        anchor = appendLine(target, promptText(win), 'command-line'); anchor.classList.add('blank');
       }
-    }).catch(error => { win.ctx.print(`shell: ${error instanceof Error ? error.message : 'command failed'}`); win.busy = false; win.prompt.hidden = false; });
+      refreshPrompt(); updateNav(); setBusy(false);
+      if (mode === 'tmux' && win === active) {
+        if (!anchor.isConnected) viewport.scrollTop = 0;
+        else if (top) {
+          // Room below the output so the command can sit at the top even when its output is short.
+          win.root.style.minHeight = `${anchor.offsetTop + viewport.clientHeight}px`;
+          viewport.scrollTop = anchor.offsetTop;
+        } else viewport.scrollTop = win.root.offsetHeight - anchor.offsetTop > viewport.clientHeight ? anchor.offsetTop : viewport.scrollHeight;
+      }
+    }).catch(error => {
+      win.ctx.print(`shell: ${error instanceof Error ? error.message : 'command failed'}`);
+      win.block?.parentElement?.classList.replace('running', 'failed'); win.block = null; setBusy(false);
+    });
     return win.pending;
   }
 
@@ -186,11 +211,11 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     const cursor = document.createElement('span'); cursor.className = 'cursor'; cursor.textContent = '█'; cursor.setAttribute('aria-hidden', 'true');
     const input = document.createElement('input'); input.className = 'shell-input'; input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off'); input.spellcheck = false; input.setAttribute('aria-label', 'Shell command');
     prompt.append(label, mirror, cursor, input); root.append(output, prompt); viewport.append(root);
-    const win = { id, root, output, prompt, label, mirror, input, cwd: HOME, history: [], historyIndex: 0, initialized: false, pending: Promise.resolve(), busy: false } as unknown as TerminalWindow;
+    const win = { id, root, output, prompt, label, mirror, input, cwd: HOME, history: [], historyIndex: 0, initialized: false, pending: Promise.resolve(), busy: false, block: null } as unknown as TerminalWindow;
     win.ctx = {
       print: (line, style) => { appendLine(destination(win), line, style); },
       printNode: node => { destination(win).append(node); },
-      clear() { const target = destination(win); cleanup(target); target.replaceChildren(); },
+      clear() { const target = mounted?.root ?? (mode === 'detached' ? special : win.output); cleanup(target); target.replaceChildren(); },
       async stream(lines, ms) {
         if (reduced) { lines.forEach(line => win.ctx.print(line)); return; }
         await new Promise<void>(resolve => {
@@ -201,7 +226,7 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
           step();
         });
       },
-      run: line => dispatch(win.ctx, allCommands, line),
+      run: async line => { await dispatch(win.ctx, allCommands, line); },
       async startProgram(program) {
         if (mounted) return;
         const programRoot = document.createElement('div'); programRoot.className = 'program-root'; viewport.append(programRoot); win.root.hidden = true;
@@ -216,7 +241,7 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
           program.mount(programRoot, { ctx: win.ctx, exit: finish, setStatusBarVisible: visible => { nav.hidden = !visible || mode !== 'tmux'; } });
         });
       },
-      secret(id) { if (state.find(id)) win.ctx.print(`[secret ${state.found().length}/26: ${id}]`, 'dim'); },
+      secret(id) { if (state.find(id)) { win.ctx.print(`[secret ${state.found().length}/26: ${id}]`, 'dim'); updateNav(); } },
       cwd: () => win.cwd,
       setCwd(path) { win.cwd = path; refreshPrompt(); },
       state, vfs, system, reducedMotion: reduced, now: () => new Date(), random: () => Math.random(),

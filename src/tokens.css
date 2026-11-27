@@ -1,8 +1,11 @@
 @font-face { font-family: "Terminus"; src: url("/fonts/terminus-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Terminus"; src: url("/fonts/terminus-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "IBM VGA 8x16"; src: url("/fonts/ibm-vga-8x16.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-italic.woff") format("woff"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
 :root {
-  --bg: #000000; --fg: #c8c8c8; --bright: #ffffff; --dim: #8a8a8a;
+  --bg: #000000; --fg: #c8c8c8; --bright: #ffffff; --dim: #a8a8a8;
   --font: "Terminus", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   --fs: 16px; --lh: 1.25;
   color-scheme: dark;
@@ -11,3 +14,14 @@
 @media (min-width: 1800px) { :root { --fs: 24px; } }
 html.light { --bg: #ffffff; --fg: #2b2b2b; --bright: #000000; --dim: #5c5c5c; color-scheme: light; }
 html.crt   { --font: "IBM VGA 8x16", "Terminus", monospace; }
+/* omp skin: Jared's omp theme dark-github plus one pink session accent. Console screens keep the tokens above. */
+html.skin-omp:not(.console) {
+  --bg: #0d1117; --fg: #c9d1d9; --bright: #f0f6fc; --dim: #9da7b3;
+  --font: "JetBrains Mono", "Terminus", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --fs: 15px; --lh: 1.5;
+  --accent: #58a6ff; --session: #f778ba; --ok: #3fb950; --err: #f85149;
+  --purple: #d2a8ff; --cyan: #79c0ff; --bullet: #f2cc60; --frame: #6e7681; --rule: #30363d;
+  color-scheme: dark;
+}
+@media (min-width: 900px)  { html.skin-omp:not(.console) { --fs: 17px; } }
+@media (min-width: 1800px) { html.skin-omp:not(.console) { --fs: 20px; } }
