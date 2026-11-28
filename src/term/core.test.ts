@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { commands, sectionCommands } from '../commands/core';
+import { commands, sectionCommands, zulu } from '../commands/core';
 import { createFakeCtx } from '../testing/fake-ctx';
 import { HOME, type Line } from '../types';
 import { dispatch } from './shell';
@@ -21,7 +21,7 @@ it('switches skins without a secret and keeps light mode classic-only', async ()
   const { ctx, lines } = createFakeCtx();
   await dispatch(ctx, commands, 'theme omp');
   expect(ctx.state.skin()).toBe('omp');
-  expect(lines.at(-1)).toBe('Theme: omp. Switch back: theme classic');
+  expect(lines.at(-1)).toBe('Theme: omp. Others: theme classic · theme crt');
   await dispatch(ctx, commands, 'theme light');
   expect(lines.at(-1)?.startsWith('theme: light is a classic-skin mode.')).toBe(true);
   expect(ctx.state.theme()).toBe('dark');
@@ -33,7 +33,22 @@ it('switches skins without a secret and keeps light mode classic-only', async ()
   expect(ctx.state.found()).toEqual(['theme']);
   await dispatch(ctx, commands, 'theme');
   await dispatch(ctx, commands, 'theme rainbow');
-  expect(lines.slice(-2)).toEqual(['usage: theme omp|classic', 'usage: theme omp|classic']);
+  expect(lines.slice(-2)).toEqual(['usage: theme omp|classic|crt', 'usage: theme omp|classic|crt']);
+});
+
+it('switches to crt without a secret and keeps light mode out of it', async () => {
+  const { ctx, lines } = createFakeCtx();
+  await dispatch(ctx, commands, 'theme crt');
+  expect(ctx.state.skin()).toBe('crt');
+  expect(lines.at(-1)).toBe('Theme: crt. Others: theme omp · theme classic');
+  expect(ctx.state.found()).toEqual([]);
+  await dispatch(ctx, commands, 'theme light');
+  expect(lines.at(-1)?.startsWith('theme: light is a classic-skin mode.')).toBe(true);
+  expect(ctx.state.theme()).toBe('dark');
+});
+
+it('prints the Zulu clock as a date-time group', () => {
+  expect(zulu(new Date(Date.UTC(2026, 10, 27, 23, 14)))).toBe('27 NOV 2026 2314Z');
 });
 
 it('types section commands relative to where the visitor is', () => {

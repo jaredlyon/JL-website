@@ -177,23 +177,11 @@ describe('hidden text commands', () => {
     expect(calls).toEqual(["openUrl:mailto:jaredalyon@gmail.com?subject=Let's%20talk"]);
   });
 
-  it('crt in the omp skin prints the pointer, leaves crt off and records nothing', async () => {
-    const { ctx, lines } = createFakeCtx();
-    ctx.state.setSkin('omp');
+  it('crt runs theme crt and records the secret', async () => {
+    const { ctx, calls } = createFakeCtx();
     await run(ctx, 'crt');
-    expect(lines).toEqual(['crt: CRT is a classic-skin mode. Try: theme classic']);
-    expect(ctx.state.crt()).toBe(false);
-    expect(ctx.state.found()).toEqual([]);
-  });
-
-  it('toggles CRT and prints its font credit exactly', async () => {
-    const { ctx, lines } = createFakeCtx();
-    await run(ctx, 'crt');
-    expect(ctx.state.crt()).toBe(true);
-    expect(lines[0]).toBe('CRT mode on. Font: IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (CC BY-SA 4.0). Run crt again to turn it off.');
-    await run(ctx, 'crt');
-    expect(ctx.state.crt()).toBe(false);
-    expect(output(lines).at(-1)).toBe('CRT mode off.');
+    expect(calls).toContain('run:theme crt');
+    expect(ctx.state.found()).toEqual(['crt']);
   });
 
   it.each<[string, string[], SecretId]>([

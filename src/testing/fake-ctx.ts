@@ -7,7 +7,6 @@ function memoryState(): State {
   let user = 'guest';
   let root = false;
   let theme: 'dark' | 'light' = 'dark';
-  let crt = false;
   let skin: Skin = 'classic';
   let chosen = false;
   const found: SecretId[] = [];
@@ -20,8 +19,6 @@ function memoryState(): State {
     find: (id) => (found.includes(id) ? false : (found.push(id), true)),
     theme: () => theme,
     setTheme: (t) => { theme = t; },
-    crt: () => crt,
-    setCrt: (on) => { crt = on; },
     skin: () => skin,
     skinChosen: () => chosen,
     setSkin: (s) => { skin = s; chosen = true; },

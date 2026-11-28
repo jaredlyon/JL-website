@@ -238,14 +238,6 @@ export const commands: CommandSpec[] = [
   },
   {
     name: 'crt',
-    run(ctx) {
-      if (ctx.state.skin() === 'omp') { ctx.print([{ text: 'crt: CRT is a classic-skin mode. Try: ' }, { text: 'theme classic', cmd: 'theme classic' }]); return; }
-      const on = !ctx.state.crt();
-      ctx.state.setCrt(on);
-      ctx.print(on
-        ? 'CRT mode on. Font: IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (CC BY-SA 4.0). Run crt again to turn it off.'
-        : 'CRT mode off.');
-      ctx.secret('crt');
-    },
+    async run(ctx) { await ctx.run('theme crt'); ctx.secret('crt'); },
   },
 ];

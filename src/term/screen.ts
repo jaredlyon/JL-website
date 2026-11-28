@@ -1,6 +1,6 @@
-import { HOME, HOST, WINDOWS, type Ctx, type Line, type Program, type State, type Style, type System, type Vfs, type WindowId } from '../types';
+import { HOME, HOST, SKINS, WINDOWS, type Ctx, type Line, type Program, type State, type Style, type System, type Vfs, type WindowId } from '../types';
 import { allCommands } from '../commands';
-import { fromHome, histories, routeFor, sectionCommands } from '../commands/core';
+import { fromHome, histories, routeFor, sectionCommands, zulu } from '../commands/core';
 import { sanitizeUser } from '../state';
 import { boot, screenResume } from './boot';
 import { complete, dispatch } from './shell';
@@ -36,18 +36,24 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     win.label.textContent = promptText(); win.mirror.textContent = win.input.value;
     document.title = `${state.user()}@${HOST}: ${win.cwd === HOME ? '~' : win.cwd}`; pathSeg.textContent = `▪ ${shortCwd(win.cwd)}`;
   };
+  const tick = () => {
+    const now = new Date();
+    clock.textContent = state.skin() === 'crt' ? zulu(now)
+      : `${now.toTimeString().slice(0, 5)} ${String(now.getDate()).padStart(2, '0')}-${now.toLocaleDateString('en', { month: 'short' })}-${String(now.getFullYear()).slice(2)}`;
+  };
   const updateNav = () => {
-    const omp = state.skin() === 'omp', other = omp ? 'classic' : 'omp';
-    if (omp) document.querySelectorAll<HTMLImageElement>('img.portrait-photo:not([src])').forEach(img => { img.src = img.dataset.src ?? ''; });
-    session.textContent = omp ? HOST : `[${HOST}]`;
+    const skin = state.skin(), classic = skin === 'classic', next = SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length];
+    if (skin === 'omp') document.querySelectorAll<HTMLImageElement>('img.portrait-photo:not([src])').forEach(img => { img.src = img.dataset.src ?? ''; });
+    session.textContent = classic ? `[${HOST}]` : HOST;
     secretsSeg.textContent = `◫ ${state.found().length}/26 secrets`;
-    themeSwitch.textContent = `theme:${state.skin()}`; themeSwitch.dataset.cmd = `theme ${other}`; themeSwitch.title = `Switch to the ${other} look`;
+    themeSwitch.textContent = `theme:${skin}`; themeSwitch.dataset.cmd = `theme ${next}`; themeSwitch.title = `Switch to the ${next} look`;
     windowLinks.forEach((link, index) => {
       const id = link.dataset.window as WindowId;
-      link.textContent = omp ? `${index} ${id}` : `${index}:${id}${id === current ? '*' : id === previous ? '-' : ''}`;
+      link.textContent = classic ? `${index}:${id}${id === current ? '*' : id === previous ? '-' : ''}` : `${index} ${id}`;
       if (id === current) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
     nav.hidden = mode !== 'tmux';
+    tick();
   };
   const appendLine = (target: HTMLElement, line: Line = '', style: Style | 'command-line' = 'normal') => {
     const row = document.createElement('div'); row.className = `term-line ${style}`;
@@ -309,10 +315,6 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     if (/^[0-6]$/.test(event.key) && !win.input.value && !win.busy && (target === win.input || !target.closest('input, textarea'))) { event.preventDefault(); go(WINDOWS[Number(event.key)], true); return; }
     if (!touch && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && !target.closest('input, textarea') && !win.busy) win.input.focus();
   }, true);
-  const tick = () => {
-    const now = new Date();
-    clock.textContent = `${now.toTimeString().slice(0, 5)} ${String(now.getDate()).padStart(2, '0')}-${now.toLocaleDateString('en', { month: 'short' })}-${String(now.getFullYear()).slice(2)}`;
-  };
   tick(); setInterval(tick, 1000);
   show('boot'); refreshPrompt();
   boot(special, state, reduced, () => { mode = 'tmux'; fresh = true; route(); });

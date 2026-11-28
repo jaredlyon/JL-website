@@ -1,10 +1,14 @@
-import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, type CommandSpec, type Ctx, type Span, type WindowId } from '../types';
+import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, SKINS, type CommandSpec, type Ctx, type Skin, type Span, type WindowId } from '../types';
 import { sanitizeUser } from '../state';
 import { mountPortrait } from '../portrait';
 
 export const histories = new WeakMap<Ctx, string[]>();
 export const bootTime = new Date();
 export const years = (now: Date) => now.getFullYear() - 2019 - (now < new Date(now.getFullYear(), 2, 1) ? 1 : 0);
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Military date-time group in UTC, as a strategic-command terminal shows it: `27 NOV 2026 2314Z`. */
+export const zulu = (now: Date) =>
+  `${pad2(now.getUTCDate())} ${now.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }).toUpperCase()} ${now.getUTCFullYear()} ${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}Z`;
 const HELP = `Commands
   help                  this list
   ls [-l] [-a] [dir]    list files
@@ -12,14 +16,14 @@ const HELP = `Commands
   cat <file>            print a file (try: cat about.md)
   open <thing>          resume.pdf, github, linkedin, email, or a project
   login <name>          change your user name
-  theme omp|classic     switch the look
+  theme omp|classic|crt switch the look
   whoami  pwd  history  clear  neofetch
 Windows
   click the bar, press 0-6, or Ctrl+b then a number
 Some commands aren't listed. \`secrets\` shows how many you've found.
 Fonts and art: \`credits\``;
 const CREDITS = `Terminus Font by Dimitar Zhekov, TTF build by Tilman Blumenbach (SIL OFL 1.1)
-IBM VGA 8x16 from The Ultimate Oldschool PC Font Pack by VileR (CC BY-SA 4.0)
+IBM 3270 font by Ricardo Bánffy and contributors (BSD 3-Clause, SIL OFL 1.1)
 JetBrains Mono by JetBrains (SIL OFL 1.1)
 sl train by Toyoda Masashi. cowsay cow by Tony Monroe.
 Source: https://github.com/jaredlyon/JL-website`;
@@ -95,14 +99,14 @@ export const commands: CommandSpec[] = [
   }),
   command('theme', 'switch the look', (ctx, args) => {
     const [arg] = args;
-    if (args.length === 1 && (arg === 'omp' || arg === 'classic')) {
-      const other = arg === 'omp' ? 'classic' : 'omp';
-      ctx.state.setSkin(arg);
-      ctx.print([{ text: `Theme: ${arg}. Switch back: ` }, { text: `theme ${other}`, cmd: `theme ${other}` }]);
+    if (args.length === 1 && SKINS.includes(arg as Skin)) {
+      ctx.state.setSkin(arg as Skin);
+      const others = SKINS.filter(skin => skin !== arg).flatMap((skin, i): Span[] => [...(i ? [{ text: ' · ' }] : []), { text: `theme ${skin}`, cmd: `theme ${skin}` }]);
+      ctx.print([{ text: `Theme: ${arg}. Others: ` }, ...others]);
     } else if (args.length === 1 && (arg === 'light' || arg === 'dark')) {
-      if (ctx.state.skin() === 'omp') ctx.print([{ text: `theme: ${arg} is a classic-skin mode. Try: ` }, { text: 'theme classic', cmd: 'theme classic' }]);
+      if (ctx.state.skin() !== 'classic') ctx.print([{ text: `theme: ${arg} is a classic-skin mode. Try: ` }, { text: 'theme classic', cmd: 'theme classic' }]);
       else { ctx.state.setTheme(arg); ctx.secret('theme'); }
-    } else ctx.print('usage: theme omp|classic');
+    } else ctx.print('usage: theme omp|classic|crt');
   }),
   command('whoami', 'current user', ctx => ctx.print(ctx.state.user())),
   command('history', 'command history', ctx => (histories.get(ctx) ?? []).forEach((line, i) => ctx.print(`${String(i + 1).padStart(4)}  ${line}`))),

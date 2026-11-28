@@ -1,6 +1,7 @@
 import './tokens.css';
 import './style.css';
 import './skin-omp.css';
+import './skin-crt.css';
 import { createState, sanitizeUser } from './state';
 import { createVfs } from './term/vfs';
 import { mountTerminal } from './term/screen';
@@ -18,6 +19,7 @@ if (url.searchParams.has('user') || url.searchParams.has('theme')) {
   history.replaceState({}, '', url.pathname + url.search + url.hash);
 }
 if (state.skin() === 'omp') for (const face of ['400', 'italic 400', '700']) void document.fonts?.load(`${face} 15px "JetBrains Mono"`);
+if (state.skin() === 'crt') void document.fonts?.load('18px "IBM 3270"');
 const content = document.querySelector<HTMLElement>('#content')!;
 mountTerminal(document.querySelector<HTMLElement>('main.viewport')!, document.querySelector<HTMLElement>('nav.statusbar')!, state, createVfs(content, hiddenFiles));
 console.log('%cguest@jare-dev:~$ you opened devtools. respect.\nsource: https://github.com/jaredlyon/JL-website\nthere are 26 secrets in the terminal. type: secrets', 'font-family: monospace');

@@ -73,10 +73,6 @@ dd { margin: 0; }
 .booting nav.statusbar { display: none; }
 .power-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
 .program-root { height: 100%; min-height: 100%; }
-html.crt body { text-shadow: 0 0 .35em color-mix(in srgb, var(--bright) 60%, transparent); animation: crt-flicker 120ms steps(1) infinite; }
-html.crt::after { content: ''; pointer-events: none; position: fixed; z-index: 100; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in srgb, var(--bg) 35%, transparent) 2px 3px), radial-gradient(ellipse at center, transparent 60%, color-mix(in srgb, var(--bg) 70%, transparent) 100%); }
-@keyframes crt-flicker { 50% { opacity: .97; } }
-html.light.crt body { text-shadow: none; }
 @media (max-width: 719px) {
   #neofetch, .neofetch-static { grid-template-columns: minmax(0, 1fr); gap: 1lh; }
   .statusbar .session, .statusbar .clock, .permissions { display: none; }
@@ -88,4 +84,4 @@ html.light.crt body { text-shadow: none; }
   .ls-row { display: block; }
   .ls-summary { display: block; padding-left: 2ch; color: var(--dim); }
 }
-@media (prefers-reduced-motion: reduce) { .prompt .cursor, html.crt body { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .prompt .cursor { animation: none; } }

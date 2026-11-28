@@ -26,7 +26,6 @@ export function createState(): State {
   if (user === 'root' || user === 'jared') user = 'guest';
   let root = stored('jare.root', true) === '1';
   let theme: 'light' | 'dark' = stored('jare.theme') === 'light' ? 'light' : 'dark';
-  let crt = stored('jare.crt') === '1';
   const storedSkin = stored('jare.skin');
   let chosen = SKINS.includes(storedSkin as Skin);
   let skin: Skin = chosen ? storedSkin as Skin : 'omp';
@@ -39,8 +38,8 @@ export function createState(): State {
     if (typeof document === 'undefined') return;
     const classes = document.documentElement.classList;
     classes.toggle('skin-omp', skin === 'omp');
+    classes.toggle('skin-crt', skin === 'crt');
     classes.toggle('light', skin === 'classic' && theme === 'light');
-    classes.toggle('crt', skin === 'classic' && crt);
   };
   apply();
   return {
@@ -52,10 +51,16 @@ export function createState(): State {
     find(id) { if (found.includes(id)) return false; found.push(id); store('jare.secrets', JSON.stringify(found)); return true; },
     theme: () => theme,
     setTheme(value) { theme = value; store('jare.theme', theme); apply(); },
-    crt: () => crt,
-    setCrt(on) { crt = on; store('jare.crt', on ? '1' : '0'); apply(); },
     skin: () => skin,
     skinChosen: () => chosen,
-    setSkin(value) { skin = value; chosen = true; store('jare.skin', value); apply(); },
+    setSkin(value) {
+      const leavingCrt = skin === 'crt' && value !== 'crt';
+      skin = value; chosen = true; store('jare.skin', value);
+      // The tube collapses to a line before the next skin appears.
+      if (leavingCrt && typeof document !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('console')) {
+        document.documentElement.classList.add('crt-off');
+        setTimeout(() => { document.documentElement.classList.remove('crt-off'); apply(); }, 250);
+      } else apply();
+    },
   };
 }

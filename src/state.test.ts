@@ -26,6 +26,6 @@ it('keeps state usable without browser storage and deduplicates secrets', () => 
   const state = createState(); state.setUser('lucas'); state.setRoot(true);
   expect(state.user()).toBe('root'); state.setRoot(false); expect(state.user()).toBe('lucas');
   expect(state.find('tmux')).toBe(true); expect(state.find('tmux')).toBe(false);
-  state.setTheme('light'); state.setCrt(true);
-  expect(createState().theme()).toBe('light'); expect(createState().crt()).toBe(true);
+  state.setTheme('light'); state.setSkin('crt');
+  expect(createState().theme()).toBe('light'); expect(createState().skin()).toBe('crt');
 });

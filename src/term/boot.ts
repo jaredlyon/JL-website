@@ -22,8 +22,10 @@ const SERVICES = [
   'Started 100% Test Coverage Gate (it is watching).',
   'Reached target Graphical Interface (sort of).',
 ];
-const LAUNCH: Record<Skin, string> = { omp: 'omp --continue', classic: 'tmux attach -t portfolio' };
-const OPTIONS: [Skin, string][] = [['omp', '  [1] omp      colour, boxed output'], ['classic', '  [2] classic  black-and-white tmux']];
+const LAUNCH: Record<Skin, string> = { omp: 'omp --continue', classic: 'tmux attach -t portfolio', crt: 'screen /dev/ttyS0 9600' };
+const OPTIONS: [Skin, string][] = [
+  ['omp', '  [1] omp      colour, boxed output'], ['classic', '  [2] classic  black-and-white tmux'], ['crt', '  [3] crt      green phosphor, 1983'],
+];
 export function screenResume(): HTMLAnchorElement {
   const link = document.createElement('a'); link.className = 'screen-resume'; link.href = RESUME_URL;
   link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'resume.pdf'; return link;
@@ -71,7 +73,7 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
   function showPicker(quiet: boolean): void {
     clearTimers(); footer.replaceChildren(screenResume());
     picker = document.createElement('div'); picker.className = 'picker';
-    const intro = document.createElement('p'); intro.textContent = 'Choose how to view the portfolio (click, tap, or press 1 or 2):';
+    const intro = document.createElement('p'); intro.textContent = 'Choose how to view the portfolio (click, tap, or press 1, 2 or 3):';
     const note = document.createElement('p'); note.className = 'dim picker-note';
     let current = 0, chosen = false;
     const buttons = OPTIONS.map(([skin, label]) => {
@@ -83,8 +85,8 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     };
     const waiting = () => { note.textContent = `Press Enter to open ${OPTIONS[current][0]}. You can switch any time from the bottom bar.`; };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === '1' || event.key === '2') { event.preventDefault(); choose(OPTIONS[Number(event.key) - 1][0]); }
-      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); highlight(event.key === 'ArrowUp' ? 0 : 1); waiting(); }
+      if (/^[1-3]$/.test(event.key)) { event.preventDefault(); choose(OPTIONS[Number(event.key) - 1][0]); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); highlight(Math.max(0, Math.min(OPTIONS.length - 1, current + (event.key === 'ArrowUp' ? -1 : 1)))); waiting(); }
       // The highlighted button normally has focus and handles Enter itself.
       else if (event.key === 'Enter' && !(event.target as Element)?.closest?.('button')) { event.preventDefault(); choose(OPTIONS[current][0]); }
     };
