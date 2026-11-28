@@ -138,7 +138,7 @@ export const commands: CommandSpec[] = [
           '5c1a8f4 feat: merge 15 PRs into oh-my-pi',
           '4f6a2c8 feat(capstone): generate synthetic COPD patients six different ways',
           'e7b3d19 feat: join Neptune Ops as ML/AI Engineer',
-          'b8d0e53 feat: start MS in Data Science at UC Irvine',
+          'b8d0e53 feat: start Master of Data Science at UC Irvine',
           'c6e4b70 docs: publish a FAIR data management paper in Frontiers in Immunology',
           '7d1c3a9 feat: co-op at the MIT BioMicro Center',
           '0e8f5b2 feat: become head TA for Database Design',

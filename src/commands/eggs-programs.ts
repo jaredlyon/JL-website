@@ -123,9 +123,9 @@ SYNOPSIS
        jared [--agents] [--rag] [--fine-tune] [--infra] <problem>
 
 DESCRIPTION
-       ML/AI Engineer at Neptune Ops. Finishing an MS in Data Science at
-       UC Irvine (December 2026). BS in Computer Science and Biology from
-       Northeastern University.
+       ML/AI Engineer at Neptune Ops. Finishing a Master of Data Science
+       (MDS) at UC Irvine (December 2026). BS in Computer Science and
+       Biology from Northeastern University.
 
 OPTIONS
        --agents     Multi-stage LLM research agents with grounding gates.
