@@ -48,4 +48,4 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 4. The content reads without JavaScript.
 
 ## Accessibility & Inclusion
-Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit. The first-visit theme picker picks omp after 8 seconds and waits indefinitely under reduced motion.
+Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit. The theme picker, shown at the start of every new tab or session, has no countdown: it waits until the visitor chooses.

@@ -32,7 +32,9 @@ export function screenResume(): HTMLAnchorElement {
 export function boot(root: HTMLElement, state: State, reduced: boolean, done: () => void, force = false, extra?: string): () => void {
   let finished = false, picker: HTMLElement | null = null;
   const params = new URLSearchParams(location.search);
-  const pickerDue = !state.skinChosen() && params.get('boot') !== '0';
+  const sessionBooted = stored('jare.booted', true) !== null;
+  // Every new tab or session gets the picker; reloads, ?boot=0 and in-session reboots skip it once a skin is chosen.
+  const pickerDue = params.get('boot') !== '0' && (!state.skinChosen() || (!force && !sessionBooted));
   const timers: ReturnType<typeof setTimeout>[] = [];
   const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
   const clearTimers = () => { timers.forEach(clearTimeout); timers.length = 0; };
@@ -48,7 +50,7 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     event.preventDefault();
     if (pickerDue) showPicker(false); else finish();
   };
-  const skipped = reduced || (!force && (stored('jare.booted', true) !== null || params.get('boot') === '0'));
+  const skipped = reduced || (!force && (sessionBooted || params.get('boot') === '0'));
   if (skipped && !pickerDue) { finish(); return () => {}; }
   document.documentElement.classList.add('booting');
   root.replaceChildren();
@@ -71,7 +73,7 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     picker = document.createElement('div'); picker.className = 'picker';
     const intro = document.createElement('p'); intro.textContent = 'Choose how to view the portfolio (click, tap, or press 1 or 2):';
     const note = document.createElement('p'); note.className = 'dim picker-note';
-    let current = 0, seconds = 8, chosen = false;
+    let current = 0, chosen = false;
     const buttons = OPTIONS.map(([skin, label]) => {
       const button = document.createElement('button'); button.type = 'button'; button.dataset.skin = skin; button.textContent = label;
       button.addEventListener('click', () => choose(skin)); return button;
@@ -80,14 +82,9 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
       current = index; buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index))); buttons[index].focus();
     };
     const waiting = () => { note.textContent = `Press Enter to open ${OPTIONS[current][0]}. You can switch any time from the bottom bar.`; };
-    const tick = () => {
-      if (seconds === 0) { choose(OPTIONS[current][0]); return; }
-      note.textContent = `Opening ${OPTIONS[current][0]} in ${seconds--}s. You can switch any time from the bottom bar.`;
-      later(1000, tick);
-    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === '1' || event.key === '2') { event.preventDefault(); choose(OPTIONS[Number(event.key) - 1][0]); }
-      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); clearTimers(); highlight(event.key === 'ArrowUp' ? 0 : 1); waiting(); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); highlight(event.key === 'ArrowUp' ? 0 : 1); waiting(); }
       // The highlighted button normally has focus and handles Enter itself.
       else if (event.key === 'Enter' && !(event.target as Element)?.closest?.('button')) { event.preventDefault(); choose(OPTIONS[current][0]); }
     };
@@ -101,8 +98,7 @@ export function boot(root: HTMLElement, state: State, reduced: boolean, done: ()
     }
     picker.append(intro, ...buttons, note); output.append(picker);
     document.addEventListener('keydown', onKey);
-    highlight(0);
-    if (reduced) waiting(); else tick();
+    highlight(Math.max(0, OPTIONS.findIndex(([id]) => id === state.skin()))); waiting();
   }
   if (skipped) { showPicker(true); return finish; }
   KERNEL.forEach((text, i) => later(i * 80, () => line(text)));

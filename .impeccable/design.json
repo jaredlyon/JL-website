@@ -200,8 +200,8 @@
       },
       {
         "name": "theme-picker",
-        "value": "8000ms countdown",
-        "purpose": "Omp highlighted by default; arrows cancel auto-open and move focus. Reduced motion waits indefinitely. Early boot skip reveals the picker; resume stays available."
+        "value": "no timeout",
+        "purpose": "Shown at the start of every new tab or session; the last chosen skin (omp for new visitors) is highlighted; waits until the visitor chooses (1/2, click, or arrows then Enter). Reloads, ?boot=0 and in-session reboots skip it once a skin is chosen. Early boot skip reveals the picker; resume stays available."
       },
       {
         "name": "portrait-decode",
