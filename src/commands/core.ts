@@ -1,4 +1,4 @@
-import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, type CommandSpec, type Ctx, type Span } from '../types';
+import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, type CommandSpec, type Ctx, type Span, type WindowId } from '../types';
 import { sanitizeUser } from '../state';
 import { mountPortrait } from '../portrait';
 
@@ -139,4 +139,15 @@ export function routeFor(path: string): string {
   const relative = path.startsWith(HOME + '/') ? path.slice(HOME.length + 1) : path;
   if (relative === 'about.md') return '/';
   return '/' + relative.replace(/\.(md|txt)$/, '').replace(/\/$/, '');
+}
+
+/** `rel` as typed from `cwd`: bare at home, `~/rel` anywhere else. */
+export const fromHome = (cwd: string, rel: string): string => cwd === HOME ? rel : `~/${rel}`;
+
+/** The commands a section tab types into the terminal. */
+export function sectionCommands(id: WindowId, cwd: string): string[] {
+  if (id === 'home') return ['neofetch', 'cat ' + fromHome(cwd, 'about.md')];
+  if (id === 'projects') return ['ls -lt ' + fromHome(cwd, 'projects/')];
+  if (id === 'skills' || id === 'contact') return ['cat ' + fromHome(cwd, `${id}.txt`)];
+  return ['cat ' + fromHome(cwd, `${id}/*.md`)];
 }

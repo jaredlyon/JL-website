@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { commands } from '../commands/core';
+import { commands, sectionCommands } from '../commands/core';
 import { createFakeCtx } from '../testing/fake-ctx';
-import type { Line } from '../types';
+import { HOME, type Line } from '../types';
 import { dispatch } from './shell';
 
 it('links file-target listings to the file itself, not a duplicated child path', async () => {
@@ -34,4 +34,10 @@ it('switches skins without a secret and keeps light mode classic-only', async ()
   await dispatch(ctx, commands, 'theme');
   await dispatch(ctx, commands, 'theme rainbow');
   expect(lines.slice(-2)).toEqual(['usage: theme omp|classic', 'usage: theme omp|classic']);
+});
+
+it('types section commands relative to where the visitor is', () => {
+  expect(sectionCommands('home', HOME)).toEqual(['neofetch', 'cat about.md']);
+  expect(sectionCommands('work', HOME + '/projects')).toEqual(['cat ~/work/*.md']);
+  expect(sectionCommands('projects', HOME + '/projects')).toEqual(['ls -lt ~/projects/']);
 });

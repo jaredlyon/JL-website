@@ -30,7 +30,10 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 
 ## Brand Commitments
 - Jared pinned the look in his own words: "a classic black and white terminal"; "when someone opens the page, it should print some funny command line stuff in linux style, before rendering a terminal-style gui for navigation".
-- Two skins the visitor chooses between. `omp` (highlighted by default): Jared's own omp TUI, dark-github colours, JetBrains Mono, rounded tool boxes, a pink session accent, a colour photo. `classic`: strict black, white and greys, Terminus, a dithered portrait.
+- Three skins the visitor chooses between. `omp` (highlighted by default): Jared's own omp TUI, dark-github colours, JetBrains Mono, rounded tool boxes, a pink session accent, a colour photo. `classic`: strict black, white and greys, Terminus, a dithered portrait. `crt`: a 1980s strategic-command terminal on a green-phosphor tube: the IBM 3270 typeface, emphasis by brightness instead of bold, capitals on the bar, headings and labels, a Zulu-time clock, soft scanlines and glow. No insignia, radiation symbols or launch jokes.
+- One terminal, one scrollback: tabs and typed commands print under what is already there and land at the end, and the whole history stays scrollable. The first print after boot stays at the top.
+- Output prints the way each skin's real counterpart does: omp grows a running tool box line by line, classic lands in a fast line burst, crt prints characters behind a block cursor. Capped at about half a second (crt two seconds); any key, click or scroll finishes it.
+- Jared on the third skin: "let's split it out into it's own theme, and adjust its look and font to actually reflect that of, like, idk, a 80s nuclear missile terminal". On the flow: "typing in commands and clicking the tabs at the bottom of all themes should push existing content up in the 'terminal' and just reprint the result - as if the user was on an actual terminal".
 - Boot, theme picker, login and power-off screens are always the black-and-white console. Host name `jare-dev`.
 - Jared on the second skin: "looks sick, but it's not very legible. what if we made a version that more closely resembles how omp's tui looks? content stays the same though, im just asking for a reskin".
 - Voice: dry, nerdy, lightly self-deprecating; nothing a recruiter would wince at.
@@ -48,4 +51,4 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 4. The content reads without JavaScript.
 
 ## Accessibility & Inclusion
-Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit. The theme picker, shown at the start of every new tab or session, has no countdown: it waits until the visitor chooses.
+Honour `prefers-reduced-motion` (no boot or typing animation). Text contrast at least 4.5:1. Full keyboard operation; every full-screen program has a visible, focusable exit. The theme picker, shown at the start of every new tab or session, has no countdown: it waits until the visitor chooses. Print animations and the crt power-on are off under reduced motion.
