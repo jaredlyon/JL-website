@@ -1,150 +1,42 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T15:28:07-08:00",
+  "generatedAt": "2026-11-27",
   "title": "Design System: jare-dev",
   "extensions": {
     "colorMeta": {
-      "dark-bg": {
-        "role": "neutral",
-        "displayName": "Dark Bg",
-        "canonical": "#000000",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "dark-fg": {
-        "role": "neutral",
-        "displayName": "Dark Fg",
-        "canonical": "#c8c8c8",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "dark-bright": {
-        "role": "primary",
-        "displayName": "Dark Bright",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "dark-dim": {
-        "role": "neutral",
-        "displayName": "Dark Dim",
-        "canonical": "#a8a8a8",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "light-bg": {
-        "role": "neutral",
-        "displayName": "Light Bg",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "light-fg": {
-        "role": "neutral",
-        "displayName": "Light Fg",
-        "canonical": "#2b2b2b",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "light-bright": {
-        "role": "primary",
-        "displayName": "Light Bright",
-        "canonical": "#000000",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "light-dim": {
-        "role": "neutral",
-        "displayName": "Light Dim",
-        "canonical": "#5c5c5c",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(27% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "omp-bg": { "role": "neutral", "displayName": "Omp GitHub ground", "canonical": "#0d1117", "tonalRamp": ["oklch(15% .01 255)", "oklch(27% .02 255)", "oklch(38% .03 255)", "oklch(50% .04 255)", "oklch(61% .04 255)", "oklch(73% .03 255)", "oklch(84% .02 255)", "oklch(95% .01 255)"] },
-      "omp-fg": { "role": "neutral", "displayName": "Omp working ink", "canonical": "#c9d1d9", "tonalRamp": ["oklch(15% .005 250)", "oklch(27% .01 250)", "oklch(38% .015 250)", "oklch(50% .02 250)", "oklch(61% .02 250)", "oklch(73% .015 250)", "oklch(84% .01 250)", "oklch(95% .005 250)"] },
-      "omp-bright": { "role": "neutral", "displayName": "Omp bright ink", "canonical": "#f0f6fc", "tonalRamp": ["oklch(15% .005 250)", "oklch(27% .01 250)", "oklch(38% .015 250)", "oklch(50% .02 250)", "oklch(61% .02 250)", "oklch(73% .015 250)", "oklch(84% .01 250)", "oklch(95% .005 250)"] },
-      "omp-dim": { "role": "neutral", "displayName": "Omp readable metadata", "canonical": "#9da7b3", "tonalRamp": ["oklch(15% .005 255)", "oklch(27% .01 255)", "oklch(38% .015 255)", "oklch(50% .02 255)", "oklch(61% .02 255)", "oklch(73% .015 255)", "oklch(84% .01 255)", "oklch(95% .005 255)"] },
-      "omp-accent": { "role": "primary", "displayName": "Omp GitHub link blue", "canonical": "#58a6ff", "tonalRamp": ["oklch(15% .03 255)", "oklch(27% .06 255)", "oklch(38% .10 255)", "oklch(50% .15 255)", "oklch(61% .17 255)", "oklch(73% .13 255)", "oklch(84% .07 255)", "oklch(95% .02 255)"] },
-      "omp-session": { "role": "primary", "displayName": "Omp session pink", "canonical": "#f778ba", "tonalRamp": ["oklch(15% .03 350)", "oklch(27% .06 350)", "oklch(38% .10 350)", "oklch(50% .15 350)", "oklch(61% .17 350)", "oklch(73% .13 350)", "oklch(84% .07 350)", "oklch(95% .02 350)"] },
-      "omp-ok": { "role": "secondary", "displayName": "Omp success green", "canonical": "#3fb950", "tonalRamp": ["oklch(15% .03 145)", "oklch(27% .06 145)", "oklch(38% .10 145)", "oklch(50% .15 145)", "oklch(61% .17 145)", "oklch(73% .13 145)", "oklch(84% .07 145)", "oklch(95% .02 145)"] },
-      "omp-err": { "role": "secondary", "displayName": "Omp error red", "canonical": "#f85149", "tonalRamp": ["oklch(15% .03 27)", "oklch(27% .06 27)", "oklch(38% .10 27)", "oklch(50% .15 27)", "oklch(61% .17 27)", "oklch(73% .13 27)", "oklch(84% .07 27)", "oklch(95% .02 27)"] },
-      "omp-purple": { "role": "secondary", "displayName": "Omp emphasis purple", "canonical": "#d2a8ff", "tonalRamp": ["oklch(15% .03 305)", "oklch(27% .06 305)", "oklch(38% .10 305)", "oklch(50% .15 305)", "oklch(61% .17 305)", "oklch(73% .13 305)", "oklch(84% .07 305)", "oklch(95% .02 305)"] },
-      "omp-cyan": { "role": "secondary", "displayName": "Omp path cyan", "canonical": "#79c0ff", "tonalRamp": ["oklch(15% .02 245)", "oklch(27% .04 245)", "oklch(38% .07 245)", "oklch(50% .10 245)", "oklch(61% .12 245)", "oklch(73% .10 245)", "oklch(84% .06 245)", "oklch(95% .02 245)"] },
-      "omp-bullet": { "role": "secondary", "displayName": "Omp bullet gold", "canonical": "#f2cc60", "tonalRamp": ["oklch(15% .02 90)", "oklch(27% .04 90)", "oklch(38% .07 90)", "oklch(50% .10 90)", "oklch(61% .12 90)", "oklch(73% .10 90)", "oklch(84% .06 90)", "oklch(95% .02 90)"] },
-      "omp-frame": { "role": "neutral", "displayName": "Omp frame, separators only", "canonical": "#6e7681", "tonalRamp": ["oklch(15% .005 255)", "oklch(27% .01 255)", "oklch(38% .015 255)", "oklch(50% .02 255)", "oklch(61% .02 255)", "oklch(73% .015 255)", "oklch(84% .01 255)", "oklch(95% .005 255)"] },
-      "omp-rule": { "role": "neutral", "displayName": "Omp rule, separators only", "canonical": "#30363d", "tonalRamp": ["oklch(15% .005 255)", "oklch(27% .01 255)", "oklch(38% .015 255)", "oklch(50% .02 255)", "oklch(61% .02 255)", "oklch(73% .015 255)", "oklch(84% .01 255)", "oklch(95% .005 255)"] },
-      "ansi-red": { "role": "secondary", "displayName": "ANSI strip red", "canonical": "#ff7b72", "tonalRamp": ["oklch(15% .03 27)", "oklch(27% .06 27)", "oklch(38% .10 27)", "oklch(50% .15 27)", "oklch(61% .17 27)", "oklch(73% .13 27)", "oklch(84% .07 27)", "oklch(95% .02 27)"] },
-      "ansi-green": { "role": "secondary", "displayName": "ANSI strip green", "canonical": "#3fb950", "tonalRamp": ["oklch(15% .03 145)", "oklch(27% .06 145)", "oklch(38% .10 145)", "oklch(50% .15 145)", "oklch(61% .17 145)", "oklch(73% .13 145)", "oklch(84% .07 145)", "oklch(95% .02 145)"] },
-      "ansi-yellow": { "role": "secondary", "displayName": "ANSI strip yellow", "canonical": "#d29922", "tonalRamp": ["oklch(15% .02 80)", "oklch(27% .04 80)", "oklch(38% .07 80)", "oklch(50% .10 80)", "oklch(61% .12 80)", "oklch(73% .10 80)", "oklch(84% .06 80)", "oklch(95% .02 80)"] },
-      "ansi-blue": { "role": "secondary", "displayName": "ANSI strip blue", "canonical": "#58a6ff", "tonalRamp": ["oklch(15% .03 255)", "oklch(27% .06 255)", "oklch(38% .10 255)", "oklch(50% .15 255)", "oklch(61% .17 255)", "oklch(73% .13 255)", "oklch(84% .07 255)", "oklch(95% .02 255)"] },
-      "ansi-purple": { "role": "secondary", "displayName": "ANSI strip purple", "canonical": "#bc8cff", "tonalRamp": ["oklch(15% .03 300)", "oklch(27% .06 300)", "oklch(38% .10 300)", "oklch(50% .15 300)", "oklch(61% .17 300)", "oklch(73% .13 300)", "oklch(84% .07 300)", "oklch(95% .02 300)"] },
-      "ansi-cyan": { "role": "secondary", "displayName": "ANSI strip cyan", "canonical": "#39c5cf", "tonalRamp": ["oklch(15% .02 200)", "oklch(27% .04 200)", "oklch(38% .07 200)", "oklch(50% .10 200)", "oklch(61% .12 200)", "oklch(73% .10 200)", "oklch(84% .06 200)", "oklch(95% .02 200)"] },
-      "ansi-white": { "role": "neutral", "displayName": "ANSI strip white", "canonical": "#b1bac4", "tonalRamp": ["oklch(15% .005 255)", "oklch(27% .01 255)", "oklch(38% .015 255)", "oklch(50% .02 255)", "oklch(61% .02 255)", "oklch(73% .015 255)", "oklch(84% .01 255)", "oklch(95% .005 255)"] },
-      "ansi-grey": { "role": "neutral", "displayName": "ANSI strip grey", "canonical": "#6e7681", "tonalRamp": ["oklch(15% .005 255)", "oklch(27% .01 255)", "oklch(38% .015 255)", "oklch(50% .02 255)", "oklch(61% .02 255)", "oklch(73% .015 255)", "oklch(84% .01 255)", "oklch(95% .005 255)"] }
+      "dark-bg": { "role": "neutral", "displayName": "Console black ground", "canonical": "#000000" },
+      "dark-fg": { "role": "neutral", "displayName": "Console working ink", "canonical": "#c8c8c8" },
+      "dark-bright": { "role": "primary", "displayName": "Console bright ink", "canonical": "#ffffff" },
+      "dark-dim": { "role": "neutral", "displayName": "Console readable metadata", "canonical": "#a8a8a8" },
+      "light-bg": { "role": "neutral", "displayName": "Classic light ground", "canonical": "#ffffff" },
+      "light-fg": { "role": "neutral", "displayName": "Classic light working ink", "canonical": "#2b2b2b" },
+      "light-bright": { "role": "primary", "displayName": "Classic light bright ink", "canonical": "#000000" },
+      "light-dim": { "role": "neutral", "displayName": "Classic light readable metadata", "canonical": "#5c5c5c" },
+      "omp-bg": { "role": "neutral", "displayName": "Omp GitHub ground", "canonical": "#0d1117" },
+      "omp-fg": { "role": "neutral", "displayName": "Omp working ink", "canonical": "#c9d1d9" },
+      "omp-bright": { "role": "neutral", "displayName": "Omp bright ink", "canonical": "#f0f6fc" },
+      "omp-dim": { "role": "neutral", "displayName": "Omp readable metadata", "canonical": "#9da7b3" },
+      "omp-accent": { "role": "primary", "displayName": "Omp GitHub link blue", "canonical": "#58a6ff" },
+      "omp-session": { "role": "primary", "displayName": "Omp session pink", "canonical": "#f778ba" },
+      "omp-ok": { "role": "secondary", "displayName": "Omp success green", "canonical": "#3fb950" },
+      "omp-err": { "role": "secondary", "displayName": "Omp error red", "canonical": "#f85149" },
+      "omp-purple": { "role": "secondary", "displayName": "Omp emphasis purple", "canonical": "#d2a8ff" },
+      "omp-cyan": { "role": "secondary", "displayName": "Omp path cyan", "canonical": "#79c0ff" },
+      "omp-bullet": { "role": "secondary", "displayName": "Omp bullet gold", "canonical": "#f2cc60" },
+      "omp-frame": { "role": "neutral", "displayName": "Omp frame, separators only", "canonical": "#6e7681" },
+      "omp-rule": { "role": "neutral", "displayName": "Omp rule, separators only", "canonical": "#30363d" },
+      "crt-bg": { "role": "neutral", "displayName": "Crt near-black tube", "canonical": "#031208" },
+      "crt-fg": { "role": "primary", "displayName": "Crt green phosphor", "canonical": "#33ff66" },
+      "crt-bright": { "role": "primary", "displayName": "Crt pale-green emphasis", "canonical": "#c8ffd4" },
+      "crt-dim": { "role": "neutral", "displayName": "Crt readable quiet phosphor", "canonical": "#27c257" },
+      "ansi-red": { "role": "secondary", "displayName": "ANSI strip red", "canonical": "#ff7b72" },
+      "ansi-green": { "role": "secondary", "displayName": "ANSI strip green", "canonical": "#3fb950" },
+      "ansi-yellow": { "role": "secondary", "displayName": "ANSI strip yellow", "canonical": "#d29922" },
+      "ansi-blue": { "role": "secondary", "displayName": "ANSI strip blue", "canonical": "#58a6ff" },
+      "ansi-purple": { "role": "secondary", "displayName": "ANSI strip purple", "canonical": "#bc8cff" },
+      "ansi-cyan": { "role": "secondary", "displayName": "ANSI strip cyan", "canonical": "#39c5cf" },
+      "ansi-white": { "role": "neutral", "displayName": "ANSI strip white", "canonical": "#b1bac4" },
+      "ansi-grey": { "role": "neutral", "displayName": "ANSI strip grey", "canonical": "#6e7681" }
     },
     "typographyMeta": {
       "body": {
@@ -161,16 +53,18 @@
       },
       "emphasis": {
         "displayName": "Bright bold emphasis",
-        "purpose": "Headings, facts labels and semantic emphasis inherit the current cell size."
+        "purpose": "Classic/omp headings, facts labels and semantic emphasis inherit the current cell size; crt instead uses bright ink at weight 400."
       },
       "art": {
         "displayName": "Text art",
         "purpose": "Tight preformatted box drawing and ASCII train, not prose."
       },
       "crt": {
-        "displayName": "CRT alternate",
-        "purpose": "IBM VGA 8x16, then Terminus and monospace; classic CRT only, never omp."
+        "displayName": "Crt body cell",
+        "purpose": "IBM 3270 regular with Terminus and the documented monospace fallbacks; 18px below 900px, line-height 1.25. Brightness replaces bold; font synthesis is disabled."
       },
+      "crt-desktop": { "displayName": "Crt desktop cell", "purpose": "The same IBM 3270 cell at 22px from 900px, line-height 1.25." },
+      "crt-wide": { "displayName": "Crt wide cell", "purpose": "The same IBM 3270 cell at 26px from 1800px, line-height 1.25." },
       "omp-body": { "displayName": "Omp body cell", "purpose": "JetBrains Mono regular, italic and bold; 15px below 900px at line-height 1.5. One size for all semantic roles." },
       "omp-body-desktop": { "displayName": "Omp desktop cell", "purpose": "The same JetBrains Mono cell at 17px from 900px, line-height 1.5." },
       "omp-body-wide": { "displayName": "Omp wide cell", "purpose": "The same JetBrains Mono cell at 20px from 1800px, line-height 1.5." }
@@ -178,15 +72,20 @@
     "shadows": [
       {
         "name": "crt-text-glow",
-        "value": "0 0 .35em color-mix(in srgb, var(--bright) 60%, transparent)",
-        "purpose": "Classic dark CRT only; light CRT removes it and omp never enables it. Neither skin uses box shadows."
+        "value": "0 0 .3em color-mix(in srgb, var(--fg) 45%, transparent)",
+        "purpose": "Crt attached session only; classic, omp and console screens stay flat. Static glow remains under reduced motion."
+      }
+      ,{
+        "name": "crt-tube-mask",
+        "value": "0 0 0 40px #000000",
+        "purpose": "Fixed pointer-transparent overlay carrying only scanlines (repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .18) 2px 3px)), 18px corners and the outer mask. The separate --tube background is radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .5) 100%) fixed, var(--bg), applied to the crt root and print-reveal cover; the vignette darkens the glass behind the text, never the text itself. No flicker."
       }
     ],
     "motion": [
       {
         "name": "command-type",
         "value": "200ms total",
-        "purpose": "Default and clicked commands type, then output prints at once; reduced motion removes typing."
+        "purpose": "Section/default and clicked commands type before dispatch; submitted commands dispatch immediately. Output then uses the active skin's reveal. Reduced motion removes typing."
       },
       {
         "name": "cursor-blink",
@@ -196,17 +95,17 @@
       {
         "name": "boot",
         "value": "4000ms returning-visitor sequence",
-        "purpose": "Console tokens in either skin. Kernel cadence 80ms; services 170ms; login 60ms/character; launch 25ms/character. First visits show the picker at 3250ms instead of launching; reduced motion skips boot but preserves the picker."
+        "purpose": "Black-and-white console in all three skins. Kernel cadence 80ms; services 170ms; login 60ms/character; launch 25ms/character. First visits show the picker at 3250ms instead of launching; reduced motion skips boot but preserves a due picker."
       },
       {
         "name": "theme-picker",
         "value": "no timeout",
-        "purpose": "Shown at the start of every new tab or session; the last chosen skin (omp for new visitors) is highlighted; waits until the visitor chooses (1/2, click, or arrows then Enter). Reloads, ?boot=0 and in-session reboots skip it once a skin is chosen. Early boot skip reveals the picker; resume stays available."
+        "purpose": "Three choices: [1] omp colour, boxed output; [2] classic black-and-white tmux; [3] crt green phosphor, 1983. Last choice (omp initially) is highlighted. Click, tap or 1/2/3 chooses; Up/Down moves one option, clamped; Enter/Space activates. Every new tab/session gets the picker; reloads, ?boot=0 and in-session reboots skip it once chosen. Early boot skip reveals it; resume stays available. Launches: omp --continue; tmux attach -t portfolio; screen /dev/ttyS0 9600."
       },
       {
         "name": "portrait-decode",
         "value": "1000ms",
-        "purpose": "Classic portrait only: random pixel threshold 0.6*r + 0.4*y/144, refreshed at roughly 50ms; no decode under reduced motion. Omp uses a static colour photo."
+        "purpose": "Classic and crt dithered portraits: random pixel threshold 0.6*r + 0.4*y/144, refreshed at roughly 50ms; no decode under reduced motion. Crt uses green phosphor pixels. Omp uses a static colour photo."
       },
       {
         "name": "portrait-shimmer",
@@ -224,9 +123,34 @@
         "purpose": "600ms portrait-only pixel slide; immediate under reduced motion."
       },
       {
-        "name": "crt-flicker",
-        "value": "120ms steps(1) infinite",
-        "purpose": "Opacity 1 to 0.97; disabled under reduced motion."
+        "name": "crt-power-on",
+        "value": ".45s ease-out",
+        "purpose": "Clip-path opens from inset(49.5% 0), brightness(3), to inset(0), brightness(1.5), at 60%, then normal brightness. Reduced motion disables the animation."
+      },
+      {
+        "name": "crt-power-off",
+        "value": ".25s ease-in forwards",
+        "purpose": "On switching away from crt, collapses to inset(49.7% 0), brightness(3); state applies the next skin after 250ms. Not a shutdown/reboot animation. Skipped under reduced motion."
+      },
+      {
+        "name": "omp-output-reveal",
+        "value": "20ms/line; maximum 500ms",
+        "purpose": "Whole-line growth inside the running tool box; ASCII - \\ | / spinner advances every 80ms in blue. Success/failure state lands only after printing finishes."
+      },
+      {
+        "name": "classic-output-reveal",
+        "value": "8ms/line; maximum 300ms",
+        "purpose": "Fast whole-line burst, without a character cover."
+      },
+      {
+        "name": "crt-output-reveal",
+        "value": "960 characters/second; maximum 2000ms",
+        "purpose": "Measured text-width progression behind a block cursor; empty lines carry no character weight."
+      },
+      {
+        "name": "output-reveal-completion",
+        "value": "immediate when duration < 16ms",
+        "purpose": "All skins: key, pointerdown, wheel or touchmove finishes the reveal and clears temporary height, overflow, position and cursor cover. Reduced motion bypasses it. Streams/programs retain their own cadence and are not replayed. Caps exclude command typing and dispatch."
       },
       {
         "name": "process-monitor",
@@ -276,7 +200,7 @@
     {
       "name": "Shell prompt",
       "kind": "input",
-      "description": "Classic command mirror with a transparent native input; the app synchronizes its text.",
+      "description": "Classic/crt command mirror with a transparent native input; one prompt, working directory, command history and output buffer serve every section. Repeated section clicks and browser Back/Forward append commands again. Commands land at the end; the first section print after boot stays at the top, except deep entry links land at the end. PageUp/PageDown scroll 90% of viewport height. No automatic scrollback cap; reload, clear and reboot can clear output.",
       "html": "<label class=\"ds-prompt\"><span>guest@jare-dev:~$ </span><span>help</span><span class=\"ds-cursor\">█</span><input class=\"ds-shell-input\" aria-label=\"Shell command\" value=\"help\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></label>",
       "css": ".ds-prompt { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: block; position: relative; max-width: 82ch; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; } .ds-shell-input { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); position: absolute; inset: 0; opacity: 0; width: 100%; padding: 0; border: 0; caret-color: var(--bright); } .ds-prompt:focus-within { outline: 1px solid var(--dim); outline-offset: 2px; } .ds-cursor { color: var(--bright); animation: ds-cursor-blink 1s steps(1) infinite; } @keyframes ds-cursor-blink { 50% { visibility: hidden; } } @media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }"
     },
@@ -291,7 +215,7 @@
       "name": "tmux status bar",
       "kind": "nav",
       "refersTo": "statusbar",
-      "description": "Classic wrapping reverse-video links with the current window un-reversed, a theme switch and a separate resume link.",
+      "description": "Classic wrapping reverse-video section links; star marks the last section printed, hyphen the previous distinct section. Navigation appends commands to one scrollback.",
       "html": "<nav class=\"ds-statusbar\" aria-label=\"Terminal windows\"><span class=\"ds-session\">[jare-dev]</span><span class=\"ds-windows\"><a href=\"#home\" aria-current=\"page\">0:home*</a><a href=\"#work\">1:work</a><a href=\"#projects\">2:projects-</a><a href=\"#skills\">3:skills</a><a href=\"#school\">4:school</a><a href=\"#fun\">5:fun</a><a href=\"#contact\">6:contact</a></span><span class=\"ds-right\"><a href=\"#theme\">theme:classic</a><a href=\"/resume_jared_lyon.pdf\" target=\"_blank\" rel=\"noopener\">resume.pdf</a></span></nav>",
       "css": ".ds-statusbar { font: var(--fs)/var(--lh) var(--font); color: var(--fg); background: var(--bg); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1ch; padding: 0 1ch; color: var(--bg); background: var(--fg); } .ds-windows { display: flex; flex-wrap: wrap; column-gap: 1ch; } .ds-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0 2ch; } .ds-statusbar a { color: inherit; text-decoration: underline; text-underline-offset: .15em; } .ds-statusbar a[aria-current] { color: var(--fg); background: var(--bg); } .ds-statusbar a:hover { color: var(--bg); font-weight: 700; } .ds-statusbar a:focus-visible { background: var(--fg); color: var(--bg); outline: 1px solid var(--bright); outline-offset: 2px; } @media (max-width: 719px) { .ds-session { display: none; } .ds-windows { display: contents; } .ds-right { margin-left: 0; } }"
     },
@@ -320,9 +244,9 @@
       "name": "Omp command tool box",
       "kind": "card",
       "refersTo": "omp-tool",
-      "description": "Completed command with its title set into a 1px frame and 6px corners; running is blue, failed is red. Frame/rule inks are separators only. The eight-colour strip is a palette sample.",
-      "html": "<section class=\"ds-tool ds-done\"><div class=\"ds-tool-title\">neofetch</div><p>Jared Lyon</p><p class=\"ds-tool-meta\">ML/AI Engineer @ Neptune Ops</p><div class=\"ds-ansi\" aria-label=\"Terminal ANSI palette\">████████</div></section>",
-      "css": ".ds-tool { position: relative; font: var(--fs,15px)/var(--lh,1.5) var(--font,\"JetBrains Mono\",monospace); color: var(--fg,#c9d1d9); background: var(--bg,#0d1117); border: 1px solid var(--frame,#6e7681); border-radius: 6px; margin: 1.25lh 0 .5lh; padding: .75lh 1ch .25lh; } .ds-tool p { margin: 0 0 1lh; } .ds-tool-title { position: absolute; top: 0; left: 3ch; transform: translateY(-50%); max-width: calc(100% - 6ch); padding: 0 1ch; background: var(--bg,#0d1117); white-space: pre; overflow: hidden; text-overflow: ellipsis; } .ds-done .ds-tool-title::before { content: '✓ '; color: var(--ok,#3fb950); } .ds-running { border-color: var(--accent,#58a6ff); } .ds-running .ds-tool-title::before { content: '… '; color: var(--dim,#9da7b3); } .ds-failed { border-color: var(--err,#f85149); } .ds-failed .ds-tool-title::before { content: '✗ '; color: var(--err,#f85149); } .ds-tool-meta { color: var(--dim,#9da7b3); } .ds-ansi { color: transparent; width: 8ch; background: linear-gradient(90deg,#ff7b72 0 12.5%,#3fb950 0 25%,#d29922 0 37.5%,#58a6ff 0 50%,#bc8cff 0 62.5%,#39c5cf 0 75%,#b1bac4 0 87.5%,#6e7681 0); } @media (max-width:719px) { .ds-tool { padding-inline: .5ch; } .ds-tool-title { left: 1ch; max-width: calc(100% - 2ch); } }"
+      "description": "Completed command with its title set into a 1px frame and 6px corners; running is blue with an 80ms ASCII spinner while lines grow, failed is red. Frame/rule inks are separators only. The eight-colour strip is a palette sample.",
+      "html": "<section class=\"ds-tool ds-done\"><div class=\"ds-tool-title\" data-spin=\"-\">neofetch</div><p>Jared Lyon</p><p class=\"ds-tool-meta\">ML/AI Engineer @ Neptune Ops</p><div class=\"ds-ansi\" aria-label=\"Terminal ANSI palette\">████████</div></section>",
+      "css": ".ds-tool { position: relative; font: var(--fs,15px)/var(--lh,1.5) var(--font,\"JetBrains Mono\",monospace); color: var(--fg,#c9d1d9); background: var(--bg,#0d1117); border: 1px solid var(--frame,#6e7681); border-radius: 6px; margin: 1.25lh 0 .5lh; padding: .75lh 1ch .25lh; } .ds-tool p { margin: 0 0 1lh; } .ds-tool-title { position: absolute; top: 0; left: 3ch; transform: translateY(-50%); max-width: calc(100% - 6ch); padding: 0 1ch; background: var(--bg,#0d1117); white-space: pre; overflow: hidden; text-overflow: ellipsis; } .ds-done .ds-tool-title::before { content: '✓ '; color: var(--ok,#3fb950); } .ds-running { border-color: var(--accent,#58a6ff); } .ds-running .ds-tool-title::before { content: attr(data-spin) ' '; color: var(--accent,#58a6ff); } .ds-failed { border-color: var(--err,#f85149); } .ds-failed .ds-tool-title::before { content: '✗ '; color: var(--err,#f85149); } .ds-tool-meta { color: var(--dim,#9da7b3); } .ds-ansi { color: transparent; width: 8ch; background: linear-gradient(90deg,#ff7b72 0 12.5%,#3fb950 0 25%,#d29922 0 37.5%,#58a6ff 0 50%,#bc8cff 0 62.5%,#39c5cf 0 75%,#b1bac4 0 87.5%,#6e7681 0); } @media (max-width:719px) { .ds-tool { padding-inline: .5ch; } .ds-tool-title { left: 1ch; max-width: calc(100% - 2ch); } }"
     },
     {
       "name": "Omp composer",
@@ -336,52 +260,63 @@
       "name": "Omp status dock",
       "kind": "nav",
       "refersTo": "omp-dock",
-      "description": "Two real-data rows, a pink resume/current window and a visible theme switch; wraps without auxiliary segments on phones.",
+      "description": "Two real-data rows, a pink resume/current section and a visible omp → classic → crt → omp switch; wraps without auxiliary segments on phones.",
       "html": "<nav class=\"ds-dock\" aria-label=\"Terminal windows\"><span class=\"ds-dock-session\">jare-dev</span><span class=\"ds-dock-path\">▪ ~</span><span class=\"ds-dock-secrets\">◫ 0/26 secrets</span><a class=\"ds-dock-resume\" href=\"/resume_jared_lyon.pdf\">resume.pdf</a><span class=\"ds-dock-windows\"><a href=\"#home\" aria-current=\"page\">0 home</a><a href=\"#work\">1 work</a><a href=\"#projects\">2 projects</a><a href=\"#skills\">3 skills</a><a href=\"#school\">4 school</a><a href=\"#fun\">5 fun</a><a href=\"#contact\">6 contact</a></span><a class=\"ds-dock-theme\" href=\"#theme\">theme:omp</a></nav>",
       "css": ".ds-dock { display: grid; grid-template-columns: auto auto auto auto 1fr auto; grid-template-areas: 'session path secrets note . resume' 'windows windows windows windows windows theme'; font: var(--fs,15px)/var(--lh,1.5) var(--font,\"JetBrains Mono\",monospace); color: var(--dim,#9da7b3); background: var(--bg,#0d1117); padding: .25lh 1ch .5lh; } .ds-dock-session { grid-area: session; color: var(--fg,#c9d1d9); } .ds-dock-session::before { content: 'π '; color: var(--session,#f778ba); } .ds-dock-path { grid-area: path; color: var(--cyan,#79c0ff); } .ds-dock-secrets { grid-area: secrets; color: var(--purple,#d2a8ff); } .ds-dock-path::before,.ds-dock-secrets::before,.ds-dock-windows a+a::before { content: ' · '; white-space: pre; color: var(--frame,#6e7681); font-weight: 400; } .ds-dock a { color: inherit; text-decoration: underline; text-underline-offset: .15em; } .ds-dock-resume { grid-area: resume; justify-self: end; color: var(--session,#f778ba) !important; } .ds-dock-windows { grid-area: windows; } .ds-dock-windows a { color: var(--fg,#c9d1d9); text-decoration: none; } .ds-dock-windows a[aria-current] { color: var(--session,#f778ba); font-weight: 700; } .ds-dock-theme { grid-area: theme; justify-self: end; } .ds-dock a:hover { color: var(--bright,#f0f6fc); text-decoration: underline; } .ds-dock a:focus-visible { color: var(--bg,#0d1117); background: var(--fg,#c9d1d9); outline: 1px solid var(--accent,#58a6ff); outline-offset: 2px; } @media (max-width:719px) { .ds-dock { display: flex; flex-wrap: wrap; gap: 0 1.5ch; } .ds-dock-session,.ds-dock-path,.ds-dock-secrets { display: none; } .ds-dock-windows { display: contents; } .ds-dock-windows a+a::before { content: none; } }"
+    }
+    ,{
+      "name": "Crt status bar",
+      "kind": "nav",
+      "refersTo": "statusbar-crt",
+      "description": "Phosphor reverse-video section navigation, uppercase regular-weight labels and a UTC clock. Each section appends its command to the shared scrollback; the clock and session hide on phones.",
+      "html": "<nav class=\"ds-crt-bar\" aria-label=\"Terminal sections\"><span class=\"ds-crt-session\">jare-dev</span><span class=\"ds-crt-sections\"><a href=\"/\" aria-current=\"page\">0 home</a><a href=\"/work\">1 work</a><a href=\"/projects\">2 projects</a><a href=\"/skills\">3 skills</a><a href=\"/school\">4 school</a><a href=\"/fun\">5 fun</a><a href=\"/contact\">6 contact</a></span><span class=\"ds-crt-right\"><a href=\"#theme\">theme:crt</a><a href=\"/resume_jared_lyon.pdf\">resume.pdf</a><span class=\"ds-crt-clock\">27 NOV 2026 2314Z</span></span></nav>",
+      "css": ".ds-crt-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1ch; padding: 0 1ch; font: 400 var(--fs,18px)/var(--lh,1.25) var(--font,\"IBM 3270\",\"Terminus\",monospace); font-synthesis: none; color: var(--bg,#031208); background: var(--fg,#33ff66); text-transform: uppercase; } .ds-crt-sections { display: flex; flex-wrap: wrap; column-gap: 1ch; } .ds-crt-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0 2ch; } .ds-crt-bar a { color: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: .15em; } .ds-crt-bar a[aria-current] { color: var(--fg,#33ff66); background: var(--bg,#031208); } .ds-crt-bar a:hover { color: var(--bg,#031208); background: var(--bright,#c8ffd4); } .ds-crt-bar a:focus-visible { color: var(--bg,#031208); background: var(--fg,#33ff66); outline: 1px solid var(--bright,#c8ffd4); outline-offset: 2px; } @media (max-width:719px) { .ds-crt-session,.ds-crt-clock { display: none; } .ds-crt-sections { display: contents; } .ds-crt-right { margin-left: 0; } }"
     }
   ],
   "narrative": {
     "northStar": "The jare-dev Linux Console",
-    "overview": "The interface is a Linux console with two visitor-selectable skins over the same content, commands and seven windows. Classic is the crisp bitmap tmux session: left-aligned command output, a working prompt and a reverse-video bar. Omp resembles Jared's own dark-github TUI: rounded command frames, JetBrains Mono, a pink-ruled composer and a two-row status dock. Dense text is the material, not decoration around a conventional portfolio. The voice is dry and lightly self-deprecating; actual content stays readable without using the shell.\n\nClassic uses black, white and grey, a dithered portrait and square character-cell geometry. Omp uses a GitHub-dark ground, semantic coloured inks, one pink session accent and the real colour photo. Both establish hierarchy through ink, weight and spacing rather than a marketing-size headline. Boot, picker, login, power-off and detached screens always use the classic console tokens; omp styling applies only to the attached session. Light and CRT are classic-only modes.",
+    "overview": "The interface is a Linux console with three visitor-selectable skins over the same content and commands in one terminal with one scrollback. Classic is the crisp bitmap tmux session: left-aligned command output, a working prompt and a reverse-video bar. Omp resembles Jared's own dark-github TUI: rounded command frames, JetBrains Mono, a pink-ruled composer and a two-row status dock. Crt is a 1980s strategic-command terminal on a green-phosphor tube. Dense text is the material, not decoration around a conventional portfolio. The voice is dry and lightly self-deprecating; actual content stays readable without using the shell.\n\nClassic uses black, white and grey, a dithered portrait and square character-cell geometry. Omp uses a GitHub-dark ground, semantic coloured inks, one pink session accent and the real colour photo. Crt uses IBM 3270, green dithered pixels, brightness instead of bold, capitals on the bar, headings and labels, a Zulu-time clock and soft tube effects without flicker. All three establish hierarchy through ink and spacing rather than a marketing-size headline. Boot, picker, login, power-off and detached screens always use the black-and-white console; skin styling applies only to the attached session. Light mode belongs to classic alone.",
     "keyCharacteristics": [
-      "Two skins, identical content and persistent scrollback; switching does not reset a window.",
+      "Three skins, identical content and one scrollback; switching skins does not reset the terminal.",
       "One character-cell scale per skin and viewport, with semantic headings but no display-size ramp.",
       "Classic: four neutral inks, two-character output indent and reverse-video tmux navigation.",
       "Omp: command tool boxes, pink-ruled sticky input and a two-row status dock.",
-      "Square photographic portraits: dithered interactive pixels in classic, colour photo in omp.",
-      "Immediate output; short command typing and opt-in terminal programs."
+      "Crt: green phosphor, brightness-only emphasis, a Zulu clock and a softly rounded tube.",
+      "Square photographic portraits: dithered interactive pixels in classic and crt, colour photo in omp.",
+      "Theme-true output printing, short command typing and opt-in terminal programs; reduced motion skips printing effects."
     ],
     "rules": [
       {
         "name": "The Four Inks Rule",
-        "body": "In classic and console screens, use the active theme's background, foreground, bright and dim variables; inversion changes their assignment, not the palette. Omp's attached session uses its separate semantic inks.",
+        "body": "In classic, crt and console screens, use the active theme's background, foreground, bright and dim variables; inversion changes their assignment, not the palette. Omp's attached session uses its separate semantic inks.",
         "section": "colors"
       },
       {
         "name": "The One Cell Rule",
-        "body": "Do not add a marketing type ramp; each skin uses one body size per viewport and distinguishes roles with weight, ink, whitespace and state. The flat hierarchy is deliberate, not permission to remove semantic headings.",
+        "body": "Do not add a marketing type ramp; each skin uses one body size per viewport and distinguishes roles with ink, whitespace and state, plus weight in classic and omp only. The flat hierarchy is deliberate, not permission to remove semantic headings.",
         "section": "typography"
       },
       {
         "name": "The CRT Exception Rule",
-        "body": "Only classic CRT mode adds scanlines, a vignette and flicker. Its dark-theme text glow is `0 0 .35em color-mix(in srgb, var(--bright) 60%, transparent)`; light CRT disables the text glow. The overlay is fixed and pointer-transparent. Scanlines alternate transparent two-pixel bands with a one-pixel band mixed from console ground at 35%; the vignette starts at 60% and reaches a 70% ground mix at the edge. Omp never enables CRT or light mode; switching back to classic restores the stored choices.",
+        "body": "Only the crt skin adds tube glow, scanlines and a vignette, never flicker. Its text glow is `0 0 .3em color-mix(in srgb, var(--fg) 45%, transparent)`. The tube background is `--tube: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .5) 100%) fixed, var(--bg)`, applied to the crt root and the print-reveal cover so the cover matches the glass. The vignette darkens the glass behind the text, never the text itself. A separate fixed pointer-transparent overlay carries only scanlines (transparent two-pixel bands alternating with one-pixel black bands at 18% opacity), 18px corners and a `0 0 0 40px #000000` outer mask. These are tube materials, not elevation for content containers.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do use the four active colour variables in classic and console screens, and the documented semantic inks in omp.",
-      "Do keep output left-aligned: classic 82ch buffers with 2ch output indent; omp 84ch buffers with framed output; article text at most 80ch.",
-      "Do express hierarchy with weight, readable metadata and the active skin's ink and state vocabulary.",
+      "Do use the four active colour variables in classic, crt and console screens, and the documented semantic inks in omp.",
+      "Do keep output left-aligned: classic/crt 82ch buffers with 2ch output indent; omp 84ch buffers with framed output; article text at most 80ch.",
+      "Do express hierarchy with readable metadata and the active skin's ink and state vocabulary; use brightness rather than bold in crt.",
       "Do preserve underlined actions, visible keyboard focus, the theme switch and a visible program exit.",
-      "Do honour reduced motion, keep classic portrait pixels crisp and preserve the colour photo in omp."
+      "Do honour reduced motion, keep classic/crt portrait pixels crisp and preserve the colour photo in omp.",
+      "Do append section commands to the one scrollback, land at the end after the first boot print, and let visitors finish print motion immediately."
     ],
     "donts": [
       "Don't introduce accent colours, rounded cards or decorative gradients into classic or console screens.",
       "Don't use omp frame or rule ink for reading text, or turn the ANSI palette strip into extra interface accents.",
-      "Don't replace either skin's monospace face with a proportional display face or add a headline-size ramp.",
+      "Don't replace any skin's monospace face with a proportional display face or add a headline-size ramp.",
       "Don't turn terminal text glyphs into an unrelated drawn-icon language.",
-      "Don't generalize portrait slides, matrix trails or classic CRT glow into ordinary interface transitions.",
+      "Don't generalize portrait slides, matrix trails or crt tube effects into ordinary interface transitions.",
+      "Don't add crt flicker, invented readouts, insignia, radiation symbols or launch jokes.",
       "Don't make typing the only route to content or hide the resume behind a command."
     ]
   }

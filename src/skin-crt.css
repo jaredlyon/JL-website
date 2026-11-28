@@ -1,16 +1,20 @@
 /* crt skin: a 1980s strategic-command terminal on a green-phosphor tube. Console screens (boot, picker, login, power-off, detached) never match. */
 html.skin-crt:not(.console) {
   font-synthesis: none;
+  /* The vignette darkens the glass behind the text, never the text itself. */
+  --tube: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .5) 100%) fixed, var(--bg);
+  background: var(--tube);
   body { text-shadow: 0 0 .3em color-mix(in srgb, var(--fg) 45%, transparent); animation: crt-on .45s ease-out; }
   /* A monochrome tube has no bold: emphasis is brighter, not heavier. */
   h1, h2, h3, strong, b, dt, .bright, .err, .statusbar a:hover, .statusbar a[aria-current], .minesweeper-header { font-weight: 400; }
   .statusbar, h1, h2, h3, dt, .facts-head { text-transform: uppercase; }
   .statusbar a:hover { background: var(--bright); }
   .portrait-mount { --bright: #33ff66; } /* portrait.ts reads --bright as hex: draw the dither in phosphor green */
+  .reveal-cover { background: var(--tube); }
   .reveal-cover::before { content: '█'; }
   &::after {
     content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none; border-radius: 18px;
-    background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .18) 2px 3px), radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .5) 100%);
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .18) 2px 3px);
     box-shadow: 0 0 0 40px #000000;
   }
 }
