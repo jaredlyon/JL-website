@@ -73,6 +73,7 @@ dd { margin: 0; }
 .booting nav.statusbar { display: none; }
 .power-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
 .program-root { height: 100%; min-height: 100%; }
+.reveal-cover { position: absolute; right: 0; background: var(--bg); color: var(--fg); overflow: hidden; white-space: pre; }
 @media (max-width: 719px) {
   #neofetch, .neofetch-static { grid-template-columns: minmax(0, 1fr); gap: 1lh; }
   .statusbar .session, .statusbar .clock, .permissions { display: none; }

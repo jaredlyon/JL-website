@@ -19,7 +19,7 @@ html.skin-omp:not(.console) {
   }
   .ps1 { display: none; }
   .cmd-block.done > .command-line::before { content: '✓ '; color: var(--ok); }
-  .cmd-block.running > .command-line::before { content: '… '; color: var(--dim); }
+  .cmd-block.running > .command-line::before { content: attr(data-spin) ' '; color: var(--accent); }
   .cmd-block.failed > .command-line::before { content: '✗ '; color: var(--err); }
 
   /* Composer: input between two session-coloured rules, pinned above the dock. */

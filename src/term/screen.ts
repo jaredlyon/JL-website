@@ -4,10 +4,12 @@ import { fromHome, histories, routeFor, sectionCommands, zulu } from '../command
 import { sanitizeUser } from '../state';
 import { boot, screenResume } from './boot';
 import { complete, dispatch } from './shell';
+import { reveal } from './reveal';
 
 interface TerminalWindow {
   root: HTMLElement; output: HTMLElement; prompt: HTMLElement; label: HTMLElement; mirror: HTMLElement; input: HTMLInputElement;
-  cwd: string; history: string[]; historyIndex: number; pending: Promise<void>; busy: boolean; ctx: Ctx; block: HTMLElement | null;
+  // live: the running command's output already arrives over time (stream, programs) and is not printed again.
+  cwd: string; history: string[]; historyIndex: number; pending: Promise<void>; busy: boolean; ctx: Ctx; block: HTMLElement | null; live: boolean;
 }
 
 export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: State, vfs: Vfs): void {
@@ -175,23 +177,35 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
         const cmd = document.createElement('span'); cmd.className = 'cmd';
         const output = document.createElement('div'); output.className = 'cmd-output';
         title.append(ps1, cmd); block.append(title, output); target.append(block);
-        win.block = output;
-        if (mode === 'tmux' && !fresh) toEnd();
-        if (typed && !reduced) {
-          const start = performance.now();
-          await new Promise<void>(resolve => {
-            const step = () => {
-              if (token !== generation) { resolve(); return; }
-              const t = Math.min(1, (performance.now() - start) / 200);
-              cmd.textContent = line.slice(0, Math.floor(t * line.length));
-              if (t < 1) requestAnimationFrame(step); else resolve();
-            }; step();
-          });
-        } else cmd.textContent = line;
-        if (token !== generation) return;
-        const ok = await dispatch(win.ctx, allCommands, line);
-        if (token !== generation) return;
-        win.block = null; block.classList.replace('running', ok ? 'done' : 'failed');
+        win.block = output; win.live = false;
+        let spin = 0; title.dataset.spin = '-';
+        const spinner = setInterval(() => { title.dataset.spin = '-\\|/'[++spin % 4]; }, 80);
+        try {
+          if (mode === 'tmux' && !fresh) toEnd();
+          if (typed && !reduced) {
+            const start = performance.now();
+            await new Promise<void>(resolve => {
+              const step = () => {
+                if (token !== generation) { resolve(); return; }
+                const t = Math.min(1, (performance.now() - start) / 200);
+                cmd.textContent = line.slice(0, Math.floor(t * line.length));
+                if (t < 1) requestAnimationFrame(step); else resolve();
+              }; step();
+            });
+          } else cmd.textContent = line;
+          if (token !== generation) return;
+          const ok = await dispatch(win.ctx, allCommands, line);
+          if (token !== generation) return;
+          win.block = null;
+          if (!reduced && !win.live && mode === 'tmux' && !mounted && block.isConnected && output.hasChildNodes()) {
+            const printing = reveal(output, state.skin(), () => { if (!fresh) toEnd(); });
+            finishStream = printing.finish;
+            await printing.done;
+            finishStream = null;
+            if (token !== generation) return;
+          }
+          block.classList.replace('running', ok ? 'done' : 'failed');
+        } finally { clearInterval(spinner); }
       } else {
         appendLine(target, promptText(), 'command-line').classList.add('blank');
       }
@@ -211,12 +225,13 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
   const cursor = document.createElement('span'); cursor.className = 'cursor'; cursor.textContent = '█'; cursor.setAttribute('aria-hidden', 'true');
   const input = document.createElement('input'); input.className = 'shell-input'; input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off'); input.spellcheck = false; input.setAttribute('aria-label', 'Shell command');
   prompt.append(label, mirror, cursor, input); root.append(output, prompt); viewport.append(root);
-  const win = { root, output, prompt, label, mirror, input, cwd: HOME, history: [], historyIndex: 0, pending: Promise.resolve(), busy: false, block: null } as unknown as TerminalWindow;
+  const win = { root, output, prompt, label, mirror, input, cwd: HOME, history: [], historyIndex: 0, pending: Promise.resolve(), busy: false, block: null, live: false } as unknown as TerminalWindow;
   win.ctx = {
     print: (line, style) => { appendLine(destination(), line, style); },
     printNode: node => { destination().append(node); },
     clear() { const target = mounted?.root ?? (mode === 'detached' ? special : win.output); cleanup(target); target.replaceChildren(); },
     async stream(lines, ms) {
+      win.live = true;
       if (reduced) { lines.forEach(line => win.ctx.print(line)); return; }
       await new Promise<void>(resolve => {
         let index = 0; let timer: number | undefined;
@@ -228,6 +243,7 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     },
     run: async line => { await dispatch(win.ctx, allCommands, line); },
     async startProgram(program) {
+      win.live = true;
       if (mounted) return;
       const programRoot = document.createElement('div'); programRoot.className = 'program-root'; viewport.append(programRoot); win.root.hidden = true;
       await new Promise<void>(resolve => {
