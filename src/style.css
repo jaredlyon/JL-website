@@ -57,7 +57,8 @@ dd { margin: 0; }
 .term-line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }
 .command-line { color: var(--bright); }
 .prompt { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }
-.shell-input { position: absolute; inset: 0; opacity: 0; width: 100%; border: 0; padding: 0; }
+/* Invisible: the mirror shows the text. iOS zooms the page when a focused input is under 16px. */
+.shell-input { position: absolute; inset: 0; opacity: 0; width: 100%; border: 0; padding: 0; font-size: max(16px, 1em); }
 .prompt .cursor { color: var(--bright); animation: cursor-blink 1s steps(1) infinite; }
 .prompt:focus-within { outline: 1px solid var(--dim); outline-offset: 2px; }
 @keyframes cursor-blink { 50% { visibility: hidden; } }
