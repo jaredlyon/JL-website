@@ -1,0 +1,12 @@
+name = "waffle-feed"
+main = "src/index.ts"
+compatibility_date = "2026-12-06"
+routes = [{ pattern = "feed.jaredalyon.dev", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "SnapshotStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SnapshotStore"]

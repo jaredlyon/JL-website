@@ -1,0 +1,16 @@
+[Unit]
+Description=Waffle 98 live agent feed publisher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/jlyon/.local/bin/node /home/jlyon/src/JL-website/feed/publisher/publish.mjs
+EnvironmentFile=%h/.config/waffle-feed/env
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

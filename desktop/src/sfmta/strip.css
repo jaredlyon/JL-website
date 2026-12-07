@@ -1,0 +1,56 @@
+.sfmta-strip {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  overflow: hidden;
+  isolation: isolate;
+  font: 11px var(--w-font);
+  line-height: 1.2;
+  color: #fff;
+  background: #101827;
+  touch-action: pan-y;
+}
+
+.sfmta-strip *,
+.sfmta-strip *::before,
+.sfmta-strip *::after {
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.sfmta-strip [role="button"] {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.sfmta-strip [role="button"]:focus-visible {
+  outline: 1px dotted #fff;
+  outline-offset: 1px;
+}
+
+.sfmta-strip img {
+  display: block;
+  max-width: none;
+  border: 0;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.sfmta-strip [data-sfmta-id^="t:"] {
+  font-family: var(--w-font);
+  line-height: 1.2;
+}
+
+.sfmta-strip [data-sfmta-id^="t:"] > div:last-child {
+  max-width: none;
+  text-align: left;
+}
+
+.sfmta-strip [data-sfmta-id^="no-service:"] {
+  font: 9px var(--w-font);
+  color: #6b7280;
+  background: #0d0f14;
+  white-space: nowrap;
+  user-select: none;
+}

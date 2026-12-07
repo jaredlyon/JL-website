@@ -1,0 +1,180 @@
+@import '../vendor/98.css';
+
+/* W95FA by Alina Sava / FontsArena, SIL OFL 1.1; see /fonts/OFL-W95FA.txt. */
+@font-face {
+  font-family: 'W95FA';
+  src: url('/fonts/w95fa.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --w-face: #c0c0c0;
+  --w-highlight: #ffffff;
+  --w-light: #dfdfdf;
+  --w-shadow: #808080;
+  --w-dark: #0a0a0a;
+  --w-text: #000000;
+  --w-window: #ffffff;
+  --w-window-text: #000000;
+  --w-title-a: #000080;
+  --w-title-b: #1084d0;
+  --w-title-text: #ffffff;
+  --w-title-inactive-a: #808080;
+  --w-title-inactive-b: #b5b5b5;
+  --w-title-inactive-text: #c0c0c0;
+  --w-select: #000080;
+  --w-select-text: #ffffff;
+  --w-desktop: #008080;
+  --w-font: 'W95FA', Arial, sans-serif;
+  --w-doc-font: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+}
+
+html.scheme-high-contrast {
+  color-scheme: dark;
+  --w-face: #000000;
+  --w-highlight: #ffffff;
+  --w-light: #ffffff;
+  --w-shadow: #c0c0c0;
+  --w-dark: #ffffff;
+  --w-text: #ffffff;
+  --w-window: #000000;
+  --w-window-text: #ffffff;
+  --w-title-a: #ffff00;
+  --w-title-b: #ffff00;
+  --w-title-text: #000000;
+  --w-title-inactive-a: #000000;
+  --w-title-inactive-b: #000000;
+  --w-title-inactive-text: #ffffff;
+  --w-select: #ffff00;
+  --w-select-text: #000000;
+  --w-desktop: #000000;
+}
+
+html.scheme-eggplant {
+  color-scheme: light;
+  --w-face: #c0b8c8;
+  --w-highlight: #ffffff;
+  --w-light: #dfd7e7;
+  --w-shadow: #807088;
+  --w-dark: #24152d;
+  --w-text: #130b19;
+  --w-window: #fff9ff;
+  --w-window-text: #130b19;
+  --w-title-a: #400040;
+  --w-title-b: #805080;
+  --w-title-text: #ffffff;
+  --w-title-inactive-a: #807088;
+  --w-title-inactive-b: #b8a8c0;
+  --w-title-inactive-text: #f0e8f4;
+  --w-select: #400040;
+  --w-select-text: #ffffff;
+  --w-desktop: #400040;
+}
+
+html.scheme-rainy-day {
+  color-scheme: light;
+  --w-face: #c3c7cb;
+  --w-highlight: #ffffff;
+  --w-light: #e1e5e8;
+  --w-shadow: #7b858f;
+  --w-dark: #25313b;
+  --w-text: #111c26;
+  --w-window: #f8fbff;
+  --w-window-text: #111c26;
+  --w-title-a: #294454;
+  --w-title-b: #708fa3;
+  --w-title-text: #ffffff;
+  --w-title-inactive-a: #77848d;
+  --w-title-inactive-b: #b4c0c7;
+  --w-title-inactive-text: #ffffff;
+  --w-select: #294454;
+  --w-select-text: #ffffff;
+  --w-desktop: #536b78;
+}
+
+html, body { margin: 0; min-height: 100%; }
+html { color-scheme: light; }
+body { background: var(--w-desktop); color: var(--w-text); font-family: var(--w-font); }
+html.js, html.js body { height: 100%; overflow: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+#waffle.waffle { display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden; }
+.ad-strip { flex: 0 0 auto; min-width: 0; }
+.desktop-area { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; }
+.icon-layer, .window-layer { position: absolute; inset: 0; }
+.window-layer { pointer-events: none; }
+.window-layer > * { pointer-events: auto; }
+.taskbar { flex: 0 0 30px; height: 30px; min-width: 0; }
+
+html.bg-teal .desktop-area { background: var(--w-desktop); }
+html.bg-clouds .desktop-area {
+  background: var(--w-desktop) url('/backgrounds/clouds.svg') center / cover no-repeat;
+  image-rendering: pixelated;
+}
+html.bg-waffle .desktop-area, html.bg-fog .desktop-area {
+  background-color: var(--w-desktop);
+  background-size: 16px 16px;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+html.bg-waffle .desktop-area { background-image: url('/backgrounds/waffle.svg'); }
+html.bg-fog .desktop-area { background-image: url('/backgrounds/fog.svg'); }
+
+::selection { background: var(--w-select); color: var(--w-select-text); text-shadow: none; }
+:focus-visible { outline: 1px dotted var(--w-text) !important; outline-offset: 2px; }
+button:focus-visible { outline-offset: -4px; }
+input[type='checkbox']:focus-visible + label, input[type='radio']:focus-visible + label {
+  outline: 1px dotted var(--w-text);
+  outline-offset: 2px;
+}
+input, textarea { caret-color: var(--w-window-text); }
+input, select, textarea, table, .sunken-panel { color: var(--w-window-text); }
+.title-bar-text { color: var(--w-title-text); }
+.title-bar.inactive .title-bar-text { color: var(--w-title-inactive-text); }
+html.scheme-high-contrast .title-bar-controls button { background-color: var(--w-select); }
+
+* { scrollbar-color: var(--w-face) var(--w-light); }
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(var(--w-face) 0% 25%, var(--w-highlight) 0% 50%) 0 0 / 2px 2px;
+}
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button {
+  background-color: var(--w-face);
+  box-shadow: inset -1px -1px var(--w-dark), inset 1px 1px var(--w-highlight),
+    inset -2px -2px var(--w-shadow), inset 2px 2px var(--w-light);
+}
+::-webkit-scrollbar-thumb:active {
+  box-shadow: inset 1px 1px var(--w-shadow), inset -1px -1px var(--w-highlight);
+}
+::-webkit-scrollbar-corner { background: var(--w-face); }
+
+html.js #content { display: none; }
+html.no-js body { background: #ffffff; color: #000000; }
+html.no-js #content {
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 32px 20px;
+  font-family: var(--w-doc-font);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+html.no-js #content h1 { font-size: 2rem; line-height: 1.2; }
+html.no-js #content h2 { margin-top: 2em; font-size: 1.5rem; }
+html.no-js #content h3 { margin-top: 1.5em; font-size: 1.2rem; }
+html.no-js #content article { margin-bottom: 2em; }
+html.no-js #content img { max-width: 100%; height: auto; }
+html.no-js #content .portrait-static { float: right; width: 160px; margin: 0 0 16px 20px; }
+html.no-js #content dl { margin: 1em 0; }
+html.no-js #content dt { font-weight: bold; }
+html.no-js #content dd { margin: 0 0 .75em; }
+html.no-js #content a { color: #000080; text-decoration: underline; }
+html.no-js #content footer { border-top: 1px solid #808080; margin-top: 2em; font-size: .875em; }
+html.no-js #content [data-copy] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

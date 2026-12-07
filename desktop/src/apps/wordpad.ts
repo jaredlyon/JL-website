@@ -1,0 +1,198 @@
+import type { AppFactory, AppHost } from '../types';
+import { messageBox } from '../dialog';
+import { keyForPath } from '../router';
+import './docs.css';
+
+export function wireContent(root: HTMLElement, host: AppHost): void {
+  root.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach(button => {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        button.textContent = 'Copied';
+      } catch {
+        void messageBox({ title: 'Copy', text: 'Clipboard access is unavailable. Select the address and copy it manually.', icon: 'warning' });
+      }
+    });
+  });
+  root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(link => {
+    if (link.target === '_blank') link.rel = 'noopener noreferrer';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      const key = keyForPath(url.pathname, host.content);
+      if (!key) return;
+      event.preventDefault();
+      host.open(key);
+    });
+  });
+}
+
+export const wordpadApp: AppFactory = (key, content) => {
+  if (!key.startsWith('doc:')) return null;
+  const slug = key.slice(4);
+  if (slug === 'skills' || slug === 'contact') return null;
+  const special = ['about', 'resume', 'work', 'school'].includes(slug);
+  if (!special && !content.docs.has(slug)) return null;
+  const names: Record<string, string> = { about: 'About Me', resume: 'Resume', work: 'Work History', school: 'Education' };
+  const name = names[slug] ?? slug.split('/').pop()!;
+  let cleanup = () => {};
+  return {
+    key, route: `/${slug}`, title: `${name}.doc - WordPad`, icon: 'doc',
+    width: slug === 'resume' ? 680 : 640, height: slug === 'resume' ? 620 : 560, resizable: true,
+    render(host) {
+      const root = document.createElement('div');
+      root.className = 'doc-app wordpad-app';
+      root.innerHTML = `<nav class="doc-menu" aria-label="WordPad menus"></nav><div class="wordpad-ruler" aria-hidden="true"></div><div class="wordpad-desk"><div class="wordpad-page"></div></div><div class="status-bar"><p class="status-bar-field">For Help, press F1</p></div>`;
+      const page = root.querySelector<HTMLElement>('.wordpad-page')!;
+      const appendDoc = (docSlug: string) => {
+        const doc = content.docs.get(docSlug);
+        if (doc) page.append(doc.node.cloneNode(true));
+      };
+      const heading = (text: string, level = 1) => {
+        const h = document.createElement(level === 1 ? 'h1' : 'h2');
+        h.textContent = text;
+        page.append(h);
+      };
+      const appendGroup = (prefix: string) => {
+        for (const doc of content.docs.values()) if (doc.slug.startsWith(prefix)) appendDoc(doc.slug);
+      };
+      const download = () => host.openExternal('/resume_jared_lyon.pdf');
+      if (slug === 'about') {
+        const h1 = content.sections.home.querySelector('h1');
+        if (h1) page.append(h1.cloneNode(true));
+        const portrait = document.createElement('img');
+        portrait.src = '/portrait-photo.jpg';
+        portrait.alt = 'Portrait of Jared Lyon';
+        portrait.className = 'wordpad-portrait';
+        portrait.width = 160;
+        page.append(portrait);
+        appendDoc('about');
+      } else if (slug === 'work' || slug === 'school') {
+        heading(names[slug]);
+        appendGroup(`${slug}/`);
+      } else if (slug === 'resume') {
+        const bar = document.createElement('div');
+        bar.className = 'resume-download';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Download PDF (resume_jared_lyon.pdf)';
+        button.addEventListener('click', download);
+        bar.append(button);
+        page.append(bar);
+        heading('Jared Lyon');
+        const contact = document.createElement('p');
+        contact.className = 'resume-contact';
+        for (const label of ['Role', 'School', 'Location']) {
+          const fact = content.facts.find(([key]) => key === label);
+          if (fact) {
+            const line = document.createElement('span');
+            line.textContent = fact[1].textContent;
+            contact.append(line, document.createElement('br'));
+          }
+        }
+        for (const [label, href] of [
+          ['Email', 'mailto:jaredalyon@gmail.com'], ['GitHub', 'https://github.com/jaredlyon'],
+          ['LinkedIn', 'https://www.linkedin.com/in/jaredalyon/'],
+        ]) {
+          const link = document.createElement('a');
+          link.textContent = label;
+          link.href = href;
+          link.target = '_blank';
+          contact.append(link, document.createTextNode(' '));
+        }
+        page.append(contact);
+        heading('Experience', 2);
+        appendGroup('work/');
+        heading('Education', 2);
+        appendDoc('school/uci');
+        appendDoc('school/northeastern');
+        heading('Publication', 2);
+        appendDoc('school/paper');
+        heading('Skills', 2);
+        appendDoc('skills');
+        heading('Projects', 2);
+        const projects = document.createElement('p');
+        projects.innerHTML = 'See <a href="/projects">My Projects</a> for current work and the archive.';
+        page.append(projects);
+      } else appendDoc(slug);
+      wireContent(page, host);
+      const menuBar = root.querySelector<HTMLElement>('.doc-menu')!;
+      const closeMenus = () => {
+        menuBar.querySelectorAll<HTMLElement>('[role="menu"]').forEach(menu => { menu.hidden = true; });
+        menuBar.querySelectorAll('[aria-expanded]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+      };
+      const finishPrint = () => {
+        document.documentElement.classList.remove('print-doc');
+        root.closest('.app-window')?.classList.remove('printing-document');
+      };
+      const print = () => {
+        closeMenus();
+        document.documentElement.classList.add('print-doc');
+        root.closest('.app-window')?.classList.add('printing-document');
+        window.print();
+        finishPrint();
+      };
+      for (const [label, items] of [
+        ['File', [...(slug === 'resume' ? [['Download PDF', download] as const] : []), ['Print', print], ['Close', () => host.close()]]],
+        ['Help', [['About WordPad', () => messageBox({ title: 'About WordPad', text: 'WordPad: now with fewer features than a text editor, and considerably more bevels.' })]]],
+      ] as Array<[string, Array<readonly [string, () => void]>]>) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'doc-menu-group';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.textContent = label;
+        toggle.setAttribute('aria-haspopup', 'menu');
+        toggle.setAttribute('aria-expanded', 'false');
+        const menu = document.createElement('div');
+        menu.className = 'doc-popup';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', label);
+        menu.hidden = true;
+        for (const [text, action] of items) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.setAttribute('role', 'menuitem');
+          item.textContent = text;
+          item.addEventListener('click', () => { closeMenus(); action(); });
+          menu.append(item);
+        }
+        const open = () => {
+          const wasOpen = !menu.hidden;
+          closeMenus();
+          if (!wasOpen) {
+            menu.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            menu.querySelector('button')?.focus();
+          }
+        };
+        toggle.addEventListener('click', open);
+        toggle.addEventListener('keydown', event => {
+          if (event.key === 'ArrowDown') { event.preventDefault(); if (menu.hidden) open(); }
+        });
+        menu.addEventListener('keydown', event => {
+          const buttons = Array.from(menu.querySelectorAll('button'));
+          const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            buttons[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+          } else if (event.key === 'Escape') {
+            event.preventDefault(); event.stopPropagation(); closeMenus(); toggle.focus();
+          }
+        });
+        wrapper.append(toggle, menu);
+        menuBar.append(wrapper);
+      }
+      const outside = (event: PointerEvent) => { if (!menuBar.contains(event.target as Node)) closeMenus(); };
+      const help = (event: KeyboardEvent) => {
+        if (event.key === 'F1') { event.preventDefault(); void messageBox({ title: 'WordPad Help', text: 'File opens the PDF, prints this document, or closes the window. The rest is reading.' }); }
+      };
+      root.addEventListener('keydown', help);
+      document.addEventListener('pointerdown', outside);
+      window.addEventListener('afterprint', finishPrint);
+      cleanup = () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('afterprint', finishPrint); finishPrint(); };
+      return root;
+    },
+    destroy() { cleanup(); },
+  };
+};
