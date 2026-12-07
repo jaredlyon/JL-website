@@ -13,6 +13,19 @@
   to = "/terminal/index.html"
   status = 200
 
+# On the main host, /terminal is the desktop's Terminal window, not the build folder behind terminal.jaredalyon.dev.
+[[redirects]]
+  from = "/terminal"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/terminal/"
+  to = "/index.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
