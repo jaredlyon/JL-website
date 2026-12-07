@@ -57,14 +57,16 @@ html.phone .tray-credit span { display: none; }
   white-space: nowrap;
   font: inherit;
 }
-.start-menu > [role="menu"] > .menu-row > button { box-sizing: border-box; height: 36px; min-height: 36px; padding: 2px 8px; }
+.start-menu > [role="menu"] > .menu-row > button { box-sizing: border-box; height: clamp(22px, calc((100dvh - 54px) / 11), 36px); min-height: 22px; padding: 2px 8px; }
 .shell-menu button:focus, .shell-menu button:hover, .shell-menu button[aria-expanded="true"] { background: var(--w-select); color: var(--w-select-text); outline: 0; box-shadow: none; }
 .shell-menu button:focus-visible { outline: 1px dotted var(--w-select-text); outline-offset: -3px; }
-.shell-menu button img { width: 32px; height: 32px; image-rendering: pixelated; }
-.start-submenu { position: absolute; left: calc(100% - 2px); top: -3px; min-width: 204px; z-index: 1; }
+.shell-menu button img { width: 32px; height: 32px; max-height: 100%; flex-shrink: 0; object-fit: contain; image-rendering: pixelated; }
+.start-submenu { position: absolute; left: calc(100% - 2px); top: -3px; min-width: 204px; max-width: calc(100vw - 10px); z-index: 1; }
 .start-submenu.open-left { left: auto; right: calc(100% - 2px); }
 .start-submenu button { box-sizing: border-box; height: 22px; min-height: 22px; padding: 3px 8px; }
 .start-submenu button img { width: 16px; height: 16px; }
+.start-submenu button span { overflow: hidden; text-overflow: ellipsis; }
+.start-submenu > .menu-row > button[aria-haspopup="menu"] span { flex: 1; }
 .menu-separator { height: 0; border-top: 1px solid var(--w-shadow); border-bottom: 1px solid var(--w-highlight); margin: 4px 3px; }
 .context-menu { position: fixed; z-index: 31000; min-width: 166px; }
 .context-menu .start-submenu { min-width: 130px; }

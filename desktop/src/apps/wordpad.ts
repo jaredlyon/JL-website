@@ -1,4 +1,4 @@
-import type { AppFactory, AppHost } from '../types';
+import { iconUrl, type AppFactory, type AppHost } from '../types';
 import { messageBox } from '../dialog';
 import { keyForPath } from '../router';
 import './docs.css';
@@ -119,6 +119,21 @@ export const wordpadApp: AppFactory = (key, content) => {
         page.append(projects);
       } else appendDoc(slug);
       wireContent(page, host);
+      // Project write-ups get a toolbar button to their code (the article's first GitHub link).
+      const repo = slug.startsWith('projects/') ? page.querySelector<HTMLAnchorElement>('a[href^="https://github.com/"]')?.href : undefined;
+      if (repo) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'doc-toolbar wordpad-toolbar';
+        const github = document.createElement('button');
+        github.type = 'button';
+        const globe = document.createElement('img');
+        globe.src = iconUrl('link');
+        globe.alt = '';
+        github.append(globe, 'View on GitHub');
+        github.addEventListener('click', () => host.openExternal(repo));
+        toolbar.append(github);
+        root.querySelector('.doc-menu')!.after(toolbar);
+      }
       const menuBar = root.querySelector<HTMLElement>('.doc-menu')!;
       const closeMenus = () => {
         menuBar.querySelectorAll<HTMLElement>('[role="menu"]').forEach(menu => { menu.hidden = true; });

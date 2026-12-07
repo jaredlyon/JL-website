@@ -8,7 +8,7 @@ export function keyForPath(path: string, content: Content): WindowKey | null {
   if (clean === '/projects' || clean === '/projects/archive' || clean === '/fun') return `folder:${clean.slice(1)}`;
   if ((clean.startsWith('/projects/') || clean.startsWith('/fun/')) && content.docs.has(clean.slice(1))) return `doc:${clean.slice(1)}`;
   const app = clean.slice(1);
-  if (clean.startsWith('/') && ['skills', 'contact', 'computer', 'ie', 'recycle', 'terminal', 'winamp', 'minesweeper', 'gallery', 'display'].includes(app)) return app;
+  if (clean.startsWith('/') && ['skills', 'contact', 'computer', 'ie', 'recycle', 'terminal', 'winamp', 'minesweeper', 'gallery', 'display', 'run', 'find', 'help'].includes(app)) return app;
   if (/^\/recycle\/[^/]+$/.test(clean)) return `image:${clean.slice('/recycle/'.length)}`;
   return null;
 }

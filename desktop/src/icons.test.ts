@@ -22,4 +22,10 @@ describe('layoutIcons', () => {
       expect(row).toBeGreaterThanOrEqual(0); expect(row).toBeLessThan(3);
     }
   });
+
+  it('snaps exact (at) homes to their nearest cell and keeps the half-cell stagger rows apart', () => {
+    const cells = layoutIcons([['at', 4.02, 0.8], ['at', 5.02, 0.8], ['at', 4.52, 1.9], ['at', 5.52, 1.9], ['tl', 5, 1]], [], 10, 6);
+    expect(cells.slice(0, 4)).toEqual([[4, 1], [5, 1], [5, 2], [6, 2]]);
+    expect(cells[4]).not.toEqual([5, 1]); // a corner icon never lands on a cluster cell
+  });
 });

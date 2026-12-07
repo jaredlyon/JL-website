@@ -11,9 +11,12 @@ import { terminalApp } from './terminal';
 import { winampApp } from './winamp';
 import { minesweeperApp } from './minesweeper';
 import { galleryApp } from './gallery';
+import { runApp } from './run';
+import { findApp } from './find';
+import { helpApp } from './help';
 import { displayApp } from '../display';
 
-const factories: readonly AppFactory[] = [wordpadApp, explorerApp, computerApp, skillsApp, contactApp, ieApp, recycleApp, imageApp, terminalApp, winampApp, minesweeperApp, galleryApp, displayApp];
+const factories: readonly AppFactory[] = [wordpadApp, explorerApp, computerApp, skillsApp, contactApp, ieApp, recycleApp, imageApp, terminalApp, winampApp, minesweeperApp, galleryApp, runApp, findApp, helpApp, displayApp];
 
 export function resolveApp(key: WindowKey, content: Content): AppWindowSpec | null {
   for (const factory of factories) {

@@ -18,6 +18,7 @@ const mappings = [
   ['/skills', 'skills'], ['/contact', 'contact'], ['/computer', 'computer'], ['/ie', 'ie'],
   ['/recycle', 'recycle'], ['/terminal', 'terminal'], ['/winamp', 'winamp'],
   ['/minesweeper', 'minesweeper'], ['/gallery', 'gallery'], ['/display', 'display'],
+  ['/run', 'run'], ['/find', 'find'], ['/help', 'help'],
   ['/recycle/jared-website-2025.png', 'image:jared-website-2025.png'],
 ] as const;
 

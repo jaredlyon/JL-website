@@ -91,7 +91,7 @@ async function main(): Promise<void> {
   const wm = createWindowManager({ layer, area, content, phone, reducedMotion, resolve: key => resolveApp(key, content), actions });
   fitWallpaper(area);
   mountDesktopIcons(icons, wm, actions);
-  const start = createStartMenu(document.body, wm, actions);
+  const start = createStartMenu(document.body, wm, actions, content);
   mountTaskbar(taskbar, wm, start);
   mountStripWindow(strip, {
     mode: (import.meta.env.VITE_SFMTA_MODE ?? 'live') === 'demo' ? 'demo' : 'live',

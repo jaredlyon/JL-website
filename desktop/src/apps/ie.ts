@@ -1,4 +1,5 @@
 import type { AppFactory } from '../types';
+import { FAVORITES } from '../links';
 import './docs.css';
 
 export const ieApp: AppFactory = key => {
@@ -13,13 +14,7 @@ export const ieApp: AppFactory = key => {
       root.querySelector('.ie-home')!.addEventListener('click', () => { page.scrollTop = 0; });
       const list = root.querySelector('ul')!;
       for (const [label, href] of [
-        ['GitHub', 'https://github.com/jaredlyon'],
-        ['LinkedIn', 'https://www.linkedin.com/in/jaredalyon/'],
-        ['Flickr', 'https://www.flickr.com/photos/186022573@N06/'],
-        ['Film & TV (YouTube)', 'https://www.youtube.com/playlist?list=PLUOd_w2Nu8k6Z0t2swcBmPvONDldOkyPl'],
-        ['Spotify', 'https://open.spotify.com/user/kingwaffleshnoz'],
-        ['Steam', 'https://steamcommunity.com/id/bwubbwub/'],
-        ['PC build (PCPartPicker)', 'https://pcpartpicker.com/b/tw6rxr'],
+        ...FAVORITES,
         ["This site's source", 'https://github.com/jaredlyon/JL-website'],
         ['herdr-sfmta', 'https://github.com/jaredlyon/herdr-sfmta'],
       ]) {

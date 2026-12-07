@@ -1,5 +1,6 @@
 import { iconUrl, type IconName, type WindowManager, type ShellActions } from './types';
 import { messageBox } from './dialog';
+import { PROJECT_CLUSTER, PROJECTS } from './projects';
 
 const CELL_W = 80;
 const CELL_H = 84;
@@ -7,10 +8,12 @@ const PAD = 8;
 const PLACES = 'waffle.iconPlaces'; // { [label]: [x, y] } as fractions of the free grid, so positions survive resizes
 
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
+/** A corner group slot, or 'at' = an exact grid position (fractional cells allowed). */
+export type Home = readonly [Corner, number, number] | readonly ['at', number, number];
 
 /** Grid cells for each icon, nearest-free-cell first; pure so the layout can be tested. */
 export function layoutIcons(
-  homes: ReadonlyArray<readonly [Corner, number, number]>,
+  homes: ReadonlyArray<Home>,
   saved: ReadonlyArray<readonly [number, number] | undefined>,
   cols: number,
   rows: number,
@@ -22,8 +25,8 @@ export function layoutIcons(
   for (const i of order) {
     const [corner, c, r] = homes[i]!;
     const want = saved[i];
-    let col = want ? Math.round(want[0] * (cols - 1)) : corner.endsWith('r') ? cols - 1 - c : c;
-    let row = want ? Math.round(want[1] * (rows - 1)) : corner.startsWith('b') ? rows - 1 - r : r;
+    let col = want ? Math.round(want[0] * (cols - 1)) : corner === 'at' ? Math.round(c) : corner.endsWith('r') ? cols - 1 - c : c;
+    let row = want ? Math.round(want[1] * (rows - 1)) : corner === 'at' ? Math.round(r) : corner.startsWith('b') ? rows - 1 - r : r;
     col = Math.max(0, Math.min(cols - 1, col));
     row = Math.max(0, Math.min(rows - 1, row));
     let best: [number, number] | null = free(col, row) ? [col, row] : null;
@@ -46,7 +49,9 @@ export function layoutIcons(
 
 export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions: ShellActions): void {
   // Grouped like a lived-in desktop: resume material top left, work tools top right, fun bottom left.
-  const shortcuts: Array<{ label: string; icon: IconName; home: [Corner, number, number]; key?: string; url?: string }> = [
+  type Shortcut = { label: string; icon: IconName; key?: string; url?: string } & ({ home: Home } | { offset: readonly [number, number] });
+  const projects: Shortcut[] = PROJECTS.map(project => ({ label: project.label, icon: project.icon, key: `doc:${project.slug}`, offset: project.offset }));
+  const shortcuts: Shortcut[] = [
     { label: 'My Computer', icon: 'computer', key: 'computer', home: ['tl', 0, 0] },
     { label: 'About Me.doc', icon: 'doc', key: 'doc:about', home: ['tl', 0, 1] },
     { label: 'Resume.doc', icon: 'doc', key: 'doc:resume', home: ['tl', 1, 1] },
@@ -54,6 +59,7 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     { label: 'Education.doc', icon: 'doc', key: 'doc:school', home: ['tl', 1, 2] },
     { label: 'FAIR Data Paper.pdf', icon: 'pdf', url: 'https://doi.org/10.3389/fimmu.2024.1439434', home: ['tl', 0, 3] },
     { label: 'My Projects', icon: 'folder', key: 'folder:projects', home: ['tr', 1, 0] },
+    ...projects, // after My Projects, so the phone grid lists them there
     { label: 'Skills', icon: 'control-panel', key: 'skills', home: ['tr', 0, 0] },
     { label: 'Terminal', icon: 'terminal', key: 'terminal', home: ['tr', 1, 1] },
     { label: 'Internet Explorer', icon: 'ie', key: 'ie', home: ['tr', 0, 1] },
@@ -106,11 +112,15 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
   const arrange = () => {
     if (wm.phone) return;
     const { cols, rows } = grid();
-    const cells = layoutIcons(shortcuts.map(s => s.home), shortcuts.map(s => places[s.label]), cols, rows);
+    const homes = shortcuts.map((s): Home => 'home' in s ? s.home : ['at', PROJECT_CLUSTER[0] * (cols - 1) + s.offset[0], PROJECT_CLUSTER[1] * (rows - 1) + s.offset[1]]);
+    const cells = layoutIcons(homes, shortcuts.map(s => places[s.label]), cols, rows);
     const spareX = (root.clientWidth - 2 * PAD - cols * CELL_W) / Math.max(1, cols - 1);
     const spareY = (root.clientHeight - 2 * PAD - rows * CELL_H) / Math.max(1, rows - 1);
     buttons.forEach((button, i) => {
-      const [col, row] = cells[i]!;
+      let [col, row] = cells[i]!;
+      const home = homes[i]!;
+      // An 'at' icon that got its own cell keeps its exact, off-grid spot (the cluster's half-cell stagger).
+      if (home[0] === 'at' && !places[shortcuts[i]!.label] && col === Math.round(home[1]) && row === Math.round(home[2])) [col, row] = [home[1], home[2]];
       const [dx, dy] = nudge(shortcuts[i]!.label);
       button.style.left = `${Math.round(PAD + col * (CELL_W + spareX) + dx)}px`;
       button.style.top = `${Math.round(PAD + row * (CELL_H + spareY) + dy)}px`;

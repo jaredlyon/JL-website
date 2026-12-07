@@ -4,7 +4,8 @@
 export type IconName =
   | 'doc' | 'computer' | 'folder' | 'folder-open' | 'control-panel' | 'pdf' | 'winamp' | 'outlook' | 'ie'
   | 'terminal' | 'minesweeper' | 'notepad' | 'recycle' | 'recycle-full' | 'display' | 'waffle' | 'shutdown'
-  | 'programs' | 'documents' | 'settings' | 'image' | 'link' | 'train';
+  | 'programs' | 'documents' | 'settings' | 'image' | 'link' | 'train'
+  | 'calfog' | 'sfmta' | 'copd' | 'dynmap' | 'brain' | 'svi' | 'gracetop' | 'run' | 'find' | 'help' | 'favorites';
 
 export const iconUrl = (name: IconName): string => `/icons/${name}.svg`;
 
@@ -32,8 +33,8 @@ export interface Content {
 }
 
 /** Desktop easter eggs; the counter in My Computer shows found/total. */
-export type EggId = 'konami' | 'shutdown' | 'context-menu' | 'recycle' | 'minesweeper-win';
-export const EGG_IDS: readonly EggId[] = ['konami', 'shutdown', 'context-menu', 'recycle', 'minesweeper-win'];
+export type EggId = 'konami' | 'shutdown' | 'context-menu' | 'recycle' | 'minesweeper-win' | 'run';
+export const EGG_IDS: readonly EggId[] = ['konami', 'shutdown', 'context-menu', 'recycle', 'minesweeper-win', 'run'];
 
 /**
  * Window keys. A key names one window; opening an open key focuses it.

@@ -53,7 +53,7 @@
         <div><dt>Focus</dt><dd>LLM agents, RAG, fine-tuning</dd></div>
         <div><dt>GPU</dt><dd>2× NVIDIA DGX Spark (waffle + boysen), 128 GB unified each</dd></div>
         <div><dt>Uptime</dt><dd data-uptime>7 years building things</dd></div>
-        <div><dt>Packages</dt><dd>13 projects, 15 upstream PRs, 1 paper</dd></div>
+        <div><dt>Packages</dt><dd>15 projects, 15 upstream PRs, 1 paper</dd></div>
         <div><dt>Resume</dt><dd><a href="/resume_jared_lyon.pdf" target="_blank" rel="noopener">resume.pdf</a></dd></div>
         <div><dt>Links</dt><dd><a href="https://github.com/jaredlyon" target="_blank" rel="noopener">github</a>  <a href="https://www.linkedin.com/in/jaredalyon/" target="_blank" rel="noopener">linkedin</a>  <a href="mailto:jaredalyon@gmail.com">email</a></dd></div>
       </dl>
@@ -129,6 +129,25 @@
     </ul>
     <p class="links"><a href="https://github.com/jaredlyon/calfog.io" target="_blank" rel="noopener">github.com/jaredlyon/calfog.io</a></p>
   </article>
+  <article class="entry" data-path="projects/herdr-sfmta.md" data-date="Dec 2026" data-summary="A San Francisco railway where every coding agent is a train">
+    <h3>herdr-sfmta</h3>
+    <p class="meta">Rust/JS, Pixel Art · December 2026</p>
+    <ul>
+      <li>A Herdr layout: a San Francisco railway above your terminals where every coding agent is a train (BART, Muni, cable cars); stations, boards and Coco the stationmaster show who's working or blocked</li>
+      <li>Drew every sprite in a Python pixel-art pipeline; live SF clock, weather and lighting; listed in the herdr.dev gallery</li>
+      <li>Runs live at the top of this site from my agents' real status</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/herdr-sfmta" target="_blank" rel="noopener">github.com/jaredlyon/herdr-sfmta</a></p>
+  </article>
+  <article class="entry" data-path="projects/gracetop.md" data-date="Dec 2026" data-summary="A btop-style memory monitor for DGX Spark / GB10">
+    <h3>gracetop</h3>
+    <p class="meta">Rust · December 2026</p>
+    <ul>
+      <li>A read-only, btop-style monitor for DGX Spark / GB10, where CPU and GPU share one memory pool</li>
+      <li>Reconciles the pool into a byte-level ledger (GPU, apps, cache, shm, kernel) and keeps unaccounted memory visible instead of guessing; GPU, CPU, network, disk, thermal and vLLM engine panes</li>
+    </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/gracetop" target="_blank" rel="noopener">github.com/jaredlyon/gracetop</a></p>
+  </article>
   <article class="entry" data-path="projects/copd-capstone.md" data-date="now" data-summary="Synthetic COPD patient data from MIMIC-IV (UCI capstone)">
     <h3>COPD Synthetic Patient Data from MIMIC-IV</h3>
     <p class="meta">UCI Capstone, Group Project · September 2026 - Present</p>
@@ -137,6 +156,7 @@
       <li>Built and compared six generators, from CART, mixed-effects and Gaussian-copula models (R) to VAE, transformer and diffusion models (PyTorch, Ray Tune)</li>
       <li>Scored each generator’s downstream utility with a repeated-sampling evaluation harness</li>
     </ul>
+    <p class="links"><a href="https://github.com/jaredlyon/mimic-synthetic-copd" target="_blank" rel="noopener">github.com/jaredlyon/mimic-synthetic-copd</a></p>
   </article>
   <article class="entry" data-path="projects/oh-my-pi.md" data-date="now" data-summary="15 merged PRs to an open-source AI coding-agent CLI">
     <h3>oh-my-pi (AI Coding Agent CLI)</h3>
