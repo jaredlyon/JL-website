@@ -108,8 +108,9 @@ export const wordpadApp: AppFactory = (key, content) => {
         heading('Education', 2);
         appendDoc('school/uci');
         appendDoc('school/northeastern');
-        heading('Publication', 2);
+        heading('Publications', 2);
         appendDoc('school/paper');
+        page.lastElementChild?.querySelector(':scope > h3')?.remove(); // the article's own "Publication" title would repeat the section heading
         heading('Skills', 2);
         appendDoc('skills');
         heading('Projects', 2);
