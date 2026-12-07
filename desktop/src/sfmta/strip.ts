@@ -244,7 +244,8 @@ export function mountStrip(host: HTMLElement, opts: {
     feedRequest = request;
     feedTimeout = window.setTimeout(() => request.abort(), 9000);
     try {
-      const response = await fetch(opts.feedUrl, { signal: request.signal, headers: { Accept: 'application/json' } });
+      // no-store: Cloudflare's zone Browser Cache TTL rewrote max-age=5 to 14400, freezing the strip for hours.
+      const response = await fetch(opts.feedUrl, { cache: 'no-store', signal: request.signal, headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error(`Feed HTTP ${response.status}`);
       const data = parseFeed(await response.json());
       if (!destroyed && !request.signal.aborted) { latest = data; responded = true; }

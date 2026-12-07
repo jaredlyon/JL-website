@@ -108,7 +108,9 @@ export const minesweeperApp: AppFactory = key => {
       function uncover(index: number) {
         if (result !== 'playing' || (!board && flags.has(index)) || board?.cells[index].flagged) return;
         if (!board) {
-          board = createBoard(9, 9, 10, Math.random, [index % 9, Math.floor(index / 9)]);
+          // Redraw until the first cell has no adjacent mines, so the opening click clears a region (~3 tries on 9x9/10).
+          do board = createBoard(9, 9, 10, Math.random, [index % 9, Math.floor(index / 9)]);
+          while (board.cells[index].adjacent !== 0);
           for (const flagged of flags) toggleFlag(board, flagged % 9, Math.floor(flagged / 9));
           flags.clear();
           startedAt = performance.now();
