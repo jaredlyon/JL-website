@@ -160,7 +160,7 @@ html.phone .skills-list [role="option"] { padding-top: 10px; padding-bottom: 10p
 @media print {
   html.print-doc, html.print-doc body { height: auto !important; overflow: visible !important; background: #fff !important; }
   html.print-doc body { visibility: hidden; margin: 0; }
-  html.print-doc #content, html.print-doc .ad-strip, html.print-doc .taskbar, html.print-doc .icon-layer,
+  html.print-doc #content, html.print-doc .train-strip, html.print-doc .taskbar, html.print-doc .icon-layer,
   html.print-doc .app-window:not(.printing-document) { display: none !important; }
   html.print-doc #waffle, html.print-doc .desktop-area, html.print-doc .window-layer { display: block !important; position: static !important; height: auto !important; width: auto !important; overflow: visible !important; }
   html.print-doc .printing-document { visibility: visible; display: block !important; position: static !important; transform: none !important; width: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }

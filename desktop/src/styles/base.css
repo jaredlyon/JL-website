@@ -102,7 +102,7 @@ html.js, html.js body { height: 100%; overflow: hidden; }
 [hidden] { display: none !important; }
 
 #waffle.waffle { display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden; }
-.ad-strip { flex: 0 0 auto; min-width: 0; }
+.train-strip { flex: 0 0 auto; min-width: 0; }
 .desktop-area { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; }
 .icon-layer, .window-layer { position: absolute; inset: 0; }
 .window-layer { pointer-events: none; }

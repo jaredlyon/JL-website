@@ -2,7 +2,7 @@ import { mountStrip } from './sfmta/strip';
 import { iconUrl, type StripStatus } from './types';
 
 export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live'; feedUrl: string; reducedMotion: boolean }): void {
-  root.classList.add('ad-strip', 'window');
+  root.classList.add('train-strip', 'window');
   const titleBar = document.createElement('div');
   titleBar.className = 'title-bar';
   const icon = document.createElement('img');

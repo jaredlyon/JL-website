@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   waffle.className = 'waffle';
   waffle.setAttribute('aria-label', 'Waffle 98 desktop');
   const strip = document.createElement('section');
-  strip.className = 'ad-strip';
+  strip.className = 'train-strip'; // not "ad-…": ad blockers' cosmetic filters hid the old .ad-strip
   strip.setAttribute('aria-label', "SFMTA: Jared's agents");
   const area = document.createElement('div');
   area.className = 'desktop-area';
