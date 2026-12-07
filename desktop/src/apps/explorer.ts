@@ -22,7 +22,7 @@ export const explorerApp: AppFactory = (key, content) => {
     }
   }
   return {
-    key, route: `/${folder}`, title: info.title, icon: 'folder', width: 620, height: 420, resizable: true,
+    key, route: `/${folder}`, title: info.title, icon: 'folder', width: 620, height: 420, resizable: true, fill: { width: 0.42, height: 0.58 },
     render(host) {
       const root = document.createElement('div');
       root.className = 'doc-app explorer-app';

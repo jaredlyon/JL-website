@@ -105,10 +105,16 @@ html.js, html.js body { height: 100%; overflow: hidden; }
 .train-strip { flex: 0 0 auto; min-width: 0; }
 .desktop-area { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; }
 .icon-layer, .window-layer { position: absolute; inset: 0; }
-.window-layer { pointer-events: none; }
+.window-layer { pointer-events: none; image-rendering: auto; } /* pixelated wallpapers must not pixelate window content */
 .window-layer > * { pointer-events: auto; }
 .taskbar { flex: 0 0 30px; height: 30px; min-width: 0; }
 
+/* Whole device pixels per art pixel (main.ts sets --wallpaper-size), so the dither never shimmers. */
+html.bg-baker .desktop-area {
+  background: #b6cfe3 url('/backgrounds/baker-beach.png') 60% 62% / var(--wallpaper-size, cover) no-repeat;
+  image-rendering: pixelated;
+}
+html.phone.bg-baker .desktop-area { background-position: 72% 62%; }
 html.bg-teal .desktop-area { background: var(--w-desktop); }
 html.bg-clouds .desktop-area {
   background: var(--w-desktop) url('/backgrounds/clouds.svg') center / cover no-repeat;

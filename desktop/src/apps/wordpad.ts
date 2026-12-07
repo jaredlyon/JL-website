@@ -40,6 +40,7 @@ export const wordpadApp: AppFactory = (key, content) => {
   return {
     key, route: `/${slug}`, title: `${name}.doc - WordPad`, icon: 'doc',
     width: slug === 'resume' ? 680 : 640, height: slug === 'resume' ? 620 : 560, resizable: true,
+    fill: slug === 'resume' ? { width: 0.56, height: 0.86 } : { width: 0.5, height: 0.78 },
     render(host) {
       const root = document.createElement('div');
       root.className = 'doc-app wordpad-app';

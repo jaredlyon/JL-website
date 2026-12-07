@@ -71,6 +71,9 @@
   justify-content: start;
   overflow: auto;
 }
+html:not(.phone) .icon-layer { display: block; overflow: hidden; }
+html:not(.phone) .desktop-icon { position: absolute; touch-action: none; }
+.desktop-icon.dragging { opacity: 0.75; z-index: 1; }
 .desktop-icon {
   display: flex;
   flex-direction: column;
@@ -91,7 +94,11 @@
 }
 .desktop-icon:hover, .desktop-icon:active, .desktop-icon:focus { background: transparent; box-shadow: none; outline: 0; }
 .desktop-icon img { width: 32px; height: 32px; flex-shrink: 0; image-rendering: pixelated; }
-.desktop-icon span { max-width: 71px; line-height: 15px; max-height: 30px; overflow: hidden; text-shadow: 1px 1px #000; overflow-wrap: anywhere; padding: 0 1px; }
+.desktop-icon span {
+  max-width: 71px; line-height: 15px; max-height: 30px; overflow: hidden; overflow-wrap: anywhere; padding: 0 1px;
+  /* readable on the pale sky as well as the teal: a 1px outline plus a soft drop shadow */
+  text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 1px 1px 3px rgba(0, 0, 0, 0.7);
+}
 .desktop-icon.selected span { background: var(--w-select); color: var(--w-select-text); text-shadow: none; outline: 1px dotted var(--w-select-text); outline-offset: -1px; }
 .desktop-icon:focus-visible img { outline: 1px dotted var(--w-highlight); outline-offset: 2px; }
 .shell-dialog {
@@ -156,6 +163,7 @@
 .display-monitor::after { content: ''; position: absolute; left: 40px; bottom: -17px; width: 80px; height: 6px; background: #b6b6ae; box-shadow: inset 1px 1px #eee, inset -1px -1px #555; }
 .display-preview-screen { height: 100%; padding: 16px 12px; box-sizing: border-box; background-color: #008080; border: 2px solid #222; }
 .display-preview-screen.bg-clouds { background-image: url('/backgrounds/clouds.svg'); background-size: cover; }
+.display-preview-screen.bg-baker { background-image: url('/backgrounds/baker-beach.png'); background-size: cover; background-position: 60% 62%; image-rendering: pixelated; }
 .display-preview-screen.bg-waffle { background-image: url('/backgrounds/waffle.svg'); background-size: 32px; }
 .display-preview-screen.bg-fog { background-image: url('/backgrounds/fog.svg'); background-size: 32px; }
 .display-sample { height: 48px; border: 2px outset #eee; background: #c0c0c0; color: #000; font: 10px var(--w-font); }

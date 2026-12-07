@@ -6,7 +6,7 @@ export const imageApp: AppFactory = key => {
   const name = key.slice(6);
   if (!name || name === '.' || name === '..' || /[/\\?#\u0000-\u001f]/.test(name)) return null;
   return {
-    key, route: `/recycle/${encodeURIComponent(name)}`, title: `${name} - Image Viewer`, icon: 'image', width: 760, height: 520, resizable: true,
+    key, route: `/recycle/${encodeURIComponent(name)}`, title: `${name} - Image Viewer`, icon: 'image', width: 760, height: 520, resizable: true, fill: { width: 0.55, height: 0.72 },
     render() {
       const root = document.createElement('div');
       root.className = 'doc-app image-app';

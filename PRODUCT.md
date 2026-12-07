@@ -12,6 +12,9 @@ delegated: plain HTML and CSS plus TypeScript, bundled by Vite, no UI framework.
 ## Waffle 98 desktop
 Since December 2026 the site opens as "Waffle 98", a Windows 98-style desktop. Jared on the terminal: "the terminal makes it too hard to read anything", so the desktop prioritizes readable documents and visual fun. Spec: `/home/jlyon/work/WAFFLE98_DESIGN.md`.
 - The terminal is unchanged: same code, same content, opened from the Terminal icon (an iframe of `terminal.jaredalyon.dev`).
+- Every homepage visit opens the recruiter view: Resume.doc in front, with About Me, Work History and the ASCII Art Gallery in a loose collage around it (phones open Resume.doc alone). Windows size themselves to the screen.
+- The default wallpaper is Baker Beach: pixel art of Jared's own film photo, drawn by `tools/wallpaper/draw.py`, shown at whole device pixels per art pixel.
+- Icons sit in groups (resume top left, work tools top right, fun bottom left, Recycle Bin bottom right); visitors can drag them, and Arrange Icons restores the groups.
 - The terminal's `index.html` stays the only content source; the desktop copies its `#content` at build time (`desktop/vite-content-plugin.ts`) and reads the `data-path` articles into windows.
 - Every section is an app: WordPad documents, Explorer folders, System Properties, Add/Remove Programs (skills), Outlook Express (contact), an Internet Explorer links page, Winamp, Minesweeper, an ASCII Art Gallery (Currents, built for Chris Zazueta's site), Recycle Bin and the Terminal.
 - The top strip is herdr-sfmta running in the browser (vendored by `scripts/sync-sfmta.sh`, drawn through a DOM `gpui-kit` shim). It shows Jared's live coding agents at full fidelity (titles, branches and space names are public by his choice), fed by `feed/publisher` on waffle-spark pushing to the `feed/worker` Cloudflare Worker at `feed.jaredalyon.dev`. That Worker is the site's only backend; it holds one snapshot and tracks nobody.

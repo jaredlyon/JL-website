@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Full-resolution film scan for tools/wallpaper/draw.py; kept out of the public repo (copy from the tower: D:/Pictures/FotoExpress06-03-25/1651974_1651974-R1-057-27.jpg)
+tools/wallpaper/baker-beach-source.jpg

@@ -5,7 +5,7 @@ import './docs.css';
 export const recycleApp: AppFactory = key => {
   if (key !== 'recycle') return null;
   return {
-    key, route: '/recycle', title: 'Recycle Bin', icon: 'recycle-full', width: 560, height: 360, resizable: true,
+    key, route: '/recycle', title: 'Recycle Bin', icon: 'recycle-full', width: 560, height: 360, resizable: true, fill: { width: 0.4, height: 0.5 },
     render(host) {
       host.egg('recycle');
       const root = document.createElement('div');

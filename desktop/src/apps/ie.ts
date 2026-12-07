@@ -4,7 +4,7 @@ import './docs.css';
 export const ieApp: AppFactory = key => {
   if (key !== 'ie') return null;
   return {
-    key, route: '/ie', title: "Jared's Home Page - Internet Explorer", icon: 'ie', width: 640, height: 520, resizable: true,
+    key, route: '/ie', title: "Jared's Home Page - Internet Explorer", icon: 'ie', width: 640, height: 520, resizable: true, fill: { width: 0.45, height: 0.72 },
     render() {
       const root = document.createElement('div');
       root.className = 'doc-app ie-app';

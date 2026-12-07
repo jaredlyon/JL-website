@@ -9,7 +9,7 @@ export const galleryApp: AppFactory = key => {
   let piece: { destroy(): void } | undefined;
   return {
     key, route: '/gallery', title: 'ASCII Art Gallery - Notepad', icon: 'notepad',
-    width: 520, height: 640, resizable: true,
+    width: 520, height: 640, resizable: true, fill: { width: 0.45, height: 0.92 },
     render(host) {
       const root = document.createElement('div');
       root.className = 'gallery-app';

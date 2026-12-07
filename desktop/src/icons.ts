@@ -1,24 +1,68 @@
 import { iconUrl, type IconName, type WindowManager, type ShellActions } from './types';
 import { messageBox } from './dialog';
 
+const CELL_W = 80;
+const CELL_H = 84;
+const PAD = 8;
+const PLACES = 'waffle.iconPlaces'; // { [label]: [x, y] } as fractions of the free grid, so positions survive resizes
+
+type Corner = 'tl' | 'tr' | 'bl' | 'br';
+
+/** Grid cells for each icon, nearest-free-cell first; pure so the layout can be tested. */
+export function layoutIcons(
+  homes: ReadonlyArray<readonly [Corner, number, number]>,
+  saved: ReadonlyArray<readonly [number, number] | undefined>,
+  cols: number,
+  rows: number,
+): Array<[number, number]> {
+  const taken = new Set<string>();
+  const cells: Array<[number, number]> = [];
+  const free = (col: number, row: number) => col >= 0 && row >= 0 && col < cols && row < rows && !taken.has(`${col},${row}`);
+  const order = homes.map((_, i) => i).sort((a, b) => Number(!saved[a]) - Number(!saved[b])); // saved places win ties
+  for (const i of order) {
+    const [corner, c, r] = homes[i]!;
+    const want = saved[i];
+    let col = want ? Math.round(want[0] * (cols - 1)) : corner.endsWith('r') ? cols - 1 - c : c;
+    let row = want ? Math.round(want[1] * (rows - 1)) : corner.startsWith('b') ? rows - 1 - r : r;
+    col = Math.max(0, Math.min(cols - 1, col));
+    row = Math.max(0, Math.min(rows - 1, row));
+    let best: [number, number] | null = free(col, row) ? [col, row] : null;
+    for (let radius = 1; !best && radius < cols + rows; radius++) {
+      let bestDistance = Infinity;
+      for (let dc = -radius; dc <= radius; dc++) {
+        for (let dr = -radius; dr <= radius; dr++) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== radius || !free(col + dc, row + dr)) continue;
+          const distance = dc * dc + dr * dr;
+          if (distance < bestDistance) { bestDistance = distance; best = [col + dc, row + dr]; }
+        }
+      }
+    }
+    if (!best) best = [col, row]; // more icons than cells: stack rather than vanish
+    taken.add(`${best[0]},${best[1]}`);
+    cells[i] = best;
+  }
+  return cells;
+}
+
 export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions: ShellActions): void {
-  const shortcuts: Array<{ label: string; icon: IconName; key?: string; url?: string }> = [
-    { label: 'About Me.doc', icon: 'doc', key: 'doc:about' },
-    { label: 'My Computer', icon: 'computer', key: 'computer' },
-    { label: 'Resume.doc', icon: 'doc', key: 'doc:resume' },
-    { label: 'Work History.doc', icon: 'doc', key: 'doc:work' },
-    { label: 'My Projects', icon: 'folder', key: 'folder:projects' },
-    { label: 'Skills', icon: 'control-panel', key: 'skills' },
-    { label: 'Education.doc', icon: 'doc', key: 'doc:school' },
-    { label: 'FAIR Data Paper.pdf', icon: 'pdf', url: 'https://doi.org/10.3389/fimmu.2024.1439434' },
-    { label: 'Hobbies', icon: 'folder', key: 'folder:fun' },
-    { label: 'Winamp', icon: 'winamp', key: 'winamp' },
-    { label: 'Contact', icon: 'outlook', key: 'contact' },
-    { label: 'Internet Explorer', icon: 'ie', key: 'ie' },
-    { label: 'Terminal', icon: 'terminal', key: 'terminal' },
-    { label: 'Minesweeper', icon: 'minesweeper', key: 'minesweeper' },
-    { label: 'ASCII Art Gallery', icon: 'notepad', key: 'gallery' },
-    { label: 'Recycle Bin', icon: 'recycle-full', key: 'recycle' },
+  // Grouped like a lived-in desktop: resume material top left, work tools top right, fun bottom left.
+  const shortcuts: Array<{ label: string; icon: IconName; home: [Corner, number, number]; key?: string; url?: string }> = [
+    { label: 'My Computer', icon: 'computer', key: 'computer', home: ['tl', 0, 0] },
+    { label: 'About Me.doc', icon: 'doc', key: 'doc:about', home: ['tl', 0, 1] },
+    { label: 'Resume.doc', icon: 'doc', key: 'doc:resume', home: ['tl', 1, 1] },
+    { label: 'Work History.doc', icon: 'doc', key: 'doc:work', home: ['tl', 0, 2] },
+    { label: 'Education.doc', icon: 'doc', key: 'doc:school', home: ['tl', 1, 2] },
+    { label: 'FAIR Data Paper.pdf', icon: 'pdf', url: 'https://doi.org/10.3389/fimmu.2024.1439434', home: ['tl', 0, 3] },
+    { label: 'My Projects', icon: 'folder', key: 'folder:projects', home: ['tr', 1, 0] },
+    { label: 'Skills', icon: 'control-panel', key: 'skills', home: ['tr', 0, 0] },
+    { label: 'Terminal', icon: 'terminal', key: 'terminal', home: ['tr', 1, 1] },
+    { label: 'Internet Explorer', icon: 'ie', key: 'ie', home: ['tr', 0, 1] },
+    { label: 'Contact', icon: 'outlook', key: 'contact', home: ['tr', 0, 2] },
+    { label: 'Hobbies', icon: 'folder', key: 'folder:fun', home: ['bl', 0, 1] },
+    { label: 'Winamp', icon: 'winamp', key: 'winamp', home: ['bl', 1, 1] },
+    { label: 'Minesweeper', icon: 'minesweeper', key: 'minesweeper', home: ['bl', 0, 0] },
+    { label: 'ASCII Art Gallery', icon: 'notepad', key: 'gallery', home: ['bl', 1, 0] },
+    { label: 'Recycle Bin', icon: 'recycle-full', key: 'recycle', home: ['br', 0, 0] },
   ];
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'Desktop');
@@ -37,6 +81,54 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     if (shortcut.key) wm.open(shortcut.key);
     else if (shortcut.url) actions.openExternal(shortcut.url);
   };
+  const readPlaces = (): Record<string, [number, number]> => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(PLACES) ?? '{}');
+      if (!value || typeof value !== 'object') return {};
+      const out: Record<string, [number, number]> = {};
+      for (const [label, place] of Object.entries(value)) {
+        if (Array.isArray(place) && place.length === 2 && place.every(n => typeof n === 'number' && n >= 0 && n <= 1)) out[label] = [place[0], place[1]];
+      }
+      return out;
+    } catch { return {}; }
+  };
+  let places = readPlaces();
+  const grid = () => ({
+    cols: Math.max(1, Math.floor((root.clientWidth - 2 * PAD) / CELL_W)),
+    rows: Math.max(1, Math.floor((root.clientHeight - 2 * PAD) / CELL_H)),
+  });
+  // A small fixed nudge per icon so the grid reads as hand-arranged.
+  const nudge = (label: string) => {
+    let hash = 0;
+    for (const char of label) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    return [((hash & 7) - 3.5) * 1.4, (((hash >> 3) & 7) - 3.5) * 1.1] as const;
+  };
+  const arrange = () => {
+    if (wm.phone) return;
+    const { cols, rows } = grid();
+    const cells = layoutIcons(shortcuts.map(s => s.home), shortcuts.map(s => places[s.label]), cols, rows);
+    const spareX = (root.clientWidth - 2 * PAD - cols * CELL_W) / Math.max(1, cols - 1);
+    const spareY = (root.clientHeight - 2 * PAD - rows * CELL_H) / Math.max(1, rows - 1);
+    buttons.forEach((button, i) => {
+      const [col, row] = cells[i]!;
+      const [dx, dy] = nudge(shortcuts[i]!.label);
+      button.style.left = `${Math.round(PAD + col * (CELL_W + spareX) + dx)}px`;
+      button.style.top = `${Math.round(PAD + row * (CELL_H + spareY) + dy)}px`;
+    });
+  };
+  const savePlace = (index: number, clientX: number, clientY: number) => {
+    const { cols, rows } = grid();
+    const box = root.getBoundingClientRect();
+    const col = Math.max(0, Math.min(cols - 1, Math.floor((clientX - box.left - PAD) / ((box.width - 2 * PAD) / cols))));
+    const row = Math.max(0, Math.min(rows - 1, Math.floor((clientY - box.top - PAD) / ((box.height - 2 * PAD) / rows))));
+    // The dropped icon claims the cell; whoever sat there moves to the nearest free one.
+    const label = shortcuts[index]!.label;
+    const others = { ...places };
+    delete others[label];
+    places = { [label]: [cols > 1 ? col / (cols - 1) : 0, rows > 1 ? row / (rows - 1) : 0], ...others };
+    try { localStorage.setItem(PLACES, JSON.stringify(places)); } catch { /* The new place still applies until reload. */ }
+    arrange();
+  };
   const render = () => {
     root.replaceChildren();
     buttons = shortcuts.map((shortcut, index) => {
@@ -50,8 +142,35 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
       const label = document.createElement('span');
       label.textContent = shortcut.label;
       button.append(icon, label);
+      let drag: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+      let dragged = false;
+      button.addEventListener('pointerdown', event => {
+        if (wm.phone || event.button !== 0) return;
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: button.offsetLeft, top: button.offsetTop, moved: false };
+      });
+      button.addEventListener('pointermove', event => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) { drag.moved = true; button.setPointerCapture(event.pointerId); button.classList.add('dragging'); select(index); }
+        button.style.left = `${drag.left + dx}px`;
+        button.style.top = `${drag.top + dy}px`;
+      });
+      const end = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const moved = drag.moved;
+        drag = null;
+        button.classList.remove('dragging');
+        if (!moved) return;
+        dragged = true; // swallow the click that ends a drag
+        if (event.type === 'pointerup') savePlace(index, event.clientX, event.clientY); else arrange();
+      };
+      button.addEventListener('pointerup', end);
+      button.addEventListener('pointercancel', end);
       button.addEventListener('focus', () => select(index));
       button.addEventListener('click', event => {
+        if (dragged) { dragged = false; return; }
         select(index);
         if (event instanceof PointerEvent && (event.pointerType === 'touch' || event.pointerType === 'pen')) open(index);
       });
@@ -60,19 +179,35 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
       return button;
     });
     select(selected);
+    arrange();
   };
   render();
+  new ResizeObserver(arrange).observe(root);
   root.addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); open(selected); return; }
     let next = selected;
-    const rows = Math.max(1, Math.floor(root.clientHeight / 75));
-    if (event.key === 'ArrowUp') next -= wm.phone ? 4 : 1;
-    else if (event.key === 'ArrowDown') next += wm.phone ? 4 : 1;
-    else if (event.key === 'ArrowLeft') next -= wm.phone ? 1 : rows;
-    else if (event.key === 'ArrowRight') next += wm.phone ? 1 : rows;
-    else if (event.key === 'Home') next = 0;
+    if (wm.phone) {
+      if (event.key === 'ArrowUp') next -= 4;
+      else if (event.key === 'ArrowDown') next += 4;
+      else if (event.key === 'ArrowLeft') next -= 1;
+      else if (event.key === 'ArrowRight') next += 1;
+    } else if (event.key.startsWith('Arrow')) {
+      // Nearest icon in the pressed direction, favouring ones straight ahead.
+      const [ax, ay] = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[event.key] ?? [0, 0];
+      const from = buttons[selected]!;
+      let best = Infinity;
+      buttons.forEach((button, i) => {
+        const dx = button.offsetLeft - from.offsetLeft;
+        const dy = button.offsetTop - from.offsetTop;
+        const ahead = dx * ax + dy * ay;
+        if (i === selected || ahead <= 0) return;
+        const score = ahead + 2 * Math.abs(dx * ay - dy * ax);
+        if (score < best) { best = score; next = i; }
+      });
+    }
+    if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = buttons.length - 1;
-    else return;
+    else if (!event.key.startsWith('Arrow')) return;
     event.preventDefault();
     select(Math.max(0, Math.min(buttons.length - 1, next)), true);
   });
@@ -109,7 +244,11 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
       container.append(button);
       return button;
     };
-    add(menu, 'Arrange Icons', () => { void messageBox({ title: 'Arrange Icons', text: 'Already arranged. This is the one grid I intend to leave alone.' }); });
+    add(menu, 'Arrange Icons', () => {
+      places = {};
+      try { localStorage.removeItem(PLACES); } catch { /* Nothing saved to clear. */ }
+      arrange();
+    });
     add(menu, 'Refresh', render);
     const separator = () => { const line = document.createElement('div'); line.className = 'menu-separator'; line.setAttribute('role', 'separator'); menu.append(line); };
     separator();

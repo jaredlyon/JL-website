@@ -6,7 +6,7 @@ const TERMINAL_URL = import.meta.env.VITE_TERMINAL_URL ?? 'https://terminal.jare
 export const terminalApp: AppFactory = key => {
   if (key !== 'terminal') return null;
   return {
-    key, route: '/terminal', title: 'Terminal', icon: 'terminal', width: 760, height: 520, resizable: true,
+    key, route: '/terminal', title: 'Terminal', icon: 'terminal', width: 760, height: 520, resizable: true, fill: { width: 0.55, height: 0.78 },
     render() {
       const root = document.createElement('div');
       root.className = 'doc-app terminal-app';

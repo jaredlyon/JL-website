@@ -67,6 +67,8 @@ export interface AppWindowSpec {
   width: number;          // preferred desktop size in CSS px (content box of the window body)
   height: number;
   resizable: boolean;
+  /** Grow to at least these fractions of the desktop area when opened on a desktop; aspect = body width / body height. */
+  fill?: { width?: number; height?: number; aspect?: number };
   /** Builds the window body. Called once per open; the element is placed inside the window frame. */
   render(host: AppHost): HTMLElement;
   /** Called when the window closes (stop timers, keep audio alive if the app wants). */
@@ -78,9 +80,11 @@ export type AppFactory = (key: WindowKey, content: Content) => AppWindowSpec | n
 
 export interface WindowInfo { key: WindowKey; title: string; icon: IconName; minimized: boolean; focused: boolean }
 
+export interface Bounds { x: number; y: number; width: number; height: number }
+
 export interface WindowManager {
   readonly phone: boolean;
-  open(key: WindowKey): void;       // focus if open, else resolve + open (pushes a history entry)
+  open(key: WindowKey, place?: Bounds): void; // focus if open, else resolve + open (pushes a history entry); place = frame bounds in desktop-area px
   close(key: WindowKey): void;
   focus(key: WindowKey): void;      // also restores a minimized window
   minimize(key: WindowKey): void;
@@ -113,6 +117,7 @@ export interface StripHandle { destroy(): void }
 
 /** Display Properties values, persisted in localStorage under the listed keys. */
 export type SchemeId = 'standard' | 'high-contrast' | 'eggplant' | 'rainy-day';          // 'waffle.scheme'
-export type BackgroundId = 'teal' | 'clouds' | 'waffle' | 'fog';                         // 'waffle.background'
+// 'waffle.wallpaper' replaced 'waffle.background' when Baker Beach became the default (every earlier visitor had stored 'teal').
+export type BackgroundId = 'baker' | 'teal' | 'clouds' | 'waffle' | 'fog';               // 'waffle.wallpaper'
 export interface DisplaySettings { scheme: SchemeId; background: BackgroundId; saver: boolean; saverMinutes: 1 | 2 | 5 | 10 } // 'waffle.saver' ('on'|'off'), 'waffle.saverMinutes'
-export const DEFAULT_DISPLAY: DisplaySettings = { scheme: 'standard', background: 'teal', saver: true, saverMinutes: 2 };
+export const DEFAULT_DISPLAY: DisplaySettings = { scheme: 'standard', background: 'baker', saver: true, saverMinutes: 2 };

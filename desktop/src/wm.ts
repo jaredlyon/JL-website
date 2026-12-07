@@ -1,6 +1,5 @@
-import { iconUrl, type AppHost, type AppWindowSpec, type Content, type ShellActions, type WindowInfo, type WindowKey, type WindowManager } from './types';
+import { iconUrl, type AppHost, type AppWindowSpec, type Bounds, type Content, type ShellActions, type WindowInfo, type WindowKey, type WindowManager } from './types';
 
-type Bounds = { x: number; y: number; width: number; height: number };
 type ManagedWindow = {
   spec: AppWindowSpec;
   frame: HTMLDivElement;
@@ -74,7 +73,7 @@ export function createWindowManager(opts: {
 
   const wm: WindowManager = {
     phone: opts.phone,
-    open(key) {
+    open(key, place) {
       if (windows.has(key)) { wm.focus(key); return; }
       const spec = opts.resolve(key);
       if (!spec) return;
@@ -110,28 +109,35 @@ export function createWindowManager(opts: {
       body.className = 'window-body app-body';
       frame.append(titleBar, body);
       const area = areaSize();
-      const width = Math.min(spec.width + 8, Math.max(0, area.width - 16));
-      const height = Math.min(spec.height + 32, Math.max(0, area.height - 16));
+      let bodyWidth = spec.width;
+      let bodyHeight = spec.height;
+      if (spec.fill && !opts.phone) {
+        if (spec.fill.height) bodyHeight = Math.max(bodyHeight, spec.fill.height * area.height - 32);
+        if (spec.fill.aspect) bodyWidth = Math.max(bodyWidth, bodyHeight * spec.fill.aspect);
+        else if (spec.fill.width) bodyWidth = Math.max(bodyWidth, spec.fill.width * area.width - 8);
+      }
+      const width = Math.round(Math.min(bodyWidth + 8, Math.max(0, area.width - 16)));
+      const height = Math.round(Math.min(bodyHeight + 32, Math.max(0, area.height - 16)));
       let originX = 24;
       if (!opts.phone) {
-        const icons = opts.area.querySelectorAll<HTMLElement>('.icon-layer .desktop-icon');
-        if (icons.length) {
-          const left = opts.area.getBoundingClientRect().left;
-          let right = left;
-          for (const icon of icons) right = Math.max(right, icon.getBoundingClientRect().right);
-          const besideIcons = right - left + 16;
-          if (besideIcons + width <= area.width) originX = besideIcons;
+        // Cascade beside the icon groups on the left half of the desktop.
+        const left = opts.area.getBoundingClientRect().left;
+        let right = 0;
+        for (const icon of opts.area.querySelectorAll<HTMLElement>('.icon-layer .desktop-icon')) {
+          const box = icon.getBoundingClientRect();
+          if (box.left - left < area.width / 2) right = Math.max(right, box.right - left);
         }
+        if (right && right + 16 + width <= area.width) originX = right + 16;
       }
       const offset = 24 * cascade;
       if (originX + offset + width > area.width || 24 + offset + height > area.height) cascade = 0;
       const entry: ManagedWindow = {
         spec, frame, titleBar, title, maximize,
-        bounds: { x: Math.min(originX + 24 * cascade, Math.max(0, area.width - width - 8)), y: Math.min(24 * (cascade + 1), Math.max(0, area.height - height - 8)), width, height },
+        bounds: place && !opts.phone ? { ...place } : { x: Math.min(originX + 24 * cascade, Math.max(0, area.width - width - 8)), y: Math.min(24 * (cascade + 1), Math.max(0, area.height - height - 8)), width, height },
         maximized: false, minimized: false, z: 0,
         opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       };
-      cascade += 1;
+      if (!place) cascade += 1;
       const host: AppHost = {
         key, content: opts.content, phone: opts.phone, reducedMotion: opts.reducedMotion,
         open: next => wm.open(next),
@@ -147,7 +153,7 @@ export function createWindowManager(opts: {
       body.append(spec.render(host));
       windows.set(key, entry);
       opts.layer.append(frame);
-      paint(entry);
+      if (place && !opts.phone) clamp(entry, true); else paint(entry);
       frame.addEventListener('pointerdown', () => {
         if (focused !== key) wm.focus(key);
       });

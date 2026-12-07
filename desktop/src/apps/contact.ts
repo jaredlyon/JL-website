@@ -5,7 +5,7 @@ import './docs.css';
 export const contactApp: AppFactory = (key, content) => {
   if (key !== 'contact') return null;
   return {
-    key, route: '/contact', title: 'New Message - Outlook Express', icon: 'outlook', width: 560, height: 480, resizable: true,
+    key, route: '/contact', title: 'New Message - Outlook Express', icon: 'outlook', width: 560, height: 480, resizable: true, fill: { width: 0.4, height: 0.62 },
     render(host) {
       const root = document.createElement('div');
       root.className = 'doc-app contact-app';

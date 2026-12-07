@@ -2,14 +2,14 @@ import { DEFAULT_DISPLAY, type DisplaySettings, type SchemeId, type BackgroundId
 import { runScreensaver } from './screensaver';
 
 const schemes: Array<[SchemeId, string]> = [['standard', 'Waffle Standard'], ['high-contrast', 'High Contrast Black'], ['eggplant', 'Eggplant'], ['rainy-day', 'Rainy Day']];
-const backgrounds: Array<[BackgroundId, string]> = [['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
+const backgrounds: Array<[BackgroundId, string]> = [['baker', 'Baker Beach'], ['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
 const waits = [1, 2, 5, 10] as const;
 
 export function readDisplay(): DisplaySettings {
   const settings = { ...DEFAULT_DISPLAY };
   try {
     const scheme = schemes.find(([id]) => id === localStorage.getItem('waffle.scheme'));
-    const background = backgrounds.find(([id]) => id === localStorage.getItem('waffle.background'));
+    const background = backgrounds.find(([id]) => id === localStorage.getItem('waffle.wallpaper'));
     const saver = localStorage.getItem('waffle.saver');
     const minutes = waits.find(value => String(value) === localStorage.getItem('waffle.saverMinutes'));
     if (scheme) settings.scheme = scheme[0];
@@ -26,7 +26,7 @@ export function applyDisplay(s: DisplaySettings): void {
   html.classList.add(`scheme-${s.scheme}`, `bg-${s.background}`);
   try {
     localStorage.setItem('waffle.scheme', s.scheme);
-    localStorage.setItem('waffle.background', s.background);
+    localStorage.setItem('waffle.wallpaper', s.background);
     localStorage.setItem('waffle.saver', s.saver ? 'on' : 'off');
     localStorage.setItem('waffle.saverMinutes', String(s.saverMinutes));
   } catch { /* The current desktop still reflects the user's selection. */ }

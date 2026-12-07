@@ -26,13 +26,16 @@ export function attachRouter(wm: WindowManager, content: Content): void {
   let opening = false;
   let previous: readonly WindowInfo[] = wm.list();
   const openedAt = new Map<WindowKey, number>(previous.map(item => [item.key, 0]));
+  // Windows the homepage opened itself: while one is focused the address stays "/".
+  const home = new Set(previous.map(item => item.key));
   const update = () => {
     const current = wm.list();
     const focused = current.find(item => item.focused);
     document.title = focused ? `${focused.title} · Jared Lyon` : 'Jared Lyon - ML/AI Engineer';
+    for (const key of home) if (!current.some(item => item.key === key)) home.delete(key);
     if (!routing && !opening) {
       const newWindows = current.filter(item => !previous.some(old => old.key === item.key));
-      const route = focused ? routeForKey(focused.key) : '/';
+      const route = focused && !home.has(focused.key) ? routeForKey(focused.key) : '/';
       if (newWindows.length) {
         depth += 1;
         for (const item of newWindows) openedAt.set(item.key, depth);
@@ -46,11 +49,11 @@ export function attachRouter(wm: WindowManager, content: Content): void {
   };
   wm.onChange(update);
   const open = wm.open.bind(wm);
-  wm.open = key => {
+  wm.open = (key, place) => {
     // Batch the render/focus notifications into one route change per open.
     const outer = opening;
     opening = true;
-    try { open(key); }
+    try { open(key, place); }
     finally {
       opening = outer;
       if (!outer) update();
