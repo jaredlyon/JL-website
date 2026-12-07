@@ -204,7 +204,7 @@ describe('hidden text commands', () => {
     expect(Object.keys(hiddenFiles)).toEqual(['.bash_history', '.plan', '.vimrc', '.secrets'].map((name) => `${HOME}/${name}`));
     expect(hiddenFiles[`${HOME}/.bash_history`]).toHaveLength(11);
     expect(hiddenFiles[`${HOME}/.bash_history`].map(lineText)).toContain('omp "no, the other it"');
-    expect(hiddenFiles[`${HOME}/.plan`]).toEqual(["1. finish the master's (December 2026)", '2. buy a second DGX Spark', '3. sleep']);
+    expect(hiddenFiles[`${HOME}/.plan`]).toEqual(["1. finish the master's (December 2026)", '2. buy a second DGX Spark (done: say hi to boysen)', '3. sleep']);
     expect(hiddenFiles[`${HOME}/.vimrc`]).toEqual(['" TODO: learn vim']);
     expect(hiddenFiles[`${HOME}/.secrets`]).toEqual([
       "there's nothing here. the real secret was the commands you found along the way.",

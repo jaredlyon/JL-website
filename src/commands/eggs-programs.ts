@@ -134,7 +134,7 @@ OPTIONS
        --infra      FastAPI and Next.js on AWS; CI/CD with 100% coverage gates.
 
 ENVIRONMENT
-       DGX_SPARK    128 GB of unified memory, at home.
+       DGX_SPARKS   waffle and boysen, 128 GB of unified memory each, at home.
        BOBA         hojicha milk tea, 10% sweet, 70% ice, honey boba.
 
 FILES

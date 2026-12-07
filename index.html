@@ -51,7 +51,7 @@
         <div><dt>School</dt><dd>Master of Data Science (MDS), UC Irvine (Dec 2026)</dd></div>
         <div><dt>Location</dt><dd>San Francisco Bay Area, CA</dd></div>
         <div><dt>Focus</dt><dd>LLM agents, RAG, fine-tuning</dd></div>
-        <div><dt>GPU</dt><dd>NVIDIA DGX Spark, 128 GB unified</dd></div>
+        <div><dt>GPU</dt><dd>2× NVIDIA DGX Spark (waffle + boysen), 128 GB unified each</dd></div>
         <div><dt>Uptime</dt><dd data-uptime>7 years building things</dd></div>
         <div><dt>Packages</dt><dd>13 projects, 15 upstream PRs, 1 paper</dd></div>
         <div><dt>Resume</dt><dd><a href="/resume_jared_lyon.pdf" target="_blank" rel="noopener">resume.pdf</a></dd></div>
@@ -63,7 +63,7 @@
   <article data-path="about.md">
     <p>Hey there! I'm Jared. I'm an ML/AI engineer at Neptune Ops, where I build LLM research agents, RAG systems and the infrastructure under them. I'm also finishing a master's in Data Science at UC Irvine in December 2026.</p>
     <p>Before this I studied Computer Science and Biology at Northeastern, helped lead the assistant teaching team for its database course, and built bioinformatics data pipelines at MIT's BioMicro Center.</p>
-    <p>Off the clock I run a DGX Spark home lab, contribute to open-source coding agents, build custom PCs and produce short films. I'm always happy to talk about interesting ML/AI work: <a href="mailto:jaredalyon@gmail.com">jaredalyon@gmail.com</a></p>
+    <p>Off the clock I run a home lab of two DGX Sparks, contribute to open-source coding agents, build custom PCs and produce short films. I'm always happy to talk about interesting ML/AI work: <a href="mailto:jaredalyon@gmail.com">jaredalyon@gmail.com</a></p>
   </article>
 </section>
 
@@ -292,8 +292,8 @@
     <h3>Home Lab &amp; Custom PC Building</h3>
     <p class="meta">Personal &amp; Freelance · March 2019 - Present</p>
     <ul>
-      <li>Run an NVIDIA DGX Spark (GB10 Grace Blackwell, 128 GB unified memory) as a personal ML workstation and server</li>
-      <li>Serve open-weight LLMs locally (Qwen 27B with vLLM, Ollama) for coding agents, RAG experiments and a self-hosted assistant</li>
+      <li>Run two NVIDIA DGX Sparks (GB10 Grace Blackwell, 128 GB unified memory each) linked by a 200 Gb/s direct cable: waffle runs my coding agents and dev containers, boysen serves local models and takes the heavy GPU jobs</li>
+      <li>Serve open-weight LLMs locally (Qwen4 35B-A3B with vLLM on boysen, Ollama on waffle) for coding agents, RAG experiments and a self-hosted assistant</li>
       <li>Train side-project models and provision isolated, GPU-enabled LXD containers for classmates’ group projects</li>
       <li>Design and assemble custom ATX and Mini-ITX PCs for clients’ gaming, editing and virtualization needs</li>
     </ul>
@@ -311,7 +311,7 @@
   <article class="entry" data-path="fun/minecraft.md" data-date="now" data-summary="Minecraft">
     <h3>Minecraft</h3>
     <ul>
-      <li>Run a Minecraft server on the DGX Spark and keep its plugins working across Minecraft updates (dynmap-updated, Celeste-26.2)</li>
+      <li>Run a Minecraft server on waffle, one of my DGX Sparks, and keep its plugins working across Minecraft updates (dynmap-updated, Celeste-26.2)</li>
     </ul>
     <p class="links"><a href="https://github.com/jaredlyon/dynmap-updated" target="_blank" rel="noopener">dynmap-updated</a> <a href="https://github.com/jaredlyon/Celeste-26.2" target="_blank" rel="noopener">Celeste-26.2</a> <a href="https://github.com/jaredlyon/qwencraft" target="_blank" rel="noopener">qwencraft</a></p>
   </article>

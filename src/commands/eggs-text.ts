@@ -74,7 +74,7 @@ export const hiddenFiles: Record<string, Line[]> = {
   ],
   [`${HOME}/.plan`]: [
     "1. finish the master's (December 2026)",
-    '2. buy a second DGX Spark',
+    '2. buy a second DGX Spark (done: say hi to boysen)',
     '3. sleep',
   ],
   [`${HOME}/.vimrc`]: ['" TODO: learn vim'],

@@ -7,7 +7,7 @@ export const computerApp: AppFactory = (key, content) => {
   if (key !== 'computer') return null;
   let unsubscribe = () => {};
   return {
-    key, route: '/computer', title: 'System Properties', icon: 'computer', width: 420, height: 440, resizable: false,
+    key, route: '/computer', title: 'System Properties', icon: 'computer', width: 420, height: 470, resizable: false,
     render(host) {
       const root = document.createElement('div');
       root.className = 'doc-app properties-app';
