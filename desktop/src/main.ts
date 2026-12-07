@@ -22,35 +22,28 @@ function fitWallpaper(area: HTMLElement): void {
   const fit = () => {
     const dpr = window.devicePixelRatio || 1;
     const k = Math.max(1, Math.ceil(Math.max((area.clientWidth * dpr) / 480, (area.clientHeight * dpr) / 324)));
-    area.style.setProperty('--wallpaper-size', `${(480 * k) / dpr}px ${(324 * k) / dpr}px`);
+    const art = k / dpr; // css px per art pixel
+    area.style.setProperty('--wallpaper-size', `${480 * art}px ${324 * art}px`);
+    // 62% down, then 8 art pixels higher to show more beach; never far enough to uncover the bottom edge.
+    const spare = 324 * art - area.clientHeight;
+    area.style.setProperty('--wallpaper-y', `${-Math.round(Math.min(spare, spare * 0.62 + 8 * art))}px`);
   };
   fit();
   new ResizeObserver(fit).observe(area);
   window.addEventListener('resize', fit); // zoom changes devicePixelRatio without resizing the area
 }
 
-/** The homepage opens the recruiter view: a loose collage of Work History, About Me, the art gallery and Resume on top. */
+/** The homepage opens the recruiter view: About Me, Resume and the art gallery side by side, in Jared's own arrangement. */
 function openLanding(wm: WindowManager, area: HTMLElement): void {
   if (wm.phone) { wm.open('doc:resume'); return; }
-  const box = area.getBoundingClientRect();
-  let left = 0;
-  let right = box.width;
-  for (const icon of area.querySelectorAll('.icon-layer .desktop-icon')) {
-    const r = icon.getBoundingClientRect();
-    if (r.left + r.width / 2 - box.left < box.width / 2) left = Math.max(left, r.right - box.left);
-    else right = Math.min(right, r.left - box.left);
-  }
-  const x0 = left + 12;
-  const u = right - 12 - x0;
-  const h = box.height;
-  if (u < 640) { wm.open('doc:resume'); return; } // too narrow for a collage: lead with the resume
-  const galleryHeight = 0.8 * h;
-  const galleryWidth = Math.min(0.31 * u, galleryHeight * 0.78);
-  const place = (x: number, y: number, width: number, height: number) => ({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) });
-  wm.open('doc:work', place(x0 + 0.42 * u, 0.01 * h, 0.36 * u, 0.52 * h));
-  wm.open('doc:about', place(x0, 0.12 * h, 0.3 * u, 0.68 * h));
-  wm.open('gallery', place(x0 + u - galleryWidth, 0.16 * h, galleryWidth, galleryHeight));
-  wm.open('doc:resume', place(x0 + 0.27 * u, 0.06 * h, Math.max(460, u - galleryWidth - 0.25 * u), 0.9 * h));
+  const { width: w, height: h } = area.getBoundingClientRect();
+  if (w < 960) { wm.open('doc:resume'); return; } // too narrow for three columns: lead with the resume
+  // Fractions of the desktop area, measured from the layout Jared arranged by hand (2026-12-07).
+  const place = (x: number, y: number, width: number, height: number) =>
+    ({ x: Math.round(x * w), y: Math.round(y * h), width: Math.round(width * w), height: Math.round(height * h) });
+  wm.open('doc:about', place(0.011, 0.018, 0.256, 0.673));
+  wm.open('gallery', place(0.7, 0.124, 0.291, 0.859));
+  wm.open('doc:resume', place(0.281, 0.051, 0.404, 0.892));
 }
 
 async function main(): Promise<void> {
@@ -68,7 +61,7 @@ async function main(): Promise<void> {
   waffle.setAttribute('aria-label', 'Waffle 98 desktop');
   const strip = document.createElement('section');
   strip.className = 'train-strip'; // not "ad-…": ad blockers' cosmetic filters hid the old .ad-strip
-  strip.setAttribute('aria-label', "SFMTA: Jared's agents");
+  strip.setAttribute('aria-label', 'Agent Transit: my AI coding agents, live from my home lab');
   const area = document.createElement('div');
   area.className = 'desktop-area';
   area.tabIndex = -1;

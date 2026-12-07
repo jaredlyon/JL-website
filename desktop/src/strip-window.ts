@@ -11,7 +11,7 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   icon.alt = '';
   const title = document.createElement('div');
   title.className = 'title-bar-text';
-  title.textContent = `SFMTA: Jared's agents (${opts.mode})`;
+  title.textContent = opts.mode === 'demo' ? 'Agent Transit: my AI coding agents (demo)' : 'Agent Transit: my AI coding agents, live from my home lab';
   const controls = document.createElement('div');
   controls.className = 'title-bar-controls';
   const toggle = document.createElement('button');

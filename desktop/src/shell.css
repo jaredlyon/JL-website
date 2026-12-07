@@ -20,7 +20,13 @@
   background: var(--w-light);
   font-weight: bold;
 }
-.tray-clock { margin-left: auto; padding: 4px 8px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: inset -1px -1px var(--w-highlight), inset 1px 1px var(--w-shadow); }
+.tray { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 6px; box-shadow: inset -1px -1px var(--w-highlight), inset 1px 1px var(--w-shadow); }
+.tray-clock { padding: 4px 6px 4px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tray-credit { display: flex; align-items: center; gap: 4px; color: var(--w-text); text-decoration: none; white-space: nowrap; }
+.tray-credit[hidden] { display: none; }
+.tray-credit img { width: 16px; height: 16px; image-rendering: pixelated; }
+.tray-credit:hover span { text-decoration: underline; }
+html.phone .tray-credit span { display: none; }
 .shell-menu {
   background: var(--w-face);
   color: var(--w-text);

@@ -1,4 +1,7 @@
 import { iconUrl, type WindowManager, type StartMenu } from './types';
+import { readDisplay } from './display';
+
+const WALLPAPER_PHOTO = 'https://www.flickr.com/photos/186022573@N06/55030317274/';
 
 export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartMenu): void {
   const button = document.createElement('button');
@@ -24,7 +27,27 @@ export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartM
   };
   updateClock();
   window.setTimeout(() => { updateClock(); window.setInterval(updateClock, 60_000); }, 60_000 - Date.now() % 60_000);
-  root.append(button, tasks, clock);
+  // Tray credit for the default wallpaper, shown only while it is the wallpaper.
+  const credit = document.createElement('a');
+  credit.className = 'tray-credit';
+  credit.href = WALLPAPER_PHOTO;
+  credit.target = '_blank';
+  credit.rel = 'noopener';
+  credit.title = "The wallpaper is pixel art of my photo 'golden gate @ baker beach' (Flickr)";
+  const creditIcon = document.createElement('img');
+  creditIcon.src = iconUrl('image');
+  creditIcon.alt = '';
+  const creditText = document.createElement('span');
+  creditText.textContent = 'Wallpaper is by me!';
+  credit.append(creditIcon, creditText);
+  if (wm.phone) credit.setAttribute('aria-label', 'Wallpaper is by me! (photo on Flickr)');
+  const showCredit = () => { credit.hidden = readDisplay().background !== 'baker'; };
+  showCredit();
+  window.addEventListener('waffle:display', showCredit);
+  const tray = document.createElement('div');
+  tray.className = 'tray';
+  tray.append(credit, clock);
+  root.append(button, tasks, tray);
   if (wm.phone) return;
   const buttons = new Map<string, HTMLButtonElement>();
   const render = () => {

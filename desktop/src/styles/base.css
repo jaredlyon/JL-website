@@ -111,10 +111,10 @@ html.js, html.js body { height: 100%; overflow: hidden; }
 
 /* Whole device pixels per art pixel (main.ts sets --wallpaper-size), so the dither never shimmers. */
 html.bg-baker .desktop-area {
-  background: #b6cfe3 url('/backgrounds/baker-beach.png') 60% 62% / var(--wallpaper-size, cover) no-repeat;
+  background: #b6cfe3 url('/backgrounds/baker-beach.png') 60% var(--wallpaper-y, 62%) / var(--wallpaper-size, cover) no-repeat;
   image-rendering: pixelated;
 }
-html.phone.bg-baker .desktop-area { background-position: 72% 62%; }
+html.phone.bg-baker .desktop-area { background-position: 72% var(--wallpaper-y, 62%); }
 html.bg-teal .desktop-area { background: var(--w-desktop); }
 html.bg-clouds .desktop-area {
   background: var(--w-desktop) url('/backgrounds/clouds.svg') center / cover no-repeat;
