@@ -64,7 +64,7 @@ async function main(): Promise<void> {
   const start = createStartMenu(document.body, wm, actions);
   mountTaskbar(taskbar, wm, start);
   mountStripWindow(strip, {
-    mode: (import.meta.env.VITE_SFMTA_MODE ?? 'demo') === 'live' ? 'live' : 'demo',
+    mode: (import.meta.env.VITE_SFMTA_MODE ?? 'live') === 'demo' ? 'demo' : 'live',
     feedUrl: import.meta.env.VITE_SFMTA_FEED ?? 'https://feed.jaredalyon.dev/v1/snapshot',
     reducedMotion,
   });

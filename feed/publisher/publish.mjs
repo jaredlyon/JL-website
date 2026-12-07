@@ -148,7 +148,7 @@ async function session(onReady) {
       if (busy || stop.signal.aborted) return;
       busy = true;
       try {
-        const heartbeat = Date.now() - lastSuccess >= 120_000;
+        const heartbeat = Date.now() - lastSuccess >= 60_000; // well inside the strip's 120 s staleness limit
         if (dirty || (heartbeat && Date.now() - lastAttempt >= 10_000)) {
           dirty = false;
           latest = await snapshot(rpc);
