@@ -526,10 +526,24 @@ function flares(t: number) {
 }
 
 // ---- the sea: stars, drifting specks and small jellies far behind ----------------------
-const STARS = (() => {
-  const r = rng(5);
-  return Array.from({ length: 150 }, () => ({ c: r() * COLS, w: r() * ROWS, vy: (r() - 0.5) * 0.25, ch: r() < 0.7 ? PLUS : DOT, b: 0.25 + 0.45 * r(), tw: 0.5 + 2.5 * r(), ph: r() * TAU }));
-})();
+type Star = { c: number; w: number; vy: number; ch: number; b: number; tw: number; ph: number };
+const starTiles = new Map<string, Star[]>();
+/** The stars of one panel-sized tile of sea, so they can fill a window of any shape; tile 0,0
+ *  sits behind the panel. Emits cells in panel coordinates, t in seconds within the loop. */
+export function seaStars(t: number, tx: number, ty: number, emit: (col: number, row: number, ch: number, r: number, g: number, b: number) => void) {
+  const key = `${tx},${ty}`;
+  let stars = starTiles.get(key);
+  if (!stars) {
+    const r = rng(5 + tx * 7919 + ty * 104729);
+    stars = Array.from({ length: 150 }, () => ({ c: r() * COLS, w: r() * ROWS, vy: (r() - 0.5) * 0.25, ch: r() < 0.7 ? PLUS : DOT, b: 0.25 + 0.45 * r(), tw: 0.5 + 2.5 * r(), ph: r() * TAU }));
+    starTiles.set(key, stars);
+  }
+  for (const s of stars) {
+    const w = ((s.w + s.vy * t) % ROWS + ROWS) % ROWS;
+    const b = s.b * (0.6 + 0.4 * Math.sin(s.tw * t + s.ph));
+    emit(Math.floor(s.c) + tx * COLS, Math.floor(w) + ty * ROWS, s.ch, 0.42 * b + 0.1, 0.52 * b + 0.1, 0.85 * b + 0.12);
+  }
+}
 const SPRITE = [' .-""-. ', '/      \\', '(      )', ' -.~~.- '];
 const SMALL = [
   { c: 6, w: 15, vw: 0.35, ink: hex('#d86464'), legs: 4 },
@@ -540,11 +554,6 @@ const SMALL = [
 ];
 const FAR = 1e6;
 function drawSea(t: number) {
-  for (const s of STARS) {
-    const w = ((s.w + s.vy * t) % ROWS + ROWS) % ROWS;
-    const b = s.b * (0.6 + 0.4 * Math.sin(s.tw * t + s.ph));
-    put(s.c, w, FAR, s.ch, 0.42 * b + 0.1, 0.52 * b + 0.1, 0.85 * b + 0.12);
-  }
   for (const j of SMALL) {
     const height = SPRITE.length + j.legs, span = ROWS + height;
     const top = ((j.w + j.vw * t + 0.5 * Math.sin(0.7 * t + j.c)) % span + span) % span - height;

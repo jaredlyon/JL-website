@@ -1,4 +1,4 @@
-import { render, COLS, ROWS, LOOP } from './scene';
+import { render, seaStars, COLS, ROWS, LOOP } from './scene';
 import '../apps/media.css';
 
 const CELL_W = 8; // the reel's 720 x 864 panel
@@ -36,12 +36,6 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
     oy = (canvas.height - H * scale) / 2;
   }
 
-  function text(s: string, x: number, y: number, color: string, align: CanvasTextAlign = 'left') {
-    ink.fillStyle = color;
-    ink.textAlign = align;
-    ink.fillText(s, ox + x * scale, oy + y * scale);
-  }
-
   function draw(t: number) {
     const f = render(t);
     ink.fillStyle = '#04060a';
@@ -49,6 +43,20 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
     ink.font = `${12.5 * scale}px ${FONT}`;
     ink.textAlign = 'center';
     ink.textBaseline = 'middle';
+    // the stars fill the whole window, not just the panel, so a resize never shows bare black
+    const cw = CELL_W * scale, ch = CELL_H * scale;
+    const c0 = Math.floor(-ox / cw), c1 = Math.ceil((canvas.width - ox) / cw);
+    const r0 = Math.floor(-oy / ch), r1 = Math.ceil((canvas.height - oy) / ch);
+    const loopT = ((t % LOOP) + LOOP) % LOOP;
+    for (let ty = Math.floor(r0 / ROWS); ty <= Math.floor((r1 - 1) / ROWS); ty++) {
+      for (let tx = Math.floor(c0 / COLS); tx <= Math.floor((c1 - 1) / COLS); tx++) {
+        seaStars(loopT, tx, ty, (c, r, g, red, green, blue) => {
+          if (c >= 0 && c < COLS && r >= 0 && r < ROWS && f.glyph[r * COLS + c]) return; // the animal is in front
+          ink.fillStyle = `rgb(${red * 255 | 0},${green * 255 | 0},${blue * 255 | 0})`;
+          ink.fillText(String.fromCharCode(g), ox + (c + 0.5) * cw, oy + (r + 0.5) * ch);
+        });
+      }
+    }
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const i = r * COLS + c;
@@ -58,8 +66,6 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
         ink.fillText(String.fromCharCode(g), ox + (c + 0.5) * CELL_W * scale, oy + (r + 0.5) * CELL_H * scale);
       }
     }
-    const shown = ((t % LOOP) + LOOP) % LOOP;
-    text(`${shown % 1 < 0.5 ? '● ' : ''}t ${shown.toFixed(2).padStart(5, '0')}s`, W - 16, 18, '#69c3ea', 'right');
     bloom.clearRect(0, 0, glow.width, glow.height);
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
   }
