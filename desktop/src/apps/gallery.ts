@@ -3,17 +3,16 @@ import { mountCurrents } from '../currents/currents';
 import { mountJellyfish } from '../jellyfish/jellyfish';
 import './media.css';
 
-interface Piece { title: string; credit: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
+interface Piece { title: string; credit?: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
 const PIECES: Piece[] = [
+  {
+    title: 'Jellyfish',
+    mount: (host, still) => mountJellyfish(host, { still }),
+  },
   {
     title: 'Currents',
     credit: 'I built this piece for <a href="https://chris.jaredalyon.dev/" target="_blank" rel="noopener noreferrer">Chris Zazueta</a>\'s portfolio site.',
     mount: (host, still) => mountCurrents(host, { sound: 'button', still }),
-  },
-  {
-    title: 'Jellyfish',
-    credit: 'My recreation of <a href="https://www.instagram.com/reels/Dfv8tyuSaig/" target="_blank" rel="noopener noreferrer">@dwcminh.ascii</a>\'s ASCII Jellyfish, rebuilt from the code in the video.',
-    mount: (host, still) => mountJellyfish(host, { still }),
   },
 ];
 
@@ -39,7 +38,9 @@ export const galleryApp: AppFactory = key => {
         const current = PIECES[i];
         root.querySelector('.gallery-toolbar span')!.textContent = `${i + 1} of ${PIECES.length}`;
         root.querySelector('strong')!.textContent = current.title;
-        root.querySelector('.gallery-credit')!.innerHTML = current.credit;
+        const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
+        credit.innerHTML = current.credit ?? '';
+        credit.hidden = !current.credit;
         prev.disabled = i === 0;
         next.disabled = i === PIECES.length - 1;
         piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion);

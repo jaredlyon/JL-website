@@ -132,7 +132,6 @@ function carry(x: number, y: number, z: number, t: number, out: number[] | Float
 export interface Frame {
   glyph: Uint16Array; // char code per cell, 0 = empty
   rgb: Float32Array; // 0..1 per channel
-  letters: number;
   sparks: number;
   beats: number;
   tentacles: number;
@@ -141,7 +140,7 @@ export interface Frame {
 
 const N = COLS * ROWS;
 const depth = new Float32Array(N);
-const frame: Frame = { glyph: new Uint16Array(N), rgb: new Float32Array(N * 3), letters: 0, sparks: 0, beats: 0, tentacles: 0, colours: 0 };
+const frame: Frame = { glyph: new Uint16Array(N), rgb: new Float32Array(N * 3), sparks: 0, beats: 0, tentacles: 0, colours: 0 };
 const C = (ch: string) => ch.charCodeAt(0);
 const DASH = C('-'), UNDER = C('_'), SLASH = C('/'), BAR = C('|'), BACK = C('\\'), STAR = C('*'), PLUS = C('+'), DOT = C('.');
 
@@ -589,9 +588,6 @@ export function render(time: number): Frame {
   const live = sparks(t);
   flares(t);
 
-  let letters = 0;
-  for (let i = 0; i < N; i++) if (depth[i] < FAR - 1) letters++; // every cell of the animal, its sparks and glints
-  frame.letters = letters;
   frame.sparks = live + stars;
   frame.beats = Math.max(1, Math.floor((t - T_BEAT) / PERIOD) + 1);
   frame.tentacles = TENT_T0.reduce((n, t0) => n + (t >= t0 ? 1 : 0), 0);

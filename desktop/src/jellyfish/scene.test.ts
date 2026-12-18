@@ -22,7 +22,7 @@ describe('jellyfish scene', () => {
 
   it('draws the whole animal inside the panel once it has formed', () => {
     const f = render(8);
-    expect(f.letters).toBeGreaterThan(1200);
+    expect(f.glyph.filter(g => g !== 0).length).toBeGreaterThan(1200);
     let top = ROWS, bottom = 0;
     for (let i = 0; i < COLS * ROWS; i++) if (f.glyph[i] === '_'.charCodeAt(0)) { const r = Math.floor(i / COLS); top = Math.min(top, r); bottom = Math.max(bottom, r); }
     expect(top).toBeGreaterThan(10); // the rim sits below the crown, nowhere near the edges

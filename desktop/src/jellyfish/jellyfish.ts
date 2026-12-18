@@ -60,13 +60,6 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
     }
     const shown = ((t % LOOP) + LOOP) % LOOP;
     text(`${shown % 1 < 0.5 ? '● ' : ''}t ${shown.toFixed(2).padStart(5, '0')}s`, W - 16, 18, '#69c3ea', 'right');
-    text('@dwcminh.ascii', 16, 793, '#c9cdd6');
-    const grey = '#8b93a5';
-    text(`beats ${String(f.beats).padStart(2)}`, 16, 818, grey);
-    text(`tentacles ${String(f.tentacles).padStart(2)}`, 118, 818, grey);
-    text(`colours ${f.colours}`, 251, 818, grey);
-    text(`sparks ${String(f.sparks).padStart(3)}`, 361, 818, grey);
-    text(`letters ${f.letters.toLocaleString('en-US')}`, 16, 838, grey);
     bloom.clearRect(0, 0, glow.width, glow.height);
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
   }
