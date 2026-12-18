@@ -1,8 +1,21 @@
 import type { AppFactory } from '../types';
 import { mountCurrents } from '../currents/currents';
+import { mountJellyfish } from '../jellyfish/jellyfish';
 import './media.css';
 
-const PIECES = [{ title: 'Currents', mount: mountCurrents }];
+interface Piece { title: string; credit: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
+const PIECES: Piece[] = [
+  {
+    title: 'Currents',
+    credit: 'I built this piece for <a href="https://chris.jaredalyon.dev/" target="_blank" rel="noopener noreferrer">Chris Zazueta</a>\'s portfolio site.',
+    mount: (host, still) => mountCurrents(host, { sound: 'button', still }),
+  },
+  {
+    title: 'Jellyfish',
+    credit: 'My recreation of <a href="https://www.instagram.com/reels/Dfv8tyuSaig/" target="_blank" rel="noopener noreferrer">@dwcminh.ascii</a>\'s ASCII Jellyfish, rebuilt from the code in the video.',
+    mount: (host, still) => mountJellyfish(host, { still }),
+  },
+];
 
 export const galleryApp: AppFactory = key => {
   if (key !== 'gallery') return null;
@@ -14,13 +27,26 @@ export const galleryApp: AppFactory = key => {
       const root = document.createElement('div');
       root.className = 'gallery-app';
       root.innerHTML = `<div class="media-menu"><details><summary>File</summary><div role="menu"><button type="button" role="menuitem">Close</button></div></details></div>
-        <div class="gallery-toolbar"><button type="button" disabled>◀ Prev</button><span>1 of ${PIECES.length}</span><button type="button" disabled>Next ▶</button><strong></strong></div>
+        <div class="gallery-toolbar"><button type="button" data-step="-1">◀ Prev</button><span></span><button type="button" data-step="1">Next ▶</button><strong></strong></div>
         <div class="gallery-stage"><div class="gallery-piece"></div></div>
-        <p class="gallery-credit">I built this piece for <a href="https://chris.jaredalyon.dev/" target="_blank" rel="noopener noreferrer">Chris Zazueta</a>'s portfolio site.</p>`;
+        <p class="gallery-credit"></p>`;
       root.querySelector<HTMLButtonElement>('[role="menuitem"]')!.addEventListener('click', () => host.close());
-      const current = PIECES[0];
-      root.querySelector('strong')!.textContent = current.title;
-      piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, { sound: 'button', still: host.reducedMotion });
+      const [prev, next] = root.querySelectorAll<HTMLButtonElement>('[data-step]');
+      let index = 0;
+      const show = (i: number) => {
+        index = i;
+        piece?.destroy();
+        const current = PIECES[i];
+        root.querySelector('.gallery-toolbar span')!.textContent = `${i + 1} of ${PIECES.length}`;
+        root.querySelector('strong')!.textContent = current.title;
+        root.querySelector('.gallery-credit')!.innerHTML = current.credit;
+        prev.disabled = i === 0;
+        next.disabled = i === PIECES.length - 1;
+        piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion);
+      };
+      prev.addEventListener('click', () => show(index - 1));
+      next.addEventListener('click', () => show(index + 1));
+      show(0);
       return root;
     },
     destroy() { piece?.destroy(); },
