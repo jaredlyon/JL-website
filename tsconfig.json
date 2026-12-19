@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "dev", "desktop/src", "vite.desktop.config.ts", "vite.terminal.config.ts", "desktop/vite-content-plugin.ts"]
+  "include": ["src", "dev", "desktop/src", "functions", "server", "vite.desktop.config.ts", "vite.terminal.config.ts", "desktop/vite-content-plugin.ts"]
 }

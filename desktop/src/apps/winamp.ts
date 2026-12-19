@@ -13,7 +13,7 @@ const TRACKS = [
   'Tell - I Remember.mp3',
 ].map(file => {
   const split = file.indexOf(' - ');
-  return { url: encodeURI('/' + file), artist: file.slice(0, split), title: file.slice(split + 3, -4) };
+  return { url: encodeURI('/music/' + file), artist: file.slice(0, split), title: file.slice(split + 3, -4) };
 });
 
 let audio: HTMLAudioElement | undefined;
