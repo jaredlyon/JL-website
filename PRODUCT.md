@@ -7,7 +7,7 @@
 web
 
 ## Stack
-delegated: plain HTML and CSS plus TypeScript, bundled by Vite, no UI framework. Jared left the choice to the implementer; a terminal screen is text in a box and needs no component framework, and content authored as HTML reads without JavaScript. Netlify builds `main` (`npm run build`, publish `dist`): the Waffle 98 desktop (`desktop/`, `vite.desktop.config.ts`) at `/`, and the terminal (`index.html`, `src/`, `vite.terminal.config.ts`) under `/terminal/`, served as `terminal.jaredalyon.dev` by a host rewrite in `netlify.toml`.
+delegated: plain HTML and CSS plus TypeScript, bundled by Vite, no UI framework. Jared left the choice to the implementer; a terminal screen is text in a box and needs no component framework, and content authored as HTML reads without JavaScript. Cloudflare Pages builds `main` as two projects: the Waffle 98 desktop (`desktop/`, `vite.desktop.config.ts`, `npm run build:desktop` → `dist`) at `jaredalyon.dev`, and the terminal (`index.html`, `src/`, `vite.terminal.config.ts`, `npm run build:terminal` → `dist-terminal`) at `terminal.jaredalyon.dev`. Both rely on Pages' single-page fallback for deep links.
 
 ## Waffle 98 desktop
 Since December 2026 the site opens as "Waffle 98", a Windows 98-style desktop. Jared on the terminal: "the terminal makes it too hard to read anything", so the desktop prioritizes readable documents and visual fun. Spec: `/home/jlyon/work/WAFFLE98_DESIGN.md`.
