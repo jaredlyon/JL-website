@@ -29,8 +29,17 @@ describe('jellyfish scene', () => {
     expect(bottom).toBeLessThan(ROWS - 10);
   });
 
-  it('is the same frame for the same time, loop after loop', () => {
-    const a = Array.from(render(13.3).glyph);
-    expect(Array.from(render(33.3).glyph)).toEqual(a);
+  it('never replays the opening: the whole animal stays where the old loop restarted', () => {
+    for (const t of [20.1, 20.5, 36.1, 100.2]) expect(render(t).glyph.filter(g => g !== 0).length).toBeGreaterThan(1200);
+  });
+
+  it('cycles the colours back through the opening blue and on round again', () => {
+    expect([20.37, 22.37, 34.37, 38.37].map(t => render(t).colours)).toEqual([0, 1, 7, 1]);
+  });
+
+  it('throws the fireworks again on the same beats of every colour cycle', () => {
+    for (const t of [32.65, 34.65, 48.65]) expect(render(t).sparks).toBeGreaterThanOrEqual(80);
+    expect(render(32.2).sparks).toBeLessThan(20);
+    expect(render(26.65).sparks).toBeLessThan(20);
   });
 });

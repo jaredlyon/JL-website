@@ -1,4 +1,4 @@
-import { render, seaStars, COLS, ROWS, LOOP } from './scene';
+import { render, seaStars, COLS, ROWS } from './scene';
 import '../apps/media.css';
 
 const CELL_W = 8; // the reel's 720 x 864 panel
@@ -47,10 +47,9 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
     const cw = CELL_W * scale, ch = CELL_H * scale;
     const c0 = Math.floor(-ox / cw), c1 = Math.ceil((canvas.width - ox) / cw);
     const r0 = Math.floor(-oy / ch), r1 = Math.ceil((canvas.height - oy) / ch);
-    const loopT = ((t % LOOP) + LOOP) % LOOP;
     for (let ty = Math.floor(r0 / ROWS); ty <= Math.floor((r1 - 1) / ROWS); ty++) {
       for (let tx = Math.floor(c0 / COLS); tx <= Math.floor((c1 - 1) / COLS); tx++) {
-        seaStars(loopT, tx, ty, (c, r, g, red, green, blue) => {
+        seaStars(t, tx, ty, (c, r, g, red, green, blue) => {
           if (c >= 0 && c < COLS && r >= 0 && r < ROWS && f.glyph[r * COLS + c]) return; // the animal is in front
           ink.fillStyle = `rgb(${red * 255 | 0},${green * 255 | 0},${blue * 255 | 0})`;
           ink.fillText(String.fromCharCode(g), ox + (c + 0.5) * cw, oy + (r + 0.5) * ch);

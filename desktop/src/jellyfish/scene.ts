@@ -8,7 +8,6 @@
 
 export const COLS = 90; // the reel's 720 x 864 art panel in 8 x 12 px cells
 export const ROWS = 72;
-export const LOOP = 20;
 
 const TAU = Math.PI * 2;
 const PERIOD = 2.0; // one beat every two seconds; the first lands at T_BEAT
@@ -19,7 +18,7 @@ const T_TENT = [3.0, 4.7];
 const TENT_DROP = 1.1;
 const T_LIGHT = 6.3; // lights-on: the first colour wave
 const T_SWIM = 8.3; // from here every beat sheds a ring of glints
-const T_FINALE = [16.3, 18.3]; // the last two beats throw fireworks
+const T_FINALE = [16.3, 18.3]; // the last two beats before the colours start over throw fireworks
 
 const BELL_R = 1.0;
 const BELL_H = 1.2;
@@ -74,6 +73,10 @@ const PALETTES: RGB[][] = [
   ['#3aaccc', '#eaf4f8', '#4a8a9a', '#e8c4d4', '#d4ccd0'],
 ].map(p => p.map(hex));
 const BELL = 0, PETAL = 1, INSIDE = 2, ARMS = 3, TENT = 4;
+// The opening plays once; after it the colour wave keeps cycling through every palette, back
+// through the opening blue, and the glints, fireworks and flashes repeat with it.
+const CYCLE = PALETTES.length * PERIOD;
+const pal = (k: number) => (k < 0 ? 0 : k % PALETTES.length);
 const SPARK_INK: RGB[] = ['#ffffff', '#8ff0ff', '#ffe27a', '#ff8fd0', '#9dff9a'].map(hex);
 const PALE = (c: RGB, k: number): RGB => [c[0] + (1 - c[0]) * k, c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k];
 
@@ -409,35 +412,35 @@ function drawMotes(t: number) {
 }
 
 // ---- glints: after the animal starts swimming, each beat sheds a ring of stars at the rim --
-const GLINT_LIFE = 1.9, N_GLINTS = 16;
-const GLINT_T0: number[] = [];
-for (let g = T_SWIM; g < LOOP; g += PERIOD) GLINT_T0.push(g + 0.30); // each ring leaves as the bell snaps shut
-const GLINT = (() => { const r = rng(14); return GLINT_T0.map(() => Array.from({ length: N_GLINTS }, () => [r(), r()])); })();
+const GLINT_LIFE = 1.9, N_GLINTS = 16; // a ring dies before the next beat sheds another
+const GLINT_T0 = T_SWIM + 0.30; // each ring leaves as the bell snaps shut
+const GLINT = (() => { const r = rng(14); return Array.from({ length: CYCLE / PERIOD }, () => Array.from({ length: N_GLINTS }, () => [r(), r()])); })();
 const gc = [0, 0, 0], gx = [0, 0, 0], gz = [0, 0, 0];
 function glints(t: number) {
   let stars = 0;
-  GLINT_T0.forEach((t0, n) => {
-    const age = t - t0;
-    if (!(age >= 0 && age < GLINT_LIFE)) return;
+  const n = Math.floor((t - GLINT_T0) / PERIOD);
+  const t0 = GLINT_T0 + n * PERIOD, age = t - t0;
+  if (n >= 0 && age < GLINT_LIFE) {
+    const ring = GLINT[n % GLINT.length];
     carry(0, 0, 0, t0, gc); // the rim, where it was when the ring left
     carry(1, 0, 0, t0, gx);
     carry(0, 0, 1, t0, gz);
     const r = 0.9 * RIM_R + 1.15 * (1 - Math.exp(-1.5 * age));
     const fade = (1 - age / GLINT_LIFE) ** 0.6;
     for (let k = 0; k < N_GLINTS; k++) {
-      const a = (GLINT[n][k][0] + k) * TAU / N_GLINTS;
+      const a = (ring[k][0] + k) * TAU / N_GLINTS;
       const ca = Math.cos(a), sa = Math.sin(a);
       const x = gc[0] + r * (ca * (gx[0] - gc[0]) + sa * (gz[0] - gc[0]));
       const y = gc[1] + r * (ca * (gx[1] - gc[1]) + sa * (gz[1] - gc[1])) - (0.10 * age + 0.05 * age * age);
       const z = gc[2] + r * (ca * (gx[2] - gc[2]) + sa * (gz[2] - gc[2]));
-      const twinkle = clip(Math.sin(t * (5 + 6 * GLINT[n][k][1]) + GLINT[n][k][0] * 50), 0, 1);
+      const twinkle = clip(Math.sin(t * (5 + 6 * ring[k][1]) + ring[k][0] * 50), 0, 1);
       const star = twinkle > 0.6;
       if (star) stars++;
       const b = fade * (0.55 + 0.45 * twinkle);
       const c = toCam(x, y, z);
       put(colOf(c), rowOf(c), c[2] - 0.05, star ? STAR : PLUS, b, b, b);
     }
-  });
+  }
   return stars;
 }
 
@@ -451,52 +454,58 @@ function fibSphere(n: number) {
     return [r * Math.cos(ga * i), y, r * Math.sin(ga * i)];
   });
 }
-const BURSTS = T_FINALE.map((tb, bi) => {
-  const r = rng(12 + bi), n = BURST_SPARKS, t0 = tb + 0.30;
-  const centre = [0, 0, 0];
-  carry(0, 0.30, 0, t0, centre);
+/** The latest time at or before t that something first due at t0 recurs, once a cycle; -1 before t0. */
+const recur = (t: number, t0: number) => (t < t0 ? -1 : t0 + Math.floor((t - t0) / CYCLE) * CYCLE);
+const BURSTS = T_FINALE.map((_, bi) => {
+  const r = rng(12 + bi), n = BURST_SPARKS;
   const ways = fibSphere(n);
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ways[i], ways[j]] = [ways[j], ways[i]]; }
   return ways.map(w0 => {
     const w = norm([w0[0], w0[1] + 0.10, -Math.abs(w0[2] * 0.55)]); // all thrown away from the viewer
     const v = BURST_SPEED * (0.45 + 0.55 * r());
     return {
-      t0, start: [centre[0] + 0.3 * w[0], centre[1] + 0.3 * w[1], centre[2] + 0.3 * w[2]],
+      start: [0.3 * w[0], 0.3 * w[1], 0.3 * w[2]], // from the crown, wherever it is when the burst goes off
       vel: [w[0] * v, w[1] * v, w[2] * v], ink: SPARK_INK[Math.floor(r() * SPARK_INK.length)],
       life: 1.4 + 0.8 * r(), seed: r() * TAU,
     };
   });
 });
-const sp = [0, 0, 0];
+const sp = [0, 0, 0], centre = [0, 0, 0];
 function at(s: (typeof BURSTS)[number][number], age: number) {
   const k = (1 - Math.exp(-DRAG * Math.max(age, 0))) / DRAG;
-  sp[0] = s.start[0] + s.vel[0] * k;
-  sp[1] = s.start[1] + s.vel[1] * k - 0.07 * age * age; // and they begin to sink
-  sp[2] = s.start[2] + s.vel[2] * k;
+  sp[0] = centre[0] + s.start[0] + s.vel[0] * k;
+  sp[1] = centre[1] + s.start[1] + s.vel[1] * k - 0.07 * age * age; // and they begin to sink
+  sp[2] = centre[2] + s.start[2] + s.vel[2] * k;
   return sp;
 }
 function sparks(t: number) {
   let live = 0;
-  for (const burst of BURSTS) for (const s of burst) {
-    const age = t - s.t0;
-    if (!(age >= 0 && age < 2.3)) continue;
-    const head = toCam(...(at(s, age) as [number, number, number])).slice();
-    const back = toCam(...(at(s, age - TAIL_GAP) as [number, number, number])).slice();
-    const stroke = slopeChar(head[0] / head[2] - back[0] / back[2], head[1] / head[2] - back[1] / back[2]);
-    const dying = age > s.life - 0.6;
-    const flick = dying ? Math.sin(age * 38 + s.seed) > -0.2 : true;
-    if (!dying) live++;
-    if (age >= s.life) { // crumbled: a little dust where it died
-      const d = 1 - (age - s.life) / 0.5;
-      if (d > 0 && flick) put(colOf(head), rowOf(head), head[2] - 0.05, DOT, s.ink[0] * d * 0.6, s.ink[1] * d * 0.6, s.ink[2] * d * 0.6);
-      continue;
-    }
-    if (!flick) continue;
-    for (let j = TAILS; j >= 0; j--) {
-      const c = j === 0 ? head : toCam(...(at(s, age - j * TAIL_GAP) as [number, number, number]));
-      const b = (j === 0 ? 1 : 0.85 - j * 0.13) * (dying ? 0.75 : 1);
-      put(colOf(c), rowOf(c), c[2] - 0.05, stroke, s.ink[0] * b, s.ink[1] * b, s.ink[2] * b);
-    }
+  T_FINALE.forEach((tb, bi) => {
+    const t0 = recur(t, tb + 0.30), age = t - t0;
+    if (t0 < 0 || age >= 2.3) return;
+    carry(0, 0.30, 0, t0, centre);
+    for (const s of BURSTS[bi]) live += spark(s, age);
+  });
+  return live;
+}
+/** Draws one spark of a burst `age` seconds old; 1 while it still flies, 0 once it is dying. */
+function spark(s: (typeof BURSTS)[number][number], age: number) {
+  const head = toCam(...(at(s, age) as [number, number, number])).slice();
+  const back = toCam(...(at(s, age - TAIL_GAP) as [number, number, number])).slice();
+  const stroke = slopeChar(head[0] / head[2] - back[0] / back[2], head[1] / head[2] - back[1] / back[2]);
+  const dying = age > s.life - 0.6;
+  const flick = dying ? Math.sin(age * 38 + s.seed) > -0.2 : true;
+  const live = dying ? 0 : 1;
+  if (age >= s.life) { // crumbled: a little dust where it died
+    const d = 1 - (age - s.life) / 0.5;
+    if (d > 0 && flick) put(colOf(head), rowOf(head), head[2] - 0.05, DOT, s.ink[0] * d * 0.6, s.ink[1] * d * 0.6, s.ink[2] * d * 0.6);
+    return live;
+  }
+  if (!flick) return live;
+  for (let j = TAILS; j >= 0; j--) {
+    const c = j === 0 ? head : toCam(...(at(s, age - j * TAIL_GAP) as [number, number, number]));
+    const b = (j === 0 ? 1 : 0.85 - j * 0.13) * (dying ? 0.75 : 1);
+    put(colOf(c), rowOf(c), c[2] - 0.05, stroke, s.ink[0] * b, s.ink[1] * b, s.ink[2] * b);
   }
   return live;
 }
@@ -504,8 +513,9 @@ function sparks(t: number) {
 /** The flash on the crown as each finale beat lands, just before the sparks fly. */
 const fc = [0, 0, 0];
 function flares(t: number) {
-  for (const tb of T_FINALE) {
-    if (!(t >= tb && t < tb + 0.45)) continue;
+  for (const tb0 of T_FINALE) {
+    const tb = recur(t, tb0);
+    if (tb < 0 || t >= tb + 0.45) continue;
     const k = smooth((t - tb) / 0.3) * (1 - smooth((t - tb - 0.3) / 0.15));
     carry(0, BELL_H + 0.35, 0, t, fc);
     const c = toCam(fc[0], fc[1], fc[2]);
@@ -545,6 +555,7 @@ export function seaStars(t: number, tx: number, ty: number, emit: (col: number, 
   }
 }
 const SPRITE = [' .-""-. ', '/      \\', '(      )', ' -.~~.- '];
+const LEGS = [0, 2, 5, 7]; // spread evenly from rim to rim under the 8-cell bell
 const SMALL = [
   { c: 6, w: 15, vw: 0.35, ink: hex('#d86464'), legs: 4 },
   { c: 75, w: 17, vw: -0.25, ink: hex('#9a78e0'), legs: 5 },
@@ -559,33 +570,28 @@ function drawSea(t: number) {
     const top = ((j.w + j.vw * t + 0.5 * Math.sin(0.7 * t + j.c)) % span + span) % span - height;
     const left = j.c + 1.2 * Math.sin(0.21 * t + j.w);
     for (let r = 0; r < height; r++) {
-      const line = r < SPRITE.length ? SPRITE[r] : null;
-      for (let x = 0; x < 8; x++) {
-        let ch = 32;
-        if (line) ch = line.charCodeAt(x);
-        else if (x % 2 === 1 || x === 0) {
-          const leg = x === 0 ? 0 : (x + 1) / 2;
-          if (leg > 3) continue;
-          ch = Math.sin(2.2 * t - 1.3 * r + 1.7 * leg) > 0 ? C('(') : C(')');
-        }
-        if (ch === 32) continue;
-        const b = r < SPRITE.length ? 0.62 : 0.62 - 0.07 * (r - SPRITE.length);
-        put(left + x, top + r, FAR - 1, ch, j.ink[0] * b, j.ink[1] * b, j.ink[2] * b);
+      const b = r < SPRITE.length ? 0.62 : 0.62 - 0.07 * (r - SPRITE.length);
+      const dot = (x: number, ch: number) => put(left + x, top + r, FAR - 1, ch, j.ink[0] * b, j.ink[1] * b, j.ink[2] * b);
+      if (r < SPRITE.length) {
+        for (let x = 0; x < 8; x++) if (SPRITE[r][x] !== ' ') dot(x, SPRITE[r].charCodeAt(x));
+      } else {
+        LEGS.forEach((x, leg) => dot(x, Math.sin(2.2 * t - 1.3 * r + 1.7 * leg) > 0 ? C('(') : C(')')));
       }
     }
   }
 }
 
-/** Everything at time t (seconds, wraps every LOOP). */
+/** Everything at time t: seconds since the piece appeared. Nothing wraps; after the opening
+ *  the colours, glints and fireworks repeat every CYCLE while the body sways on. */
 export function render(time: number): Frame {
-  const t = ((time % LOOP) + LOOP) % LOOP;
+  const t = Math.max(time, 0);
   depth.fill(Infinity);
   frame.glyph.fill(0);
   grow = smooth(t / 1.4);
   curl = CURL + (Math.PI * 0.96 - CURL) * (1 - smooth((t - 1.6) / 1.4));
   change = Math.floor((t - T_LIGHT) / PERIOD); // how many waves have set off
-  oldP = clip(change, 0, PALETTES.length - 1);
-  newP = clip(change + 1, 0, PALETTES.length - 1);
+  oldP = pal(change);
+  newP = pal(change + 1);
   wave = change >= 0 ? (t - T_LIGHT - change * PERIOD) * WAVE_SPEED : -9.0;
 
   drawSea(t);
@@ -600,6 +606,6 @@ export function render(time: number): Frame {
   frame.sparks = live + stars;
   frame.beats = Math.max(1, Math.floor((t - T_BEAT) / PERIOD) + 1);
   frame.tentacles = TENT_T0.reduce((n, t0) => n + (t >= t0 ? 1 : 0), 0);
-  frame.colours = clip(change + 1, 0, PALETTES.length - 1);
+  frame.colours = change < 0 ? 0 : newP;
   return frame;
 }
