@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, COLS, ROWS } from './scene';
+import { render, seaJellies, COLS, ROWS } from './scene';
 
 // The reel's own HUD, read off its frames: [t, beats, tentacles, colours].
 const HUD: [number, number, number, number][] = [
@@ -35,6 +35,26 @@ describe('jellyfish scene', () => {
 
   it('cycles the colours back through the opening blue and on round again', () => {
     expect([20.37, 22.37, 34.37, 38.37].map(t => render(t).colours)).toEqual([0, 1, 7, 1]);
+  });
+
+  it('never draws two small jellies on the same cell, across a wide, tall window', () => {
+    for (let t = 0; t < 300; t += 1.7) {
+      const seen = new Set<string>();
+      seaJellies(t, -200, 300, -150, 220, (c, r) => {
+        const key = `${c},${r}`;
+        expect(seen.has(key), `overlap at ${key}, t=${t}`).toBe(false);
+        seen.add(key);
+      });
+    }
+  });
+
+  it('fills extra width beside the panel with jellies, but keeps them out from behind the big one', () => {
+    const cols = new Set<number>();
+    seaJellies(10, -180, 270, 0, ROWS, c => cols.add(Math.floor(c / 23)));
+    for (const band of [-7, -4, -1, 5, 8, 10]) expect(cols.has(band), `no jelly in columns ${band * 23}..${band * 23 + 22}`).toBe(true);
+    let behind = 0;
+    seaJellies(10, 20, 70, 0, ROWS, (c, r) => { if (c >= 20 && c < 70 && r >= 0 && r < ROWS) behind++; });
+    expect(behind).toBe(0);
   });
 
   it('throws the fireworks again on the same beats of every colour cycle', () => {

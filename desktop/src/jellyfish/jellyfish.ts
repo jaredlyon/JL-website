@@ -1,4 +1,4 @@
-import { render, seaStars, COLS, ROWS } from './scene';
+import { render, seaJellies, seaStars, COLS, ROWS } from './scene';
 import '../apps/media.css';
 
 const CELL_W = 8; // the reel's 720 x 864 panel
@@ -22,6 +22,7 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
   const ink = canvas.getContext('2d')!;
   const bloom = glow.getContext('2d')!;
   let scale = 1, ox = 0, oy = 0, frame = 0, last = -Infinity, destroyed = false;
+  const taken = new Set<number>(); // cells the small jellies cover this frame
   const epoch = performance.now();
 
   function resize() {
@@ -47,12 +48,22 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
     const cw = CELL_W * scale, ch = CELL_H * scale;
     const c0 = Math.floor(-ox / cw), c1 = Math.ceil((canvas.width - ox) / cw);
     const r0 = Math.floor(-oy / ch), r1 = Math.ceil((canvas.height - oy) / ch);
+    const animal = (c: number, r: number) => c >= 0 && c < COLS && r >= 0 && r < ROWS && f.glyph[r * COLS + c] !== 0;
+    const cell = (c: number, r: number, g: number, red: number, green: number, blue: number) => {
+      ink.fillStyle = `rgb(${red * 255 | 0},${green * 255 | 0},${blue * 255 | 0})`;
+      ink.fillText(String.fromCharCode(g), ox + (c + 0.5) * cw, oy + (r + 0.5) * ch);
+    };
+    // the small jellies sit in front of the stars and behind the animal
+    taken.clear();
+    seaJellies(t, c0, c1, r0, r1, (c, r, g, red, green, blue) => {
+      if (animal(c, r)) return;
+      taken.add((r + 32768) * 65536 + c + 32768);
+      cell(c, r, g, red, green, blue);
+    });
     for (let ty = Math.floor(r0 / ROWS); ty <= Math.floor((r1 - 1) / ROWS); ty++) {
       for (let tx = Math.floor(c0 / COLS); tx <= Math.floor((c1 - 1) / COLS); tx++) {
         seaStars(t, tx, ty, (c, r, g, red, green, blue) => {
-          if (c >= 0 && c < COLS && r >= 0 && r < ROWS && f.glyph[r * COLS + c]) return; // the animal is in front
-          ink.fillStyle = `rgb(${red * 255 | 0},${green * 255 | 0},${blue * 255 | 0})`;
-          ink.fillText(String.fromCharCode(g), ox + (c + 0.5) * cw, oy + (r + 0.5) * ch);
+          if (!animal(c, r) && !taken.has((r + 32768) * 65536 + c + 32768)) cell(c, r, g, red, green, blue);
         });
       }
     }

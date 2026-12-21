@@ -538,9 +538,10 @@ function flares(t: number) {
 // ---- the sea: stars, drifting specks and small jellies far behind ----------------------
 type Star = { c: number; w: number; vy: number; ch: number; b: number; tw: number; ph: number };
 const starTiles = new Map<string, Star[]>();
+type Emit = (col: number, row: number, ch: number, r: number, g: number, b: number) => void;
 /** The stars of one panel-sized tile of sea, so they can fill a window of any shape; tile 0,0
- *  sits behind the panel. Emits cells in panel coordinates, t in seconds within the loop. */
-export function seaStars(t: number, tx: number, ty: number, emit: (col: number, row: number, ch: number, r: number, g: number, b: number) => void) {
+ *  sits behind the panel. Emits cells in panel coordinates, t in seconds. */
+export function seaStars(t: number, tx: number, ty: number, emit: Emit) {
   const key = `${tx},${ty}`;
   let stars = starTiles.get(key);
   if (!stars) {
@@ -554,28 +555,68 @@ export function seaStars(t: number, tx: number, ty: number, emit: (col: number, 
     emit(Math.floor(s.c) + tx * COLS, Math.floor(w) + ty * ROWS, s.ch, 0.42 * b + 0.1, 0.52 * b + 0.1, 0.85 * b + 0.12);
   }
 }
+
+// Small jellies far behind. Each swims in a vertical lane with others, evenly spaced and all at
+// the lane's speed, so none ever overlap. Lanes repeat every LANE_GAP columns across the whole
+// window and run its full height; the two that would sit behind the big jelly only appear above
+// and below the panel, fading out as they near it.
 const SPRITE = [' .-""-. ', '/      \\', '(      )', ' -.~~.- '];
 const LEGS = [0, 2, 5, 7]; // spread evenly from rim to rim under the 8-cell bell
-const SMALL = [
-  { c: 6, w: 15, vw: 0.35, ink: hex('#d86464'), legs: 4 },
-  { c: 75, w: 17, vw: -0.25, ink: hex('#9a78e0'), legs: 5 },
-  { c: 4, w: 33, vw: -0.30, ink: hex('#3cc0d8'), legs: 4 },
-  { c: 73, w: 41, vw: 0.28, ink: hex('#40b0c0'), legs: 4 },
-  { c: 5, w: 52, vw: 0.22, ink: hex('#8a70d8'), legs: 5 },
-];
-const FAR = 1e6;
-function drawSea(t: number) {
-  for (const j of SMALL) {
-    const height = SPRITE.length + j.legs, span = ROWS + height;
-    const top = ((j.w + j.vw * t + 0.5 * Math.sin(0.7 * t + j.c)) % span + span) % span - height;
-    const left = j.c + 1.2 * Math.sin(0.21 * t + j.w);
-    for (let r = 0; r < height; r++) {
-      const b = r < SPRITE.length ? 0.62 : 0.62 - 0.07 * (r - SPRITE.length);
-      const dot = (x: number, ch: number) => put(left + x, top + r, FAR - 1, ch, j.ink[0] * b, j.ink[1] * b, j.ink[2] * b);
-      if (r < SPRITE.length) {
-        for (let x = 0; x < 8; x++) if (SPRITE[r][x] !== ' ') dot(x, SPRITE[r].charCodeAt(x));
-      } else {
-        LEGS.forEach((x, leg) => dot(x, Math.sin(2.2 * t - 1.3 * r + 1.7 * leg) > 0 ? C('(') : C(')')));
+const RED = hex('#d86464'), VIOLET = hex('#9a78e0'), CYAN = hex('#3cc0d8'), TEAL = hex('#40b0c0'), PURPLE = hex('#8a70d8');
+const INKS = [RED, VIOLET, CYAN, TEAL, PURPLE];
+const LANE0 = 5, LANE_GAP = 23, FADE_ROWS = 8, PAREN_L = C('('), PAREN_R = C(')');
+type Lane = { col: number; period: number; speed: number; phase: number; sway: number; inks?: RGB[]; legs?: number[] };
+// The reel's own five keep their colours: red, cyan and purple sink down the left edge, violet
+// and teal rise up the right.
+const REEL_LANES = new Map<number, Lane>([
+  [0, { col: LANE0, period: 24, speed: 0.3, phase: 15, sway: 0, inks: [RED, CYAN, PURPLE], legs: [4, 4, 5] }],
+  [3, { col: LANE0 + 3 * LANE_GAP, period: 36, speed: -0.25, phase: 17, sway: 1, inks: [VIOLET, TEAL], legs: [5, 4] }],
+]);
+const lanes = new Map<number, Lane>();
+function lane(n: number): Lane {
+  let l = REEL_LANES.get(n) ?? lanes.get(n);
+  if (!l) {
+    const r = rng(31 + n * 7919);
+    l = { col: LANE0 + n * LANE_GAP, period: 24 + 12 * r(), speed: (r() < 0.5 ? -1 : 1) * (0.2 + 0.15 * r()), phase: 36 * r(), sway: TAU * r() };
+    lanes.set(n, l);
+  }
+  return l;
+}
+function hash(a: number, b: number) {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b, 0xc2b2ae35);
+  h ^= h >>> 15;
+  return (Math.imul(h, 0x27d4eb2f) ^ (h >>> 13)) >>> 0;
+}
+
+/** The small jellies whose cells fall in columns c0..c1 and rows r0..r1 (panel coordinates,
+ *  any range, beyond the panel too) at time t in seconds. */
+export function seaJellies(t: number, c0: number, c1: number, r0: number, r1: number, emit: Emit) {
+  for (let n = Math.floor((c0 - LANE0 - 10) / LANE_GAP); n <= Math.ceil((c1 - LANE0 + 2) / LANE_GAP); n++) {
+    const l = lane(n);
+    const behind = n === 1 || n === 2; // these columns sit behind the big jelly
+    const base = l.phase + l.speed * t;
+    for (let k = Math.floor((r0 - 10 - base) / l.period); k <= Math.ceil((r1 + 1 - base) / l.period); k++) {
+      const h = hash(n, k);
+      const nth = ((k % 6) + 6) % 6; // reel lanes cycle 3 or 2 looks; 6 covers both
+      const ink = l.inks ? l.inks[nth % l.inks.length] : INKS[h % INKS.length];
+      const height = SPRITE.length + (l.legs ? l.legs[nth % l.legs.length] : 4 + ((h >>> 8) & 1));
+      const top = base + k * l.period + 0.5 * Math.sin(0.7 * t + 2.3 * k + n);
+      const left = l.col + 1.2 * Math.sin(0.21 * t + l.sway + k);
+      for (let r = 0; r < height; r++) {
+        const row = Math.round(top + r);
+        let b = r < SPRITE.length ? 0.62 : 0.62 - 0.07 * (r - SPRITE.length);
+        if (behind) {
+          const d = row < 0 ? -row : row - (ROWS - 1);
+          if (d <= 0) continue;
+          b *= Math.min(1, d / FADE_ROWS);
+        }
+        const cr = ink[0] * b, cg = ink[1] * b, cb = ink[2] * b;
+        if (r < SPRITE.length) {
+          const line = SPRITE[r];
+          for (let x = 0; x < 8; x++) if (line[x] !== ' ') emit(Math.round(left + x), row, line.charCodeAt(x), cr, cg, cb);
+        } else {
+          for (let leg = 0; leg < LEGS.length; leg++) emit(Math.round(left + LEGS[leg]), row, Math.sin(2.2 * t - 1.3 * r + 1.7 * leg) > 0 ? PAREN_L : PAREN_R, cr, cg, cb);
+        }
       }
     }
   }
@@ -594,7 +635,6 @@ export function render(time: number): Frame {
   newP = pal(change + 1);
   wave = change >= 0 ? (t - T_LIGHT - change * PERIOD) * WAVE_SPEED : -9.0;
 
-  drawSea(t);
   drawBell(t);
   drawArms(t);
   drawTentacles(t);
