@@ -164,43 +164,54 @@ function flowers(_tree: Tree, bloom: (b: Bud) => number, wind: Wind) {
   });
 }
 
-// ---- petals: they let go once the crown is full, fall, and fade where they land ------------
-const T_PETALS = 7.5, PETAL_RAMP = 11.5; // the last of them joins in at 19 s
-const PETALS = 400; // for every panel's width of window
-const FALL_MAX = 6.2, REST = 2.4; // seconds in the air, then on the ground
+// ---- petals: once the crown is full they let go of its outer blossoms, ride the gusts down
+// and fade where they land -------------------------------------------------------------------
+const T_PETALS = 7.5;
+const PETALS = 400;
+const FALL_MAX = 9, REST = 2.4; // seconds in the air, then on the ground
+const GUST = 15, DRIFT = 3; // columns a second: at a gust's height, and the steady push to the right
 const BODY = glyphs('OVX%VO•X'), EDGE = glyphs('(/;\\)•');
+// the blossoms with open air below or beside them
+const OUTER = buds.filter(b =>
+  !buds.some(o => Math.abs(o.col - b.col) < 5 && o.row > b.row + 2)
+  || !buds.some(o => Math.abs(o.row - b.row) < 4 && o.col > b.col + 3)
+  || !buds.some(o => Math.abs(o.row - b.row) < 4 && o.col < b.col - 3));
 
-function sparks(shown: Tree, t: number) {
-  if (t < T_PETALS) return;
-  for (let tile = Math.floor(shown.col / COLS) - 1; tile <= Math.floor((shown.col + shown.cols) / COLS) + 1; tile++) {
-    for (let i = 0; i < PETALS; i++) {
-      const id = tile * PETALS + i;
-      const begin = T_PETALS + PETAL_RAMP * Math.sqrt(rand(id, 1));
-      const life = FALL_MAX + REST + 2 * rand(id, 2); // each falls again and again, from somewhere new
-      const turn = Math.floor((t - begin) / life);
-      if (turn < 0) continue;
-      const age = t - begin - turn * life;
-      const seed = hash(id, turn + 10);
-      const from = (tile + rand(seed, 3)) * COLS;
-      const away = Math.max(0, Math.abs(from - 90) - 90);
-      if (rand(seed, 4) < 0.6 * (1 - Math.exp(-away / 120))) continue; // fewer, far from the tree
-      // under the crown's lower edge near its middle, higher up towards its sides
-      const top = 90 - 44 * rand(seed, 5) * clip(Math.abs(from - 88) / 80, 0.1, 1);
-      const land = BASE_R - 3 + Math.floor(5 * rand(seed, 6));
-      const speed = Math.max(7 + 5 * rand(seed, 7), (land - top) / FALL_MAX); // always lands before it goes round again
-      const fall = Math.min(age, (land - top) / speed);
-      const row = Math.round(top + speed * fall);
-      const col = Math.round(from + (rand(seed, 8) - 0.5) * 5 * fall + 1.8 * Math.sin(2.4 * fall + 6.3 * rand(seed, 9)));
-      const rest = age - fall;
-      if (rest > REST) continue;
-      const tone = 3 + Math.floor(6 * rand(seed, 11));
-      const ink = rest > 0.5 ? FALLEN + 3 - clip(Math.floor((rest - 0.5) / 0.48), 0, 3) : PINK + (age < 0.25 ? 1 : tone);
-      const spin = Math.floor(fall * 5) + seed % 7; // it tumbles until it lands
-      put(col, row, pick(BODY, rand(seed, spin)), ink);
-      const shape = rand(seed + 1, spin);
-      if (shape < 0.55) put(col + (shape < 0.28 ? -1 : 1), row, pick(EDGE, shape / 0.55), ink);
-      if (shape > 0.4 && shape < 0.7) put(col, row - 1, pick(BODY, (shape - 0.4) / 0.3), ink);
-    }
+/** How far the gusts have carried something by time t; they blow the way the crown is leaning. */
+const blown = (t: number) => DRIFT * t - GUST * 2 / Math.PI * Math.cos(Math.PI / 2 * (t - 2.7));
+
+/** Where petal `id` is at time t, or null before its first fall and between falls. */
+export function petal(id: number, t: number) {
+  const life = FALL_MAX + REST + 2 * rand(id, 2); // each falls again and again, from somewhere new
+  const begin = T_PETALS + life * rand(id, 1); // evenly spread, so they thicken until about 20 s and then hold steady
+  const turn = Math.floor((t - begin) / life);
+  if (turn < 0) return null;
+  const t0 = begin + turn * life, age = t - t0;
+  const seed = hash(id, turn + 10);
+  const from = OUTER[Math.floor(rand(seed, 3) * OUTER.length)];
+  const land = BASE_R - 3 + Math.floor(5 * rand(seed, 6));
+  const speed = Math.max(7 + 5 * rand(seed, 7), (land - from.row) / FALL_MAX); // always lands before it goes round again
+  const fall = Math.min(age, (land - from.row) / speed);
+  const rest = age - fall;
+  if (rest > REST) return null;
+  const light = 0.35 + 1.3 * rand(seed, 8), phase = 6.3 * rand(seed, 9); // light ones are pushed further
+  const start = from.col + breeze(t0)(from.col, from.row);
+  const col = start + light * (blown(t0 + fall) - blown(t0)) + 1.8 * (Math.sin(2.4 * fall + phase) - Math.sin(phase));
+  return { col, row: from.row + speed * fall, start, age, fall, rest, seed };
+}
+
+function sparks(_tree: Tree, t: number) {
+  for (let id = 0; id < PETALS; id++) {
+    const p = petal(id, t);
+    if (!p) continue;
+    const { age, fall, rest, seed } = p, col = Math.round(p.col), row = Math.round(p.row);
+    const tone = 3 + Math.floor(6 * rand(seed, 11));
+    const ink = rest > 0.5 ? FALLEN + 3 - clip(Math.floor((rest - 0.5) / 0.48), 0, 3) : PINK + (age < 0.25 ? 1 : tone);
+    const spin = Math.floor(fall * 5) + seed % 7; // it tumbles until it lands
+    put(col, row, pick(BODY, rand(seed, spin)), ink);
+    const shape = rand(seed + 1, spin);
+    if (shape < 0.55) put(col + (shape < 0.28 ? -1 : 1), row, pick(EDGE, shape / 0.55), ink);
+    if (shape > 0.4 && shape < 0.7) put(col, row - 1, pick(BODY, (shape - 0.4) / 0.3), ink);
   }
 }
 

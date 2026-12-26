@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { spring, view, COLS, ROWS, INKS } from './scene';
+import { petal, spring, view, COLS, ROWS, INKS } from './scene';
 
 const isPink = (ink: number) => ink >= INKS.indexOf('#94304f') && ink < INKS.indexOf('#3a3a3d');
 /** Blossom cells in the crown, rows 0-91 of the panel. */
@@ -51,6 +51,42 @@ describe('cherry blossom scene', () => {
     const cycle = 4 * 30; // the wind comes round every 4 s, so each cycle should look like the last
     const peaks = Array.from({ length: changes.length / cycle | 0 }, (_, i) => Math.max(...changes.slice(i * cycle, (i + 1) * cycle)));
     expect(Math.max(...peaks) / Math.min(...peaks)).toBeLessThan(1.15);
+  });
+
+  it('drops petals only from the tree, however wide the window', () => {
+    view(-300, 0, 780, ROWS);
+    const f = spring(30);
+    let strays = 0, petals = 0;
+    for (let i = 0; i < f.letters.length; i++) if (f.letters[i] && isPink(f.rgb[i])) {
+      const col = i % f.cols - 300;
+      petals++;
+      if (col < -50 || col > COLS + 90) strays++;
+    }
+    expect(petals).toBeGreaterThan(6000);
+    expect(strays).toBe(0);
+    for (let id = 0; id < 300; id++) {
+      const p = petal(id, 40);
+      if (p) { expect(p.start).toBeGreaterThan(10); expect(p.start).toBeLessThan(170); }
+    }
+  });
+
+  it('blows the petals both ways together, and never jumps or drops one in mid-air', () => {
+    const pushed = [0, 0]; // frames where most airborne petals head left, right
+    for (let k = 0; k < 8 * 30; k++) {
+      const t = 30 + k / 30;
+      let left = 0, right = 0;
+      for (let id = 0; id < 300; id++) {
+        const a = petal(id, t), b = petal(id, t + 1 / 30);
+        if (!a || a.rest > 0) continue;
+        expect(b).not.toBeNull();
+        if (b!.seed !== a.seed) throw new Error(`petal ${id} vanished in the air at ${t}`);
+        expect(Math.abs(b!.col - a.col)).toBeLessThan(1.5);
+        if (b!.col < a.col) left++; else right++;
+      }
+      if (left > 3 * right) pushed[0]++;
+      if (right > 3 * left) pushed[1]++;
+    }
+    expect(Math.min(...pushed)).toBeGreaterThan(40);
   });
 
   it('fills a window of any shape with sky, right to its edges', () => {
