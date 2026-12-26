@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { empty, swim } from './koi';
-import { dragonfly, pond, setSky, view, COLS, LOOP, MARK, ROWS } from './scene';
+import { heights, smoothOver, splash, spread } from './ripples';
+import { advance, dragonfly, koiAt, pond, setSky, view, COLS, LOOP, MARK, ROWS } from './scene';
 
 const NOON = Date.UTC(2026, 11, 26, 20), MIDNIGHT = Date.UTC(2026, 11, 26, 8); // in San Francisco
 const copy = (t: number) => { const f = pond(t); return { ink: f.ink.slice(), ground: f.ground.slice() }; };
@@ -75,5 +76,86 @@ describe('koi pond scene', () => {
     let most = 0;
     for (let i = 0; i < 300; i++) { swim(1 / 30, null); if (i % 30 === 0) most = Math.max(most, scales()); }
     expect(most).toBeGreaterThan(150);
+  });
+
+  it('changes with the seasons, a little each day', () => {
+    const on = (month: number, day: number) => setSky(Date.UTC(2026, month - 1, day, 20));
+    expect(on(4, 1)).toMatchObject({ spring: 1, autumn: 0, winter: 0 });
+    expect(on(7, 15)).toMatchObject({ spring: 0, autumn: 0, winter: 0 });
+    expect(on(11, 5)).toMatchObject({ spring: 0, autumn: 1, winter: 0 });
+    expect(on(1, 10)).toMatchObject({ spring: 0, autumn: 0, winter: 1 });
+    let was = on(1, 1);
+    for (let d = 2; d <= 366; d++) {
+      const now = on(1, d);
+      for (const k of ['spring', 'autumn', 'winter'] as const) expect(Math.abs(now[k] - was[k])).toBeLessThan(0.15);
+      was = now;
+    }
+  });
+
+  it('floats petals in spring and keeps fewer lotuses in winter', () => {
+    const count = (month: number, is: (r: number, g: number, b: number, mark: number) => boolean) => {
+      setSky(Date.UTC(2026, month - 1, 10, 20));
+      const { ink } = pond(LOOP);
+      let n = 0;
+      for (let i = 0; i < ink.length; i += 4) if (is(ink[i], ink[i + 1], ink[i + 2], ink[i + 3] >> 4)) n++;
+      return n;
+    };
+    empty(3); // no koi, whose scales share the petals' mark
+    const pink = (r: number, g: number, b: number, mark: number) => mark === MARK.scale && r > 190 && b > 120 && r - g > 30;
+    expect(count(4, pink) - count(7, pink)).toBeGreaterThan(60);
+    const lotus = (_r: number, _g: number, _b: number, mark: number) => mark === MARK.petal;
+    expect(count(1, lotus)).toBeLessThan(0.8 * count(7, lotus));
+    expect(count(1, lotus)).toBeGreaterThan(50);
+  });
+
+  it('shows the moon by its phase, on the side it is lit from, and only at night', () => {
+    empty(3);
+    const face = (ms: number) => { // how many cells the moon lights, and where their middle is
+      setSky(ms);
+      const { ink } = pond(LOOP);
+      let n = 0, x = 0;
+      for (let c = 0; c < COLS * ROWS; c++) if (ink[c * 4 + 3] >> 4 === MARK.dot && ink[c * 4] > 150 && ink[c * 4 + 2] > 130 && c > 75 * COLS && c < 105 * COLS) { n++; x += c % COLS; }
+      return { n, x: x / n };
+    };
+    const at = (day: number, month = 12) => Date.UTC(2026, month - 1, day + 1, 7); // eleven at night
+    const full = face(at(24)), quarter = face(at(17)), waning = face(at(1));
+    expect(full.n).toBeGreaterThan(90);
+    expect(quarter.n).toBeGreaterThan(0.3 * full.n);
+    expect(quarter.n).toBeLessThan(0.75 * full.n);
+    expect(quarter.x).toBeGreaterThan(full.x + 1);
+    expect(waning.x).toBeLessThan(full.x - 1);
+    expect(face(at(9)).n).toBeLessThan(10); // new
+    expect(face(NOON).n).toBeLessThan(10);
+  });
+
+  it('spreads a ring from a splash, which dies away', () => {
+    smoothOver(0, 0, COLS, ROWS);
+    const strength = () => heights.reduce((a, h) => a + h * h, 0), far = () => Math.abs(heights[71 * (COLS + 2) + 55 + 12]);
+    splash(0.5, 0.65, 0.3);
+    expect(Math.abs(heights.reduce((a, h) => a + h, 0))).toBeLessThan(0.05); // no water made or lost
+    let reached = 0, peak = 0;
+    for (let i = 0; i < 300; i++) { spread(1 / 30); reached = Math.max(reached, far()); peak = Math.max(peak, strength()); }
+    expect(reached).toBeGreaterThan(0.01);
+    expect(strength()).toBeLessThan(0.02 * peak);
+    for (let i = 0; i < 600; i++) spread(0.1);
+    expect(strength()).toBeLessThan(1e-6);
+  });
+
+  it('leaves the water still when no time passes, and rings it when the petal lands', () => {
+    empty(3);
+    view(0, 0, COLS, ROWS);
+    const patch = () => { let m = 0; for (let j = 28; j < 36; j++) for (let i = 58; i < 68; i++) m = Math.max(m, Math.abs(heights[j * (COLS + 2) + i])); return m; };
+    advance(9.5, 0, null);
+    const before = patch();
+    advance(9.5, 0, null);
+    expect(patch()).toBe(before);
+    advance(9.52, 1 / 30, null);
+    expect(patch()).toBeGreaterThan(before + 0.05);
+  });
+
+  it('does not name a koi through a lily pad', () => {
+    pond(LOOP);
+    expect(koiAt(0.8, 0.52)).toBeUndefined(); // the middle of the biggest sunlit pad
+    expect(koiAt(5, 5)).toBeUndefined();
   });
 });

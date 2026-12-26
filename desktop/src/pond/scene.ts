@@ -3,14 +3,15 @@
  * (instagram.com/reels/DgsCZU3tN1j). The editor shows about 80 of its 1,100 lines, cut at the right
  * edge. Ported as written: WAVES, the flowers' projection (plot) and the order things are laid down in
  * composite. The pads, willow, flowers, light and colours are measured from the frames. The koi
- * (koi.ts) are the pond's own, and its light follows the sun over San Francisco.
+ * (koi.ts) are the pond's own, and its light, moon and seasons follow San Francisco's.
  *
  * The water, willow and pads turn a whole number of times in LOOP seconds, so they never show a seam.
  */
 import { hash, rng, smooth } from '../jellyfish/scene';
 import { sfClock } from '../sfmta/vendor/sftime.js';
 import { lightAt } from '../sfmta/vendor/sky.js';
-import { CQ, CS, girth, NS, pose, show, spine, swimmers, type Koi, type RGB, type Swimmer } from './koi';
+import { CQ, CS, girth, koiUnder, NS, pellets, pose, show, spine, swim, swimmers, type Koi, type RGB, type Swimmer } from './koi';
+import { heights, smoothOver, span, splash, spread } from './ripples';
 
 export const COLS = 108; // the reel's 720 x 933 art panel in square cells
 export const ROWS = 140;
@@ -54,6 +55,7 @@ export function view(col: number, row: number, cols: number, rows: number) {
   }
   shown = garden();
   strands = strandsFor();
+  smoothOver(col, row, cols, rows);
   show({ x0: col * CELL, y0: row * CELL, x1: (col + cols) * CELL, y1: (row + rows) * CELL }, shown.pads);
 }
 /** The cell a point falls in, or -1 outside the window. */
@@ -89,13 +91,24 @@ function worley(x: number, y: number) {
 // ---- the day over San Francisco, by the same sun as the train strip: rose at sunrise, a teal
 // morning, gold from late morning on, rose again at sunset, and blue all night -----------------
 let gold = 0, night = 0, rose = 0;
-/** Sets the light for a moment in time, in milliseconds. */
+let spring = 0, autumn = 0, winter = 0; // how far into each the pond is
+let moon = 4, nightFrac = 0; // the moon in eighths, 0 new and 4 full; how much of the night has gone
+/** 1 between two days of the year, easing in and out over a fortnight. */
+const season = (day: number, from: number, to: number) => {
+  const into = (day - from + 365) % 365, long = (to - from + 365) % 365;
+  return smooth(into / 14) * smooth((long - into) / 14);
+};
+/** Sets the light and the season for a moment in time, in milliseconds. */
 export function setSky(ms: number) {
-  const { sun } = lightAt(sfClock(ms)); // 0 at sunrise, 1 at sunset
+  const clock = sfClock(ms), light = lightAt(clock), { sun } = light; // 0 at sunrise, 1 at sunset
+  ({ moon, nightFrac } = light);
+  spring = season(clock.dayOfYear, 64, 125);
+  autumn = season(clock.dayOfYear, 278, 344);
+  winter = season(clock.dayOfYear, 339, 56);
   gold = smooth((sun - 0.12) / 0.3);
   night = smooth((0.02 - sun) / 0.095) + smooth((sun - 0.98) / 0.095);
   rose = Math.exp(-((sun / 0.05) ** 2)) + Math.exp(-(((sun - 1) / 0.06) ** 2));
-  return { gold, night, rose };
+  return { gold, night, rose, spring, autumn, winter, moon };
 }
 /** A colour as it looks now, given how it looks by morning, midday and night. */
 const lit = (m: RGB, g: RGB, n: RGB): RGB => mix(mix(m, g, gold), n, night);
@@ -119,17 +132,41 @@ const NW = WAVES.length;
 const KX = Float64Array.from(WAVES, v => v.kx * v.amp), KY = Float64Array.from(WAVES, v => v.ky * v.amp), KE = Float64Array.from(WAVES, v => Math.hypot(v.kx, v.ky) * v.amp);
 let acrossS = new Float64Array(0), acrossC = new Float64Array(0), laidAt = NaN;
 const downS = new Float64Array(NW), downC = new Float64Array(NW);
-let slopes = new Float64Array(0); // slope x, slope y and height at every other column of one row
+let slopes = new Float64Array(0); // slope x, slope y and height at every other column of an even row
+let slopesNext = slopes; // and of the even row below it
+
+/** The waves along one row, at every other column. */
+function waves(row: number, t: number, into: Float64Array) {
+  const y = (row + 0.5) * CELL;
+  for (let k = 0; k < NW; k++) {
+    const b = WAVES[k].ky * y - WAVES[k].w * t + WAVES[k].ph;
+    downS[k] = Math.sin(b);
+    downC[k] = Math.cos(b);
+  }
+  for (let i = 0, o = 0; i < into.length; i += 3) {
+    let gx = 0, gy = 0, e = 0;
+    for (let k = 0; k < NW; k++, o++) {
+      const cos = acrossC[o] * downC[k] - acrossS[o] * downS[k];
+      gx += KX[k] * cos;
+      gy += KY[k] * cos;
+      e += KE[k] * (acrossS[o] * downC[k] + acrossC[o] * downS[k]);
+    }
+    into[i] = gx;
+    into[i + 1] = gy;
+    into[i + 2] = e;
+  }
+}
 
 function water(t: number) {
   const { cols, rows } = G;
-  // the waves are smooth from cell to cell: work them out at even columns and blend for the odd ones
+  // the waves are smooth from cell to cell: work them out at even columns and rows and blend for the odd ones
   const first = Math.floor(G.col / 2), halves = Math.floor((G.col + cols) / 2) - first + 1;
   if (acrossS.length !== halves * NW || laidAt !== first) {
     laidAt = first;
     acrossS = new Float64Array(halves * NW);
     acrossC = new Float64Array(halves * NW);
     slopes = new Float64Array(halves * 3);
+    slopesNext = new Float64Array(halves * 3);
     // sin(a + b) from a per column and b per row, so no cell needs a sine of its own
     for (let i = 0; i < halves; i++) for (let k = 0; k < NW; k++) {
       const a = WAVES[k].kx * ((first + i) * 2 + 0.5) * CELL;
@@ -142,36 +179,28 @@ function water(t: number) {
   const bright = lit([186, 240, 222], [236, 240, 180], [140, 190, 214]), brightG = lit([74, 132, 108], [112, 126, 66], [50, 86, 98]);
   const warm = mix(mix(glow, [126, 104, 70], 0.9 * gold), [138, 104, 116], 0.9 * rose);
   const warmG = mix(mix(glowG, [58, 46, 28], gold), [58, 46, 52], 0.9 * rose);
+  const low = Math.max(gold * (1 - night), rose); // how much of that colour there is to pick up
   const spark = lit([255, 246, 238], [255, 244, 214], [214, 236, 255]);
+  // it crosses the open water below the lilies in the course of the night
+  const moonlit = night > 0.02 && moon > 0, mx = 0.3 + 0.36 * nightFrac, my = 0.88 - 0.1 * Math.sin(Math.PI * nightFrac);
   for (let j = 0, c = 0; j < rows; j++) {
     const y = (G.row + j + 0.5) * CELL;
-    for (let k = 0; k < NW; k++) {
-      const b = WAVES[k].ky * y - WAVES[k].w * t + WAVES[k].ph;
-      downS[k] = Math.sin(b);
-      downC[k] = Math.cos(b);
-    }
-    for (let i = 0, o = 0; i < halves; i++) {
-      let gx = 0, gy = 0, e = 0;
-      for (let k = 0; k < NW; k++, o++) {
-        const cos = acrossC[o] * downC[k] - acrossS[o] * downS[k];
-        gx += KX[k] * cos;
-        gy += KY[k] * cos;
-        e += KE[k] * (acrossS[o] * downC[k] + acrossC[o] * downS[k]);
-      }
-      slopes[i * 3] = gx;
-      slopes[i * 3 + 1] = gy;
-      slopes[i * 3 + 2] = e;
-    }
+    if (!j) waves(G.row, t, slopes);
+    if (j % 2 === 0) waves(G.row + j + 2, t, slopesNext);
+    const down = j % 2 / 2;
     for (let i = 0; i < cols; i++, c++) {
       const at = (G.col + i) / 2 - first, o = Math.floor(at) * 3, n = at % 1 ? o + 3 : o;
-      const gx = (slopes[o] + slopes[n]) / 2, gy = (slopes[o + 1] + slopes[n + 1]) / 2, e = (slopes[o + 2] + slopes[n + 2]) / 2;
+      const blend = (h: number) => (slopes[o + h] + slopes[n + h]) / 2 * (1 - down) + (slopesNext[o + h] + slopesNext[n + h]) / 2 * down;
+      const r = (j + 1) * span + i + 1; // and whatever has touched the water rides on them
+      const rx = heights[r + 1] - heights[r - 1], ry = heights[r + span] - heights[r - span], relief = clamp(6 * (rx * 0.8 + ry * 0.6), -0.3, 0.7); // lit from the upper left
+      const gx = blend(0) + 2 * rx, gy = blend(1) + 2 * ry, e = blend(2) + 3 * heights[r];
       // crests gather the light: a dappled pool in the sun, soft drifting patches in the deep
       const sun = G.sun[c], lee = 1 - G.shade[c], fine = gx * 1.3 - gy;
       const E = smooth((e * (1.6 - 0.75 * sun) - 0.24 + 1.32 * sun + 0.45 * sun * fine) / 1.6) * (0.5 + 0.5 * sun) * lee;
       const near = Math.sqrt(sun) * smooth((E - 0.3) / 0.62), k1 = smooth(E * 1.35);
       // away from the pool, slopes that face the low sun pick up its colour
-      const amber = smooth((gx * 3 - gy - 0.72) / 0.7) * (1 - smooth(sun * 1.8)) * (1 - 0.6 * k1) * Math.max(gold, rose);
-      const base = 0.88 + 0.18 * G.floor[c], dim = (0.5 + 0.5 * lee) * (0.8 + 0.2 * smooth(sun * 2 + 0.6 * k1)) * (1 + 0.3 * sun * fine), haze = 0.6 * sun;
+      const amber = smooth((gx * 3 - gy - 0.72) / 0.7) * (1 - smooth(sun * 1.8)) * (1 - 0.6 * k1) * low;
+      const base = 0.88 + 0.18 * G.floor[c], dim = (0.5 + 0.5 * lee) * (0.8 + 0.2 * smooth(sun * 2 + 0.6 * k1)) * (1 + 0.3 * sun * fine) * (1 + relief), haze = 0.6 * sun;
       const p = Math.max(k1, haze * 0.7), pg = Math.max(k1 * 0.6, haze), o4 = c * 4;
       for (let h = 0; h < 3; h++) { // by channel, not with mix(): this runs for every cell of every frame
         let v = deep[h] + (glow[h] - deep[h]) * p;
@@ -188,8 +217,26 @@ function water(t: number) {
       G.ink[o4 + 3] = code(mark, angle);
       // the sun itself, caught where the surface tilts just so
       if ((gx - 0.2) ** 2 + (gy + 0.2) ** 2 < 0.0005 + 0.013 * sun && e > 0.1 && lee > 0.7) lay(c, MARK.glint, 0, spark, spark, 1, 0.25);
+      if (moonlit && Math.abs(y - my) < 4 * MOON) { // the moon, broken up by whatever moves the surface
+        const u = ((G.col + i + 0.5) * CELL - mx + 0.01 * gx + 0.12 * rx) / MOON, v = (y - my + 0.01 * gy + 0.12 * ry) / MOON, d = Math.hypot(u, v);
+        if (d < 4) moonshine(c, u, v, d, lee);
+      }
     }
+    if (j % 2) [slopes, slopesNext] = [slopesNext, slopes];
   }
+}
+
+const MOON = 0.064;
+/** The moon's face at (u, v) in its own radii, `d` from its middle: lit on the right as it waxes, the left as it wanes. */
+function moonshine(c: number, u: number, v: number, d: number, lee: number) {
+  const o = c * 4, edge = Math.cos(TAU * moon / 8) * Math.sqrt(Math.max(0, 1 - v * v)), full = 1 - Math.abs(moon - 4) / 4;
+  if (d < 1 && (moon <= 4 ? u : -u) > edge) {
+    let sea = 0; // the grey seas on its face
+    for (const [x, y, r] of [[-0.35, -0.3, 0.42], [0.3, -0.35, 0.3], [0.5, 0.05, 0.24], [-0.5, 0.25, 0.3]]) sea = Math.max(sea, 1 - smooth((Math.hypot(u - x, v - y) - r * 0.6) / (r * 0.6)));
+    const tone = (1 - 0.3 * sea) * (1 - 0.22 * d ** 4);
+    lay(c, MARK.dot, 0, mul([238, 238, 222], [tone, tone, tone]), mul([112, 128, 136], [tone, tone, tone]), night * lee * 0.92);
+  }
+  else for (let h = 0; h < 3; h++) G.ground[o + h] += [26, 34, 38][h] * full * night * lee * Math.exp(-((d / 1.7) ** 2)); // its glow on the water
 }
 
 // ---- koi -----------------------------------------------------------------------------------
@@ -288,8 +335,8 @@ function eachPadCell(p: Pad, t: number, dx: number, dy: number, each: (c: number
   for (let j = Math.floor((py - p.r) / CELL); j * CELL <= py + p.r; j++) for (let i = Math.floor((px - p.r) / CELL); i * CELL <= px + p.r; i++) {
     const u = ((i + 0.5) * CELL - px) / p.r, v = ((j + 0.5) * CELL - py) / p.r, d = Math.hypot(u, v);
     if (d > 1) continue;
-    const off = Math.atan2(Math.sin(Math.atan2(v, u) - p.notch), Math.cos(Math.atan2(v, u) - p.notch));
-    if (d > 0.18 && Math.abs(off) < 0.2) continue; // the slit every lily pad has
+    const off = (Math.atan2(v, u) - p.notch) / TAU;
+    if (d > 0.18 && Math.abs(off - Math.round(off)) < 0.2 / TAU) continue; // the slit every lily pad has
     const c = cellAt((i + 0.5) * CELL + dx, (j + 0.5) * CELL + dy);
     if (c >= 0) each(c, u, v, d);
   }
@@ -325,10 +372,25 @@ function plot(X: number, Y: number, Z: number, f: { x: number; y: number }, rec:
   G.fz[c] = z;
   rec(c);
 }
+let painted = '', blooms = new Uint32Array(0), bloomInk = new Uint32Array(0), bloomGround = new Uint32Array(0);
+/** The flowers hardly change from one minute to the next, so they are worked out only when they do. */
 function rasterFlowers() {
+  const key = [G.col, G.row, G.cols, G.rows, gold.toFixed(2), night.toFixed(2), winter.toFixed(1)].join();
+  const ink = new Uint32Array(G.ink.buffer), ground = new Uint32Array(G.ground.buffer);
+  if (key !== painted) {
+    painted = key;
+    paintFlowers();
+    blooms = Uint32Array.from(G.fz.keys()).filter(c => G.fz[c] > -9);
+    bloomInk = blooms.map(c => ink[c]);
+    bloomGround = blooms.map(c => ground[c]);
+  }
+  for (let i = 0; i < blooms.length; i++) { ink[blooms[i]] = bloomInk[i]; ground[blooms[i]] = bloomGround[i]; }
+}
+function paintFlowers() {
   G.fz.fill(-9);
   const day = lit([1, 1, 1], [1.04, 0.98, 0.9], [0.78, 0.76, 0.86]);
   shown.flowers.forEach((f, fi) => {
+    if (fi && hash2(fi, 88) < 0.7 * winter) return; // only a few last the winter
     const open = f.open(), size = f.size * (0.62 + 0.38 * open);
     WHORLS.forEach((whorl, wi) => {
       for (let pi = 0; pi < whorl.n; pi++) {
@@ -369,10 +431,54 @@ function rasterPetal(t: number) {
   const y = from[1] + (PETAL.at[1] - from[1]) * fall - 0.02 * Math.sin(Math.PI * fall) + (PETAL.rest[1] - PETAL.at[1]) * drift;
   const turn = 0.2 + 1.7 * fall - 1.5 * drift;
   const col = lit([244, 178, 190], [250, 190, 192], [186, 150, 182]);
-  for (let a = -1; a <= 1; a += 0.12) for (let q = -1; q <= 1; q += 0.4) {
-    const u = a * 0.028, v = q * 0.011 * Math.sqrt(1 - a * a);
+  petal(x, y, turn, 0.028, col);
+}
+/** One petal or leaf on the water, `long` from its middle to its tip. */
+function petal(x: number, y: number, turn: number, long: number, col: RGB) {
+  for (let a = -1; a <= 1; a += 0.0034 / long) for (let q = -1; q <= 1; q += 0.4) {
+    const u = a * long, v = q * 0.4 * long * Math.sqrt(1 - a * a);
     const c = cellAt(x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn));
     if (c >= 0) put(c, MARK.scale, turn, mul(col, q < 0 ? [1, 1, 1] : [0.84, 0.8, 0.82]), mul(col, [0.5, 0.36, 0.42]));
+  }
+}
+
+// ---- what the seasons leave on the water: cherry petals in spring, willow leaves in autumn --------
+const DRIFT = 0.15; // one tile of water may hold one of them
+function rasterDrift(t: number) {
+  const day = lit([1, 1, 1], [1.02, 0.98, 0.9], [0.72, 0.72, 0.84]);
+  for (let j = 1; j * DRIFT < (G.row + G.rows) * CELL; j++) for (let i = Math.floor(G.col * CELL / DRIFT) - 1; i * DRIFT < (G.col + G.cols) * CELL + DRIFT; i++) {
+    const h = hash2(i + 1200, j + 70);
+    if (h > 0.55 * Math.max(spring, autumn)) continue;
+    const ph = hash2(j + 11, i + 1300), way = TAU * (t / LOOP + ph), x = (i + ph) * DRIFT + 0.03 * Math.cos(way), y = (j + 0.4 + 0.6 * hash2(i, j + 90)) * DRIFT + 0.014 * Math.sin(2 * way);
+    const tint = hash2(i + 7, j + 400);
+    petal(x, y, 6 * h + ph * 9 + 0.5 * Math.sin(way), 0.009 + 0.006 * tint, mul(spring > autumn ? mix([252, 208, 218], [240, 160, 182], tint) : mix([232, 190, 74], [206, 128, 48], tint), day));
+  }
+}
+
+// ---- food, until it is eaten -------------------------------------------------------------------
+function rasterFood() {
+  const col = lit([226, 160, 92], [232, 164, 84], [186, 140, 104]);
+  for (const p of pellets) {
+    const c = cellAt(p.x, p.y - 0.4 * Math.max(0, p.fall));
+    if (c >= 0) put(c, MARK.glint, 0, col, mul(col, [0.4, 0.36, 0.36]));
+  }
+}
+
+// ---- fireflies, by night, near the willow ----------------------------------------------------
+function rasterFireflies(t: number) {
+  if (night < 0.3) return;
+  const at = (n: number, ph: number) => Math.sin(TAU * (n * t / LOOP + ph));
+  for (let i = Math.floor(G.col * CELL / 0.14) - 1; i * 0.14 < (G.col + G.cols) * CELL + 0.1; i++) {
+    const h = hash2(i + 1500, 21), p = hash2(i + 1500, 22);
+    if (h > 0.75) continue;
+    const x = (i + p) * 0.14 + 0.05 * at(1, p) + 0.018 * at(3, h * 5), y = 0.2 + 0.3 * h + 0.045 * at(2, p * 3) + 0.014 * at(5, h);
+    const glow = night * smooth(at(4 + Math.abs(i) % 3, p * 7) * 1.5 + 0.2); // it winks on and off
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const c = cellAt(x + dx * CELL, y + dy * CELL), near = Math.exp(-(dx * dx + dy * dy) / 1.8);
+      if (c < 0) continue;
+      if (dx || dy) for (let k = 0; k < 3; k++) G.ground[c * 4 + k] += [92, 96, 28][k] * glow * near;
+      else lay(c, MARK.dot, 0, [250, 246, 150], [150, 150, 58], glow);
+    }
   }
 }
 
@@ -427,6 +533,9 @@ function fringe(x: number) {
 /** How gold the willow is: the sun is on the left of the reel's panel. */
 const gilt = (x: number) => (x < 0 ? 0.5 + 0.2 * Math.cos(x * 3) : x > 1 ? 0.35 - 0.25 * Math.cos((x - 1) * 3) : 0.7 - 0.6 * smooth((x - 0.15) / 0.5));
 
+/** The same as the year turns: gold all over by late autumn. */
+const turned = (x: number) => { const g = gilt(x); return g + (1.15 - g) * 0.75 * autumn; };
+
 /** Calls `each` for every cell of every strand: its stem, and leaves by turns to left and right. */
 function frond(t: number, each: (col: number, row: number, mark: number, angle: number, leaf: boolean, x: number) => void) {
   for (const s of strands) {
@@ -446,12 +555,12 @@ function frond(t: number, each: (col: number, row: number, mark: number, angle: 
 }
 function rasterWillow(t: number) {
   const green = lit([104, 172, 96], [112, 176, 82], [84, 134, 98]), dark = lit([62, 116, 76], [68, 112, 66], [50, 90, 70]);
-  const sunny = lit([228, 206, 88], [240, 206, 74], [172, 170, 84]), ground = lit([32, 60, 24], [44, 63, 20], [18, 46, 24]), groundD = lit([14, 48, 24], [18, 48, 17], [11, 40, 23]);
+  const sunny = mix(lit([228, 206, 88], [240, 206, 74], [172, 170, 84]), lit([232, 168, 62], [240, 164, 50], [170, 128, 72]), 0.7 * autumn), ground = lit([32, 60, 24], [44, 63, 20], [18, 46, 24]), groundD = lit([14, 48, 24], [18, 48, 17], [11, 40, 23]);
   const at = (col: number, row: number) => cellAt((col + 0.5) * CELL, (row + 0.5) * CELL);
   frond(t, (col, row, mark, angle, leaf, x) => {
     const c = at(col, row);
     if (c < 0) return;
-    const g = gilt(x), h = hash2(col + 2000, row);
+    const g = turned(x), h = hash2(col + 2000, row);
     const tone = leaf ? mix(green, sunny, clamp(g * 1.15 - 0.35 * h, 0, 1)) : mul(mix(green, sunny, 0.3 * g), [0.85, 0.85, 0.85]);
     const o = c * 4;
     put(c, mark, angle, tone, mix([G.ground[o], G.ground[o + 1], G.ground[o + 2]], ground, leaf ? 0.6 : 0.4));
@@ -459,7 +568,7 @@ function rasterWillow(t: number) {
   for (let i = 0; i < G.cols; i++) {
     const col = G.col + i, x = (col + 0.5) * CELL, h = hash2(col + 3000, 1);
     const sway = 0.09 * Math.sin(TAU * (3 * t / LOOP + x * 0.7)), lean = [0.38, -0.42, 0, 0.42, -0.36, 0.3][Math.floor(hash2(Math.floor((col + 4000) / 4), 8) * 6)] + sway;
-    const deep = (fringe(x) + 0.022 * (h - 0.5) + 0.03 * (hash2(Math.floor((col + 5000) / 5), 6) - 0.5)) / CELL, g = gilt(x);
+    const deep = (fringe(x) + 0.022 * (h - 0.5) + 0.03 * (hash2(Math.floor((col + 5000) / 5), 6) - 0.5)) / CELL, g = turned(x);
     for (let row = Math.max(0, G.row); row < deep; row++) {
       const c = at(col, row);
       if (c < 0) continue;
@@ -471,9 +580,28 @@ function rasterWillow(t: number) {
 }
 
 // ---- compositing: water, floor, koi, light, then type --------------------------------------
-/** The pond at time t, in seconds, with the koi wherever swim() has brought them. */
+/** The petal and the dragonfly call once a minute, by day. */
+const visits = (t: number) => Math.floor(t / LOOP) % 3 === 0 && night < 0.5;
+let pointed: { x: number; y: number } | null = null;
+/** Lets the `dt` seconds up to t pass: koi, food and ripples. `cursor` is where the visitor is pointing, if anywhere. */
+export function advance(t: number, dt: number, cursor: { x: number; y: number } | null) {
+  const moved = cursor && pointed ? Math.hypot(cursor.x - pointed.x, cursor.y - pointed.y) : 0;
+  if (cursor && moved > 0.004) splash(cursor.x, cursor.y, Math.min(0.1, moved * 1.5), 1.5);
+  pointed = cursor;
+  const lands = t % LOOP - PETAL.land;
+  if (visits(t) && lands >= 0 && lands < dt) splash(PETAL.at[0], PETAL.at[1], 0.22, 2);
+  swim(dt, cursor);
+  spread(dt);
+}
+/** The koi to be seen at a point, if one is; a lily pad or a flower hides it. */
+export function koiAt(x: number, y: number): Koi | undefined {
+  const c = cellAt(x, y), mark = c < 0 ? MARK.none : G.ink[c * 4 + 3] >> 4;
+  return c < 0 || mark === MARK.tile || mark === MARK.vein || mark === MARK.petal ? undefined : koiUnder(x, y);
+}
+
+/** The pond at time t, in seconds, as advance() has left it. */
 export function pond(t: number): Pond {
-  const visits = Math.floor(t / LOOP) % 3 === 0 && night < 0.5; // the petal and the dragonfly, once a minute by day
+  const calling = visits(t);
   t = ((t % LOOP) + LOOP) % LOOP;
   G.shade.fill(0);
   // the hanging strands throw moving shadows down on the water, and so do the pads and the koi
@@ -483,10 +611,13 @@ export function pond(t: number): Pond {
   order.forEach(koiShade);
   water(t);
   order.forEach(rasterKoi);
-  if (visits) rasterPetal(t);
+  if (Math.max(spring, autumn) > 0) rasterDrift(t);
+  if (calling) rasterPetal(t);
+  rasterFood();
   rasterPads(t);
   rasterFlowers();
-  if (visits) rasterDragonfly(t);
+  if (calling) rasterDragonfly(t);
   rasterWillow(t);
+  rasterFireflies(t);
   return G;
 }

@@ -1,6 +1,6 @@
 import { buildProgram } from '../currents/renderer';
-import { empty, swim } from './koi';
-import { pond, setSky, view, COLS, ROWS } from './scene';
+import { empty, feed } from './koi';
+import { advance, koiAt, pond, setSky, view, COLS, ROWS } from './scene';
 import '../apps/media.css';
 
 // The pond and its koi are one shared scene. When a second view of it opens (the screen saver, over the
@@ -48,15 +48,19 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   const canvas = document.createElement('canvas');
   const glow = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'ASCII Koi Pond: show koi of many patterns swim among lily pads and lotus flowers under a willow, in the light of the present hour in San Francisco');
+  canvas.setAttribute('aria-label', 'ASCII Koi Pond: show koi of many patterns swim among lily pads and lotus flowers under a willow, in the light of the present hour in San Francisco' + (opts.still ? '' : '. Press Enter to feed them.'));
   glow.className = 'pond-glow';
   glow.setAttribute('aria-hidden', 'true');
-  root.append(canvas, glow);
+  const tip = document.createElement('div'); // names the koi under the pointer
+  tip.className = 'pond-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  root.append(canvas, glow, tip);
   host.append(root);
   const bloom = glow.getContext('2d')!;
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
   let frame = 0, last = -Infinity, destroyed = false, cell = 1, ox = 0, swum = 0;
-  let cursor: { x: number; y: number } | null = null;
+  let cursor: { x: number; y: number } | null = null, hover = { x: 0, y: 0, name: '', since: 0 };
   let program: WebGLProgram | undefined;
   const epoch = performance.now();
 
@@ -109,7 +113,7 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   function draw(t: number) {
     if (!gl || !program || views.at(-1) !== me) return;
     setSky(Date.now());
-    swim(Math.min(0.1, Math.max(0, t - swum)), cursor); // after a pause they pick up where they were
+    advance(t, Math.min(0.1, Math.max(0, t - swum)), cursor); // after a pause they pick up where they were
     swum = t;
     const { cols, rows, ink, ground } = pond(t);
     [ink, ground].forEach((cells, unit) => {
@@ -119,6 +123,19 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     bloom.clearRect(0, 0, glow.width, glow.height);
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
+    label();
+  }
+
+  /** Names the koi under the pointer once it has been there a moment. */
+  function label() {
+    const name = cursor ? koiAt(cursor.x, cursor.y)?.variety.replace(/\b\w/g, c => c.toUpperCase()) ?? '' : '';
+    if (name !== hover.name) { hover.name = name; hover.since = performance.now(); }
+    tip.hidden = !name || (!opts.still && performance.now() - hover.since < 250);
+    if (tip.hidden) return;
+    tip.textContent = name;
+    const left = hover.x + 14 + tip.offsetWidth > root.clientWidth ? hover.x - tip.offsetWidth - 4 : hover.x + 14;
+    const top = hover.y + 20 + tip.offsetHeight > root.clientHeight ? hover.y - tip.offsetHeight - 4 : hover.y + 20;
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }
 
   const me = { wake() { resize(); draw(now()); } };
@@ -140,11 +157,26 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     fail();
   }
   // the koi notice where a visitor points
-  root.addEventListener('pointermove', e => {
+  const spot = (e: MouseEvent) => {
     const box = root.getBoundingClientRect(), px = canvas.width / box.width / cell / COLS;
-    cursor = { x: (e.clientX - box.left) * px - ox / cell / COLS, y: (e.clientY - box.top) * px };
+    hover.x = e.clientX - box.left;
+    hover.y = e.clientY - box.top;
+    return { x: hover.x * px - ox / cell / COLS, y: hover.y * px };
+  };
+  root.addEventListener('pointermove', e => {
+    cursor = spot(e);
+    if (opts.still && program) label();
   });
-  for (const gone of ['pointerleave', 'pointercancel'] as const) root.addEventListener(gone, () => { cursor = null; });
+  for (const gone of ['pointerleave', 'pointercancel'] as const) root.addEventListener(gone, () => { cursor = null; label(); });
+  if (program && !opts.still) { // and come for food
+    root.addEventListener('click', e => { const { x, y } = spot(e); feed(x, y); });
+    canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      feed(0.5, 0.75);
+    });
+  }
   views.push(me);
   if (views.length === 1) empty(opts.still ? 1 : Math.floor(Math.random() * 2 ** 32));
   const observer = new ResizeObserver(() => {

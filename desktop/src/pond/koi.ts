@@ -4,6 +4,7 @@
  * share a coat or a size. They wander in from the edges, a few at a time, until all have been through.
  */
 import { hash, rng, smooth } from '../jellyfish/scene';
+import { splash } from './ripples';
 
 const TAU = Math.PI * 2;
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -100,29 +101,36 @@ export interface Swimmer {
   phase: number; // of the tail's beat
   stops: Stop[]; rest: number; // seconds left to linger here
   look: number; bored: number; // seconds spent on the cursor, and until it is interesting again
+  under: boolean; // deep enough down to break the surface when it comes up
   trail: [number, number][]; // where the nose has been, latest first
 }
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 const PANEL = 1.296; // the reel's panel, which about three koi share
 const BANK = 0.13; // they keep out from under the bank
 
-let water: Rect = { x0: 0, y0: 0, x1: 1, y1: PANEL }, shelter: { x: number; y: number }[] = [], waiting: number[][] = [], since = 0;
+interface Shade { x: number; y: number; r: number }
+let water: Rect = { x0: 0, y0: 0, x1: 1, y1: PANEL }, floating: Shade[] = [], shelter: Shade[] = [], waiting: number[][] = [], since = 0;
 let random = rng(1);
 export let swimmers: Swimmer[] = [];
+/** Food on the water. `fall` is the seconds until it lands; what is not eaten sinks after a while. */
+export let pellets: { x: number; y: number; fall: number; age: number }[] = [];
+const SMELL = 0.9; // how far off a koi notices food
 
 /** How many koi a window this size holds. A few are always left over to come in next. */
-export const room = (r: Rect) => clamp(Math.round(1.9 * (r.x1 - r.x0) * (r.y1 - r.y0) / PANEL), 3, 12);
+export const room = (r: Rect) => clamp(Math.round(1.3 * (r.x1 - r.x0) * (r.y1 - r.y0) / PANEL), 2, 12);
 
 /** Empties the pond; it fills again when next told its shape. */
 export function empty(seed: number) {
   random = rng(seed);
   swimmers = [];
+  pellets = [];
   waiting = SHOALS.map(s => s);
 }
 /** Tells the koi what water is on show, and where the pads are. New water comes with koi in it. */
-export function show(rect: Rect, pads: { x: number; y: number }[]) {
+export function show(rect: Rect, pads: Shade[]) {
   const old = water, fresh = !swimmers.length;
   water = rect;
+  floating = pads;
   shelter = pads.filter(p => p.x > rect.x0 + 0.1 && p.x < rect.x1 - 0.1 && p.y > 0.2 && p.y < rect.y1 - 0.1);
   for (let tries = 0; tries < 80 && swimmers.length < room(rect); tries++) {
     const x = rect.x0 + (0.12 + 0.76 * random()) * (rect.x1 - rect.x0), y = BANK + 0.1 + random() * (rect.y1 - BANK - 0.25);
@@ -136,7 +144,7 @@ export function show(rect: Rect, pads: { x: number; y: number }[]) {
 /** The next shoal in line swims in from an edge, or is already at `here`. */
 function enter(here?: { x: number; y: number }) {
   const next = waiting.findIndex(shoal => !shoal.some(id => swimmers.some(s => s.id === id)));
-  if (next < 0) return;
+  if (next < 0 || swimmers.length + waiting[next].length > room(water) + 3) return; // it waits for room, and nobody jumps the queue
   const [shoal] = waiting.splice(next, 1);
   waiting.push(shoal);
   const { x0, x1, y1 } = water, w = x1 - x0, between = (a: number, b: number) => a + (b - a) * random();
@@ -156,25 +164,59 @@ function enter(here?: { x: number; y: number }) {
   shoal.forEach((id, i) => {
     const koi = CAST[id], apart = i ? 0.09 + 0.05 * random() : 0, a = i * 2.4 + random(); // companions keep a loose station
     const dx = apart * Math.cos(a), dy = apart * Math.sin(a), first = stops[0], heading = Math.atan2(first.y - start.y, first.x - start.x);
-    const back = here ? i * 0.12 : i * 0.16, x = start.x + (here ? dx : inSide === 2 ? dx : 0) - Math.cos(heading) * back, y = start.y + (here ? dy : inSide === 2 ? 0 : dy) - Math.sin(heading) * back;
+    const back = here ? i * 0.12 : i * 0.16, x = start.x + (here ? dx : inSide === 2 ? dx : 0) - Math.cos(heading) * back, y = Math.max(BANK + 0.05, start.y + (here ? dy : inSide === 2 ? 0 : dy) - Math.sin(heading) * back);
     swimmers.push({
       id, koi, x, y, heading, turn: 0, speed: cruise, cruise: cruise * (1 + 0.06 * i), depth: rises ? 0.55 : stops[0].depth, phase: random(),
-      stops: stops.map(s => ({ ...s, x: s.x + dx, y: s.y + dy })), rest: 0, look: 0, bored: 0,
+      stops: stops.map(s => ({ ...s, x: s.x + dx, y: Math.max(BANK + 0.1, s.y + dy) })), rest: 0, look: 0, bored: 0, under: rises,
       trail: [[x, y], [x - Math.cos(heading) * koi.len * 1.5, y - Math.sin(heading) * koi.len * 1.5]],
     });
   });
   since = 0;
 }
 
+/** Scatters a pinch of food where the visitor clicked. */
+export function feed(x: number, y: number) {
+  for (let i = 0; i < 6; i++) {
+    const a = random() * TAU, off = 0.06 * Math.sqrt(random());
+    const p = { x: x + Math.cos(a) * off, y: Math.max(BANK + 0.03, y + Math.sin(a) * off), fall: 0.15 + 0.07 * i, age: 0 };
+    for (const pad of floating) { // it rolls off the lily pads
+      const dx = p.x - pad.x, dy = p.y - pad.y, d = Math.hypot(dx, dy), rim = pad.r + 0.02;
+      if (d < rim) { p.x = pad.x + (d ? dx / d : 1) * rim; p.y = pad.y + (d ? dy / d : 0) * rim; }
+    }
+    pellets.push(p);
+  }
+  pellets = pellets.slice(-36);
+}
+
 /** Lets `dt` seconds pass. `cursor` is where the visitor is pointing, if anywhere. */
 export function swim(dt: number, cursor: { x: number; y: number } | null) {
   since += dt;
+  for (const p of pellets) {
+    if (p.fall <= 0) p.age += dt;
+    else if ((p.fall -= dt) <= 0) splash(p.x, p.y, 0.16, 1.4);
+  }
+  pellets = pellets.filter(p => p.age < 25);
   for (const s of swimmers) {
     const { koi } = s, stop = s.stops[0], tight = 0.05 + 0.42 * koi.len; // the closest it can turn
     let ax = stop ? stop.x - s.x : Math.cos(s.heading), ay = stop ? stop.y - s.y : Math.sin(s.heading), depth = stop?.depth ?? s.depth, pace = s.cruise;
     s.bored = Math.max(0, s.bored - dt);
+    let food: (typeof pellets)[number] | undefined, far = SMELL;
+    for (const p of pellets) {
+      const d = Math.hypot(p.x - s.x, p.y - s.y);
+      if (p.fall <= 0 && d < far) { food = p; far = d; }
+    }
+    if (food && far < 0.028) { // gulp
+      splash(food.x, food.y, 0.2);
+      pellets.splice(pellets.indexOf(food), 1);
+      food = undefined;
+    }
     const near = cursor && Math.hypot(cursor.x - s.x, cursor.y - s.y) < 0.6;
-    if (cursor && near && !s.bored) { // it comes up for a look and circles, until it loses interest
+    if (food) { // it races for the nearest, slowing to take it
+      ax = food.x - s.x;
+      ay = food.y - s.y;
+      depth = 0.04;
+      pace *= far > 0.12 ? 2.2 : 1.3;
+    } else if (cursor && near && !s.bored) { // it comes up for a look and circles, until it loses interest
       const a = Math.atan2(s.y - cursor.y, s.x - cursor.x) + (s.id % 2 ? 1 : -1), reach = 0.05 + 0.42 * koi.len;
       ax = cursor.x + Math.cos(a) * reach - s.x;
       ay = Math.max(BANK, cursor.y + Math.sin(a) * reach) - s.y;
@@ -191,16 +233,26 @@ export function swim(dt: number, cursor: { x: number; y: number } | null) {
     ay /= l;
     for (const o of swimmers) { // room for one another, unless one is passing well below
       const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy), space = 0.06 + 0.25 * (koi.len + o.koi.len) / 2;
-      if (o !== s && d < space && Math.abs(s.depth - o.depth) < 0.12) { ax += dx / (d || 1) * (1 - d / space) * 1.4; ay += dy / (d || 1) * (1 - d / space) * 1.4; }
+      const shy = food ? 0.7 * (o.koi.len / koi.len) ** 2 : 1.4; // over food they jostle, and the small give way
+      if (o !== s && d < space && Math.abs(s.depth - o.depth) < 0.12) { ax += dx / (d || 1) * (1 - d / space) * shy; ay += dy / (d || 1) * (1 - d / space) * shy; }
     }
-    ay += 2 * clamp((BANK + 0.05 - s.y) / 0.1, 0, 1);
+    // it turns from the bank while its turning circle still clears it, whatever else it is after
+    const bank = Math.sin(s.heading) < 0 && s.y - BANK < tight * (1 - Math.abs(Math.cos(s.heading)));
+    if (bank) { ax = Math.sign(Math.cos(s.heading)); ay = 0.4; }
+    else ay += 2 * clamp((BANK + 0.05 - s.y) / 0.1, 0, 1);
     const off = Math.atan2(ay, ax) - s.heading, diff = Math.atan2(Math.sin(off), Math.cos(off)), most = s.speed / tight;
+    // food inside its turning circle cannot be reached by turning: it swims on a little and comes round
+    const past = food && !bank && far < 2 * tight * Math.abs(Math.sin(diff)) + (Math.cos(diff) < 0 ? 0.04 : 0);
     s.speed += (pace * (1 + 0.18 * Math.sin(s.phase * 1.3)) - s.speed) * Math.min(1, dt * 1.6);
-    s.turn += (clamp(diff * 1.5, -most, most) - s.turn) * Math.min(1, dt * 3);
+    s.turn += (clamp(past ? 0 : diff * 1.5, -most, most) - s.turn) * Math.min(1, dt * 3);
     s.heading += s.turn * dt;
     s.x += Math.cos(s.heading) * s.speed * dt;
     s.y += Math.sin(s.heading) * s.speed * dt;
-    s.depth += (depth - s.depth) * Math.min(1, dt * 0.45);
+    s.depth += (depth - s.depth) * Math.min(1, dt * (food ? 1.2 : 0.45));
+    // the nearer the surface and the harder it swims, the more of a wake it leaves
+    if (s.depth < 0.3) splash(s.x, s.y, 1.1 * dt * (1 - s.depth / 0.3) * (s.speed / 0.09 + 0.5 * Math.abs(s.turn)), 1.5 + 4 * koi.wid);
+    if (s.depth > 0.32) s.under = true;
+    else if (s.under && s.depth < 0.2) { s.under = false; splash(s.x, s.y, 0.3, 2.2); }
     s.phase += TAU * dt * (0.25 + 4.6 * s.speed * Math.sqrt(0.3 / koi.len));
     const [px, py] = s.trail[1];
     s.trail[0] = [s.x, s.y];
@@ -212,7 +264,7 @@ export function swim(dt: number, cursor: { x: number; y: number } | null) {
     const out = Math.max(water.x0 - s.x, s.x - water.x1, s.y - water.y1);
     return out < s.koi.len * 1.5 + 0.03;
   });
-  if (since > 1.2 && swimmers.length < room(water)) enter();
+  if (since > 1.2 && swimmers.filter(s => s.stops.length > 1).length < room(water)) enter(); // those on their way out do not count
 }
 
 export const NS = 64; // points down a spine
@@ -247,4 +299,12 @@ export function pose(s: Swimmer) {
     p[1] += p[2] * sway;
   }
   tangent();
+}
+
+/** The koi at a point, if any; the one nearest the surface when they overlap. */
+export function koiUnder(x: number, y: number): Koi | undefined {
+  return [...swimmers].sort((a, b) => a.depth - b.depth).find(s => {
+    pose(s);
+    return spine.some((p, m) => Math.hypot(p[0] - x, p[1] - y) < s.koi.wid / 2 * girth(s.koi, m / NS) + 0.006);
+  })?.koi;
 }

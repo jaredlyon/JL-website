@@ -5,11 +5,12 @@ import { mountSakura } from '../sakura/sakura';
 import { mountPond } from '../pond/pond';
 import './media.css';
 
-interface Piece { title: string; credit?: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
+interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean): { destroy(): void } }
 const PIECES: Piece[] = [
   {
     title: 'Koi Pond',
     credit: 'Some of the koi patterns are inspired by the winners of the <a href="https://www.worldofnishikigoi.com/post/major-awards-the-national-koi-show-2025" target="_blank" rel="noopener noreferrer">2025 National Koi Show</a>, via World of Nishikigoi.',
+    hint: 'Click to feed the koi.',
     mount: (host, still) => mountPond(host, { still }),
   },
   {
@@ -50,8 +51,8 @@ export const galleryApp: AppFactory = key => {
         root.querySelector('.gallery-toolbar span')!.textContent = `${i + 1} of ${PIECES.length}`;
         root.querySelector('strong')!.textContent = current.title;
         const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
-        credit.innerHTML = current.credit ?? '';
-        credit.hidden = !current.credit;
+        credit.innerHTML = [current.credit, !host.reducedMotion && current.hint].filter(Boolean).join(' ');
+        credit.hidden = !credit.innerHTML;
         prev.disabled = i === 0;
         next.disabled = i === PIECES.length - 1;
         piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion);
