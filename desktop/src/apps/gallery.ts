@@ -1,6 +1,7 @@
 import type { AppFactory } from '../types';
 import { mountCurrents } from '../currents/currents';
 import { mountJellyfish } from '../jellyfish/jellyfish';
+import { mountSakura } from '../sakura/sakura';
 import './media.css';
 
 interface Piece { title: string; credit?: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
@@ -13,6 +14,10 @@ const PIECES: Piece[] = [
     title: 'Currents',
     credit: 'I built this piece for <a href="https://chris.jaredalyon.dev/" target="_blank" rel="noopener noreferrer">Chris Zazueta</a>\'s portfolio site.',
     mount: (host, still) => mountCurrents(host, { sound: 'button', still }),
+  },
+  {
+    title: 'Cherry Blossom',
+    mount: (host, still) => mountSakura(host, { still }),
   },
 ];
 

@@ -582,7 +582,7 @@ function lane(n: number): Lane {
   }
   return l;
 }
-function hash(a: number, b: number) {
+export function hash(a: number, b: number) {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b, 0xc2b2ae35);
   h ^= h >>> 15;
   return (Math.imul(h, 0x27d4eb2f) ^ (h >>> 13)) >>> 0;
