@@ -9,6 +9,7 @@ interface Piece { title: string; credit?: string; mount(host: HTMLElement, still
 const PIECES: Piece[] = [
   {
     title: 'Koi Pond',
+    credit: 'Some of the koi patterns are inspired by the winners of the <a href="https://www.worldofnishikigoi.com/post/major-awards-the-national-koi-show-2025" target="_blank" rel="noopener noreferrer">2025 National Koi Show</a>, via World of Nishikigoi.',
     mount: (host, still) => mountPond(host, { still }),
   },
   {
