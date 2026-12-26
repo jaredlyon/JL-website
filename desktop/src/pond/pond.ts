@@ -1,8 +1,12 @@
 import { buildProgram } from '../currents/renderer';
-import { pond, view, COLS, ROWS } from './scene';
+import { empty, swim } from './koi';
+import { pond, setSky, view, COLS, ROWS } from './scene';
 import '../apps/media.css';
 
-const STILL_T = 7.6;
+// The pond and its koi are one shared scene. When a second view of it opens (the screen saver, over the
+// gallery), the newest draws and the rest hold still; closing it hands the pond back.
+const views: { wake(): void }[] = [];
+const STILL_T = 12.5;
 
 // Draws each cell's mark from its shape: a capsule with a length and a thickness, turned to its angle
 // (a dot is one with no length), or a rounded tile. The order matches MARK in scene.ts.
@@ -44,14 +48,15 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   const canvas = document.createElement('canvas');
   const glow = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'ASCII Koi Pond: three koi swim among lily pads and lotus flowers under a willow while the light turns from morning to gold, dusk and night');
+  canvas.setAttribute('aria-label', 'ASCII Koi Pond: show koi of many patterns swim among lily pads and lotus flowers under a willow, in the light of the present hour in San Francisco');
   glow.className = 'pond-glow';
   glow.setAttribute('aria-hidden', 'true');
   root.append(canvas, glow);
   host.append(root);
   const bloom = glow.getContext('2d')!;
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-  let frame = 0, last = -Infinity, destroyed = false;
+  let frame = 0, last = -Infinity, destroyed = false, cell = 1, ox = 0, swum = 0;
+  let cursor: { x: number; y: number } | null = null;
   let program: WebGLProgram | undefined;
   const epoch = performance.now();
 
@@ -83,14 +88,15 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   }
 
   function resize() {
-    if (!gl || !program) return;
+    if (!gl || !program || views.at(-1) !== me) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = root.getBoundingClientRect();
     const w = canvas.width = Math.max(1, Math.round(rect.width * dpr)), h = canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(w / 4);
     glow.height = Math.ceil(h / 4);
     // the bank stays along the top edge; spare room is more pond, to either side and below
-    const cell = Math.min(w / COLS, h / ROWS), ox = (w - COLS * cell) / 2;
+    cell = Math.min(w / COLS, h / ROWS);
+    ox = (w - COLS * cell) / 2;
     const col = Math.floor(-ox / cell), cols = Math.ceil((w - ox) / cell) - col, rows = Math.ceil(h / cell);
     view(col, 0, cols, rows);
     gl.viewport(0, 0, w, h);
@@ -101,7 +107,10 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   }
 
   function draw(t: number) {
-    if (!gl || !program) return;
+    if (!gl || !program || views.at(-1) !== me) return;
+    setSky(Date.now());
+    swim(Math.min(0.1, Math.max(0, t - swum)), cursor); // after a pause they pick up where they were
+    swum = t;
     const { cols, rows, ink, ground } = pond(t);
     [ink, ground].forEach((cells, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -112,6 +121,7 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
   }
 
+  const me = { wake() { resize(); draw(now()); } };
   const now = () => (opts.still ? STILL_T : (performance.now() - epoch) / 1000);
   function tick(ms: number) {
     if (destroyed) return;
@@ -129,6 +139,14 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     program = undefined;
     fail();
   }
+  // the koi notice where a visitor points
+  root.addEventListener('pointermove', e => {
+    const box = root.getBoundingClientRect(), px = canvas.width / box.width / cell / COLS;
+    cursor = { x: (e.clientX - box.left) * px - ox / cell / COLS, y: (e.clientY - box.top) * px };
+  });
+  for (const gone of ['pointerleave', 'pointercancel'] as const) root.addEventListener(gone, () => { cursor = null; });
+  views.push(me);
+  if (views.length === 1) empty(opts.still ? 1 : Math.floor(Math.random() * 2 ** 32));
   const observer = new ResizeObserver(() => {
     resize();
     draw(now());
@@ -144,6 +162,8 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      views.splice(views.indexOf(me), 1);
+      views.at(-1)?.wake();
       gl?.getExtension('WEBGL_lose_context')?.loseContext(); // frees the program, buffer and textures with it
       canvas.width = canvas.height = glow.width = glow.height = 0;
       root.remove();

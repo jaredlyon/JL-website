@@ -8,6 +8,10 @@ import './media.css';
 interface Piece { title: string; credit?: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
 const PIECES: Piece[] = [
   {
+    title: 'Koi Pond',
+    mount: (host, still) => mountPond(host, { still }),
+  },
+  {
     title: 'Jellyfish',
     mount: (host, still) => mountJellyfish(host, { still }),
   },
@@ -19,10 +23,6 @@ const PIECES: Piece[] = [
   {
     title: 'Cherry Blossom',
     mount: (host, still) => mountSakura(host, { still }),
-  },
-  {
-    title: 'Koi Pond',
-    mount: (host, still) => mountPond(host, { still }),
   },
 ];
 

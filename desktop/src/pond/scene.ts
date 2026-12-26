@@ -1,12 +1,16 @@
 /*
- * ASCII Koi Pond, rebuilt from the living-pond.js on screen in @lucentride.studio's reel
+ * ASCII Koi Pond, after the living-pond.js on screen in @lucentride.studio's reel
  * (instagram.com/reels/DgsCZU3tN1j). The editor shows about 80 of its 1,100 lines, cut at the right
- * edge. Ported as written: WAVES, koi A's path, the cues, the flowers' projection (plot) and the
- * order things are laid down in composite. Koi B and C, the pads, willow, flowers, light and colours
- * are measured from the frames. Everything turns a whole number of times in LOOP seconds, so the end
- * runs straight into the start.
+ * edge. Ported as written: WAVES, the flowers' projection (plot) and the order things are laid down in
+ * composite. The pads, willow, flowers, light and colours are measured from the frames. The koi
+ * (koi.ts) are the pond's own, and its light follows the sun over San Francisco.
+ *
+ * The water, willow and pads turn a whole number of times in LOOP seconds, so they never show a seam.
  */
 import { hash, rng, smooth } from '../jellyfish/scene';
+import { sfClock } from '../sfmta/vendor/sftime.js';
+import { lightAt } from '../sfmta/vendor/sky.js';
+import { CQ, CS, girth, NS, pose, show, spine, swimmers, type Koi, type RGB, type Swimmer } from './koi';
 
 export const COLS = 108; // the reel's 720 x 933 art panel in square cells
 export const ROWS = 140;
@@ -16,7 +20,6 @@ const CELL = 1 / COLS; // the pond is measured in panel widths: x 0-1, y 0-1.296
 const TAU = Math.PI * 2;
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const hash2 = (a: number, b: number) => hash(a, b) / 4294967296;
-type RGB = readonly [number, number, number];
 const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const mul = (a: RGB, b: RGB): RGB => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
 
@@ -24,7 +27,7 @@ const mul = (a: RGB, b: RGB): RGB => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
 export const MARK = { none: 0, dash: 1, dot: 2, speck: 3, scale: 4, leaf: 5, tile: 6, stem: 7, glint: 8, petal: 9, vein: 10 } as const;
 
 // the reel cuts to its music: a bar is 2.638 s
-const CUE = { pass: 6.88, petal: 9.51, peak: 11.5, evening: 12.16, open: 14.79, dawn: 17.4 };
+const CUE = { petal: 9.51, evening: 12.16, open: 14.79, dawn: 17.4 };
 
 // ---- the cells on show: any window onto the pond, beyond the reel's panel too ---------------
 export interface Pond { cols: number; rows: number; ink: Uint8ClampedArray; ground: Uint8ClampedArray }
@@ -49,6 +52,9 @@ export function view(col: number, row: number, cols: number, rows: number) {
     const [f1, f2, id] = worley(x * 13, y * 13);
     G.floor[c] = clamp((f2 - f1) * 2.2, 0, 1) * (0.4 + 0.6 * id);
   }
+  shown = garden();
+  strands = strandsFor();
+  show({ x0: col * CELL, y0: row * CELL, x1: (col + cols) * CELL, y1: (row + rows) * CELL }, shown.pads);
 }
 /** The cell a point falls in, or -1 outside the window. */
 function cellAt(x: number, y: number) {
@@ -80,12 +86,16 @@ function worley(x: number, y: number) {
   return [f1, f2, id];
 }
 
-// ---- the day: teal morning, gold from 4 s, a rose dusk at 14 s, blue night, and home again --
+// ---- the day over San Francisco, by the same sun as the train strip: rose at sunrise, a teal
+// morning, gold from late morning on, rose again at sunset, and blue all night -----------------
 let gold = 0, night = 0, rose = 0;
-function setLight(t: number) {
-  gold = smooth((t - 2.8) / 2.6) * (1 - smooth((t - 12.9) / 2));
-  night = smooth((t - 13) / 2.4) * (1 - smooth((t - 17.5) / 2.3));
-  rose = Math.exp(-(((t - 14.2) / 0.9) ** 2));
+/** Sets the light for a moment in time, in milliseconds. */
+export function setSky(ms: number) {
+  const { sun } = lightAt(sfClock(ms)); // 0 at sunrise, 1 at sunset
+  gold = smooth((sun - 0.12) / 0.3);
+  night = smooth((0.02 - sun) / 0.095) + smooth((sun - 0.98) / 0.095);
+  rose = Math.exp(-((sun / 0.05) ** 2)) + Math.exp(-(((sun - 1) / 0.06) ** 2));
+  return { gold, night, rose };
 }
 /** A colour as it looks now, given how it looks by morning, midday and night. */
 const lit = (m: RGB, g: RGB, n: RGB): RGB => mix(mix(m, g, gold), n, night);
@@ -183,144 +193,57 @@ function water(t: number) {
 }
 
 // ---- koi -----------------------------------------------------------------------------------
-// each koi follows a hand drawn closed path: [t, x, y, depth]. the head leads, the spine follows the
-// path by arc length, and a travelling wave grows stronger toward the tail. A rises out of the deep,
-// finds the sun at 4.2s and passes over B, who swims lower, at 6.88s. then they drift apart and come
-// home by 20s.
-type Coat = 'kohaku' | 'yamabuki' | 'platinum';
-const KOI: { coat: Coat; len: number; wid: number; beat: number; keys: number[][] }[] = [
-  { coat: 'kohaku', len: 0.31, wid: 0.1, beat: 15,
-    keys: [[0, 0.4, 1.02, 0.42], [1.6, 0.34, 0.9, 0.36], [3.0, 0.29, 0.66, 0.26], [4.2, 0.293, 0.505, 0.18],
-      [5.4, 0.35, 0.44, 0.18], [6.2, 0.41, 0.415, 0.17], [7.2, 0.52, 0.405, 0.17],
-      [8.6, 0.655, 0.48, 0.18], [9.4, 0.7, 0.4, 0.18], [10.2, 0.655, 0.335, 0.16],
-      [CUE.peak, 0.45, 0.47, 0.14], [12.6, 0.37, 0.66, 0.2], [14.2, 0.44, 0.9, 0.32],
-      [16.4, 0.55, 1.1, 0.42], [17.8, 0.5, 1.13, 0.44], [19, 0.445, 1.09, 0.43]] },
-  { coat: 'yamabuki', len: 0.28, wid: 0.092, beat: 14,
-    keys: [[0, 1.06, 0.66, 0.3], [2.0, 0.93, 0.6, 0.31], [3.6, 0.8, 0.545, 0.33], [5, 0.665, 0.475, 0.35],
-      [6.1, 0.54, 0.445, 0.36], [CUE.pass, 0.465, 0.44, 0.36], [8, 0.385, 0.41, 0.28], [9, 0.3, 0.338, 0.2],
-      [10, 0.215, 0.24, 0.17], [11, 0.225, 0.17, 0.17], [12, 0.37, 0.15, 0.18], [13, 0.5, 0.137, 0.2],
-      [14, 0.6, 0.175, 0.24], [15, 0.735, 0.235, 0.28], [16, 0.86, 0.34, 0.3], [17, 0.95, 0.43, 0.3], [18.4, 1.02, 0.53, 0.3]] },
-  { coat: 'platinum', len: 0.17, wid: 0.044, beat: 18,
-    keys: [[0, 0.73, 0.88, 0.5], [1, 0.685, 0.87, 0.5], [2, 0.63, 0.89, 0.5], [3, 0.583, 0.912, 0.5], [4, 0.55, 0.937, 0.5],
-      [5, 0.515, 0.966, 0.5], [6, 0.506, 0.995, 0.5], [7, 0.517, 1.04, 0.5], [8, 0.552, 1.087, 0.5], [9, 0.585, 1.12, 0.5],
-      [10, 0.614, 1.145, 0.5], [11, 0.656, 1.14, 0.5], [12, 0.705, 1.12, 0.5], [13, 0.768, 1.087, 0.5], [14, 0.81, 1.06, 0.5],
-      [15, 0.842, 1.033, 0.5], [16, 0.853, 1.004, 0.5], [17, 0.828, 0.962, 0.5], [18, 0.8, 0.927, 0.5], [19, 0.763, 0.898, 0.5]] },
-];
-const STEPS = 800; // points on each closed path
-/** Each path as evenly timed points, with the distance swum so far. */
-const PATHS = KOI.map(({ keys }) => {
-  const n = keys.length, at = (i: number) => { const k = keys[((i % n) + n) % n]; return [k[0] + Math.floor(i / n) * LOOP, k[1], k[2], k[3]]; };
-  const pts: number[][] = [];
-  let i = 0, s = 0;
-  for (let m = 0; m <= STEPS; m++) {
-    const t = m * LOOP / STEPS;
-    while (at(i + 1)[0] <= t) i++;
-    const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), h = c[0] - b[0], u = (t - b[0]) / h;
-    const p = [1, 2, 3].map(j => {
-      const mb = (c[j] - a[j]) / (c[0] - a[0]) * h, mc = (d[j] - b[j]) / (d[0] - b[0]) * h;
-      return b[j] * (2 * u ** 3 - 3 * u * u + 1) + mb * (u ** 3 - 2 * u * u + u) + c[j] * (3 * u * u - 2 * u ** 3) + mc * (u ** 3 - u * u);
-    });
-    if (m) s += Math.hypot(p[0] - pts[m - 1][0], p[1] - pts[m - 1][1]);
-    pts.push([...p, s]);
-  }
-  return pts;
-});
-
-/** Where a koi's nose is at time t: x, y, depth. */
-export function nose(koi: number, t: number) {
-  const f = (t % LOOP) / LOOP * STEPS, i = Math.floor(f), a = PATHS[koi][i], b = PATHS[koi][i + 1];
-  return [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * (f - i));
-}
-
-const NS = 64; // points down a spine
-/** The koi posed last, nose to tail: x, y and the unit tangent. */
-export const spine = Array.from({ length: NS + 1 }, () => [0, 0, 0, 0]);
-export function pose(k: number, t: number) {
-  const { len, beat } = KOI[k], path = PATHS[k], total = path[STEPS][3];
-  const f = (t % LOOP) / LOOP * STEPS, i0 = Math.floor(f);
-  const s0 = path[i0][3] + (path[i0 + 1][3] - path[i0][3]) * (f - i0);
-  let i = i0, lap = 0;
-  for (let m = 0; m <= NS; m++) {
-    const s = s0 - len * m / NS; // back along the way it came, into the end of the last loop if need be
-    while (path[i][3] - lap > s) if (--i < 0) { i = STEPS - 1; lap = total; }
-    const a = path[i], b = path[i + 1], u = (s + lap - a[3]) / (b[3] - a[3] || 1);
-    spine[m][0] = a[0] + (b[0] - a[0]) * u;
-    spine[m][1] = a[1] + (b[1] - a[1]) * u;
-  }
-  const tangent = () => {
-    for (let m = 0; m <= NS; m++) {
-      const a = spine[Math.max(0, m - 2)], b = spine[Math.min(NS, m + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      spine[m][2] = (b[0] - a[0]) / l;
-      spine[m][3] = (b[1] - a[1]) / l;
-    }
-  };
-  tangent();
-  for (let m = 0; m <= NS; m++) {
-    const s = m / NS, sway = 0.065 * len * (0.12 + s ** 1.7) * Math.sin(TAU * (beat * t / LOOP - 0.9 * s));
-    const p = spine[m];
-    p[0] -= p[3] * sway;
-    p[1] += p[2] * sway;
-  }
-  tangent();
-}
-
-const girth = (s: number) => 0.86 * (s < 0.28 ? (1 - (1 - s / 0.28) ** 2) ** 0.55 : 1 - 0.84 * ((s - 0.28) / 0.72) ** 1.05);
-const RED = [[0.2, -0.85, 0.17, 0.5], [0.27, 0.5, 0.22, 0.62], [0.56, 0.15, 0.14, 1.1], [0.8, -0.4, 0.08, 0.9]]; // a kohaku's patches: s, q, size
-function coatOf(coat: Coat, s: number, q: number): RGB {
-  if (coat === 'platinum') return mix([196, 204, 198], [150, 158, 154], smooth((s - 0.2) / 0.8));
-  if (coat === 'yamabuki') return mix([255, 226, 104], [250, 158, 48], smooth((Math.abs(q + 0.25) - 0.15) / 0.7));
-  for (const [ps, pq, ds, dq] of RED) if (((s - ps) / ds) ** 2 + ((q - pq) / dq) ** 2 < 1) return [240, 98, 50];
-  return s < 0.9 ? [242, 226, 206] : [205, 190, 175];
-}
-
-/** Calls `each` for every cell of the koi posed in `spine`, fins first. fin: 1 on tail and side fins. */
-function skin(k: number, t: number, each: (x: number, y: number, s: number, q: number, angle: number, fin: number, side: number) => void) {
-  const { len, wid, beat } = KOI[k];
+/** Calls `each` for every cell of the koi posed in `spine`, fins first. fin: 1 on tail, side and back
+ *  fins, where s runs from the root to the edge. */
+function skin(k: Koi, beat: number, each: (x: number, y: number, s: number, q: number, angle: number, fin: number, side: number) => void) {
+  const { len, wid } = k;
   const fan = (ox: number, oy: number, dir: number, spread: number, reach: number, fork: number) => {
     for (let a = -1; a <= 1; a += 0.1) for (let r = 0; r <= 1; r += 0.09) {
       const th = dir + a * spread, l = r * reach * (1 - fork + fork * Math.abs(a));
-      each(ox + Math.cos(th) * l, oy + Math.sin(th) * l, 1, a, th, 1, 0);
+      each(ox + Math.cos(th) * l, oy + Math.sin(th) * l, r, a, th, 1, 0);
     }
   };
-  const shoulder = spine[Math.round(NS * 0.27)], w0 = wid / 2 * 0.8, flap = 0.25 * Math.sin(TAU * beat * t / LOOP);
-  for (const side of [-1, 1]) fan(shoulder[0] - shoulder[3] * w0 * side, shoulder[1] + shoulder[2] * w0 * side, Math.atan2(shoulder[3], shoulder[2]) + side * (0.7 + flap * side), 0.36, len * 0.15, 0);
+  const shoulder = spine[Math.round(NS * 0.24)], w0 = wid / 2 * 0.8, flap = 0.22 * Math.sin(beat);
+  for (const side of [-1, 1]) fan(shoulder[0] - shoulder[3] * w0 * side, shoulder[1] + shoulder[2] * w0 * side, Math.atan2(shoulder[3], shoulder[2]) + side * (0.85 + flap * side), 0.42, len * 0.17, 0);
   const end = spine[NS];
-  fan(end[0] - end[2] * 0.01, end[1] - end[3] * 0.01, Math.atan2(end[3], end[2]), 0.6, len * 0.33, 0.4);
+  fan(end[0] - end[2] * 0.01, end[1] - end[3] * 0.01, Math.atan2(end[3], end[2]), 0.55, len * k.tail, 0.4);
   for (let m = 0; m <= NS; m++) {
-    const s = m / NS, [x, y, tx, ty] = spine[m], w = wid / 2 * girth(s), n = Math.ceil(w / CELL * 1.6);
+    const s = m / NS, [x, y, tx, ty] = spine[m], w = wid / 2 * girth(k, s), n = Math.ceil(w / CELL * 1.6);
     for (let i = -n; i <= n; i++) {
       const q = i / n;
       each(x - ty * w * q, y + tx * w * q, s, q, Math.atan2(ty, tx), 0, (ty * 0.55 - tx * 0.7) * q);
     }
   }
+  for (let m = Math.round(NS * 0.42); m < NS * 0.74; m++) each(spine[m][0], spine[m][1], 0.7, 0, Math.atan2(spine[m][3], spine[m][2]), 1, 0); // the back fin, folded
 }
 
 /** A koi's shadow on the water below it, further off the shallower it swims. */
-function koiShade(k: number, t: number) {
-  const d = nose(k, t)[2], off = 0.02 + 0.05 * (0.5 - d);
-  pose(k, t);
-  skin(k, t, (x, y, _s, _q, _a, fin) => {
+function koiShade(f: Swimmer) {
+  const off = 0.02 + 0.05 * Math.max(0, 0.5 - f.depth);
+  pose(f);
+  skin(f.koi, f.phase, (x, y, _s, _q, _a, fin) => {
     const c = cellAt(x + off, y + off * 1.3);
     if (c >= 0) G.shade[c] = Math.max(G.shade[c], fin ? 0.2 : 0.5);
   });
 }
-function rasterKoi(k: number, t: number) {
-  const { coat } = KOI[k], d = nose(k, t)[2], haze = clamp(1.15 * d - 0.14, 0.02, 0.5);
+function rasterKoi(f: Swimmer) {
+  const { koi: k, depth: d } = f, haze = clamp(1.25 * d - 0.14, 0.02, 0.56);
   const sea = lit([40, 110, 108], [62, 98, 74], [44, 88, 112]);
-  const sunny = lit([1, 1, 1], [1.08, 1, 0.84], [0.8, 0.82, 0.95]), shine = lit([255, 240, 226], [255, 232, 150], [206, 206, 224]);
-  pose(k, t);
-  skin(k, t, (x, y, s, q, angle, fin, side) => {
+  const sunny = lit([1, 1, 1], [1.06, 1, 0.88], [0.82, 0.84, 0.96]), shine = lit([255, 240, 226], [255, 236, 170], [206, 206, 224]);
+  pose(f);
+  skin(k, f.phase, (x, y, s, q, angle, fin, side) => {
     const c = cellAt(x, y);
     if (c < 0) return;
     if (fin) {
-      const col = mix(mul(coat === 'yamabuki' ? [226, 178, 110] : [208, 200, 188], sunny), sea, haze + 0.15);
-      lay(c, MARK.leaf, angle, col, mul(col, [0.4, 0.4, 0.4]), 0.45);
+      const col = mix(mul(s < 0.45 ? k.finBase : k.fin, sunny), sea, haze + 0.1);
+      lay(c, MARK.leaf, angle, col, mul(col, [0.4, 0.4, 0.4]), 0.5);
       return;
     }
-    const l = clamp(0.86 + 0.42 * side - 0.3 * q ** 4, 0.35, 1.2) * (hash2(Math.round(s * 40), Math.round(q * 9) + k) * 0.16 + 0.9);
-    // the lit flank turns pale, and gold in the afternoon
-    const sheen = smooth((side + 0.1) / 0.8) * (1 - d) * (0.45 + 0.4 * gold);
-    const col = mix(mix(mul(mul(coatOf(coat, s, q), sunny), [l, l, l]), shine, sheen), sea, haze);
+    const o = (Math.round(s * CS) * (CQ + 1) + Math.round((q + 1) / 2 * CQ)) * 3, paint: RGB = [k.coat[o], k.coat[o + 1], k.coat[o + 2]];
+    const l = clamp(0.9 + 0.36 * side - 0.28 * q ** 4, 0.4, 1.2);
+    // the lit flank turns pale, and gold in the afternoon; black takes less of it
+    const sheen = smooth((side + 0.1) / 0.8) * (1 - d) * (0.2 + 0.2 * gold) * (0.3 + 0.7 * paint[0] / 255);
+    const col = mix(mix(mul(mul(paint, sunny), [l, l, l]), shine, sheen), sea, haze);
     put(c, MARK.scale, angle, col, mul(col, [0.46, 0.44, 0.44]));
   });
 }
@@ -334,11 +257,11 @@ const PADS: Pad[] = [
   { x: 0.088, y: 1.056, r: 0.087, notch: 0.65, sun: 0.02 }, { x: 0.213, y: 1.176, r: 0.055, notch: -0.35, sun: 0.02 },
   { x: 0.963, y: 0.997, r: 0.079, notch: 2.3, sun: 0.02 }, { x: 0.84, y: 1.142, r: 0.062, notch: -0.65, sun: 0.02 },
 ];
-interface Flower { x: number; y: number; size: number; open: (t: number) => number }
+interface Flower { x: number; y: number; size: number; open: () => number }
 const FLOWERS: Flower[] = [
-  { x: 0.858, y: 0.226, size: 0.1, open: () => 1 },
-  // the middle one opens through the afternoon and shuts again before dawn
-  { x: 0.64, y: 0.405, size: 0.1, open: t => 0.1 + 0.9 * smooth((t - 6.6) / 6.2) * (1 - smooth((t - 16) / 2.8)) },
+  { x: 0.858, y: 0.226, size: 0.1, open: () => 1 - 0.45 * night },
+  // the middle one opens through the morning and shuts again at dusk
+  { x: 0.64, y: 0.405, size: 0.1, open: () => 0.12 + 0.88 * gold * (1 - night) },
   { x: 0.93, y: 0.53, size: 0.09, open: () => 0.25 },
 ];
 const PLOT = 0.42; // past the reel's panel, one plot of water may hold one pad
@@ -353,7 +276,7 @@ function garden() {
     const sun = 0.9 * Math.exp(-(((-0.57 * (x - 0.4) + 0.82 * (y - 0.32)) / 0.3) ** 2));
     pads.push({ x, y, r, notch: h * 40, sun });
     if (h < 0.3) pads.push({ x: x + r * 1.25, y: y + r * 0.8, r: r * 0.6, notch: h * 70, sun });
-    if (h < 0.13) flowers.push({ x: x - r * 0.5, y: y - r * 0.6, size: 0.07, open: () => (h < 0.08 ? 1 : 0.2) });
+    if (h < 0.13) flowers.push({ x: x - r * 0.5, y: y - r * 0.6, size: 0.07, open: () => (h < 0.08 ? 1 - 0.45 * night : 0.2) });
   }
   return { pads, flowers };
 }
@@ -402,11 +325,11 @@ function plot(X: number, Y: number, Z: number, f: { x: number; y: number }, rec:
   G.fz[c] = z;
   rec(c);
 }
-function rasterFlowers(t: number) {
+function rasterFlowers() {
   G.fz.fill(-9);
   const day = lit([1, 1, 1], [1.04, 0.98, 0.9], [0.78, 0.76, 0.86]);
   shown.flowers.forEach((f, fi) => {
-    const open = f.open(t), size = f.size * (0.62 + 0.38 * open);
+    const open = f.open(), size = f.size * (0.62 + 0.38 * open);
     WHORLS.forEach((whorl, wi) => {
       for (let pi = 0; pi < whorl.n; pi++) {
         const phi = TAU * (pi + wi * 0.5) / whorl.n + 0.22 * (hash2(fi * 31 + wi, pi) - 0.5) + 0.3;
@@ -436,7 +359,7 @@ function rasterFlowers(t: number) {
 }
 
 // ---- the loose petal: it slips from the open lotus at 7.9s, touches the water on the phrase at
-// 9.51s, then rides the current toward the pads and slides under them before the loop comes round --
+// 9.51s, then rides the current toward the pads and slides under them ------------------------------
 const PETAL = { flower: 0, loose: 7.9, land: CUE.petal, at: [0.583, 0.288], rest: [0.7, 0.445] };
 function rasterPetal(t: number) {
   if (t < PETAL.loose) return;
@@ -454,9 +377,8 @@ function rasterPetal(t: number) {
 }
 
 // ---- the dragonfly ---------------------------------------------------------------------------
-// a small blue dragonfly drifts in from the top right at 10.3s in the gold light during the peak, and
-// settles on a petal of the lotus on the bar at 12.16s. it rests through dusk, adjusts its wings
-// twice, and is away on the bar at 17.40s as daylight comes back.
+// a small blue dragonfly drifts in from the top right at 10.3s and settles on a petal of the lotus on
+// the bar at 12.16s. it rests, adjusts its wings twice, and is away on the bar at 17.40s.
 const DRAGONFLY = { flower: 0, arrive: 10.3, land: CUE.evening, adjust: [CUE.open, 16.6], body: 0.08, wing: 0.047 };
 /** Where the dragonfly is, or null while it is away. Both ways it crosses the pond's top edge. */
 export function dragonfly(t: number) {
@@ -549,25 +471,22 @@ function rasterWillow(t: number) {
 }
 
 // ---- compositing: water, floor, koi, light, then type --------------------------------------
-let laidOut: Uint8ClampedArray | null = null;
-function composite(t: number): Pond {
-  if (laidOut !== G.ink) { laidOut = G.ink; shown = garden(); strands = strandsFor(); }
-  setLight(t);
+/** The pond at time t, in seconds, with the koi wherever swim() has brought them. */
+export function pond(t: number): Pond {
+  const visits = Math.floor(t / LOOP) % 3 === 0 && night < 0.5; // the petal and the dragonfly, once a minute by day
+  t = ((t % LOOP) + LOOP) % LOOP;
   G.shade.fill(0);
   // the hanging strands throw moving shadows down on the water, and so do the pads and the koi
   frond(t, (col, row, _mark, _angle, leaf) => { const c = cellAt((col + 0.5) * CELL + 0.045, (row + 0.5) * CELL + 0.05); if (c >= 0) G.shade[c] = leaf ? 0.45 : 0.25; });
   for (const p of shown.pads) eachPadCell(p, t, 0.016, 0.024, c => { G.shade[c] = 0.6; });
-  const order = KOI.map((_, k) => k).sort((a, b) => nose(b, t)[2] - nose(a, t)[2]); // deepest first
-  for (const k of order) koiShade(k, t);
+  const order = [...swimmers].sort((a, b) => b.depth - a.depth); // deepest first
+  order.forEach(koiShade);
   water(t);
-  for (const k of order) rasterKoi(k, t);
-  rasterPetal(t);
+  order.forEach(rasterKoi);
+  if (visits) rasterPetal(t);
   rasterPads(t);
-  rasterFlowers(t);
-  rasterDragonfly(t);
+  rasterFlowers();
+  if (visits) rasterDragonfly(t);
   rasterWillow(t);
   return G;
 }
-
-/** The pond at time t, in seconds; it comes round again every LOOP. */
-export const pond = (t: number): Pond => composite(((t % LOOP) + LOOP) % LOOP);

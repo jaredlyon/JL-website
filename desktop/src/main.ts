@@ -33,17 +33,17 @@ function fitWallpaper(area: HTMLElement): void {
   window.addEventListener('resize', fit); // zoom changes devicePixelRatio without resizing the area
 }
 
-/** The homepage opens the recruiter view: About Me, Resume and the art gallery side by side, in Jared's own arrangement. */
+/** The homepage opens with the art gallery front and centre, About Me and Resume either side, in Jared's own arrangement. */
 function openLanding(wm: WindowManager, area: HTMLElement): void {
   if (wm.phone) { wm.open('doc:resume'); return; }
   const { width: w, height: h } = area.getBoundingClientRect();
   if (w < 960) { wm.open('doc:resume'); return; } // too narrow for three columns: lead with the resume
-  // Fractions of the desktop area, measured from the layout Jared arranged by hand (2026-12-07).
+  // Fractions of the desktop area, measured from the layout Jared arranged by hand (2026-12-26).
   const place = (x: number, y: number, width: number, height: number) =>
     ({ x: Math.round(x * w), y: Math.round(y * h), width: Math.round(width * w), height: Math.round(height * h) });
-  wm.open('doc:about', place(0.011, 0.018, 0.256, 0.673));
-  wm.open('gallery', place(0.7, 0.124, 0.291, 0.859));
-  wm.open('doc:resume', place(0.281, 0.051, 0.404, 0.892));
+  wm.open('doc:about', place(0.009, 0.019, 0.256, 0.646));
+  wm.open('doc:resume', place(0.731, 0.084, 0.268, 0.888));
+  wm.open('gallery', place(0.273, 0.007, 0.455, 0.982));
 }
 
 async function main(): Promise<void> {

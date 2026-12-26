@@ -1,10 +1,12 @@
 import { mountCurrents } from './currents/currents';
 import { readDisplay } from './display';
+import { mountPond } from './pond/pond';
+import type { SaverId } from './types';
 
 let active = false;
 const inputs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
-export function runScreensaver(): void {
+export function runScreensaver(saver: Exclude<SaverId, 'off'>): void {
   if (active) return;
   active = true;
   const previous = document.activeElement;
@@ -13,7 +15,7 @@ export function runScreensaver(): void {
   overlay.setAttribute('role', 'presentation');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.append(overlay);
-  const currents = mountCurrents(overlay, { sound: 'off', still: false });
+  const piece = saver === 'pond' ? mountPond(overlay, { still: false }) : mountCurrents(overlay, { sound: 'off', still: false });
   const started = performance.now();
   const dismiss = (event: Event) => {
     event.preventDefault();
@@ -21,7 +23,7 @@ export function runScreensaver(): void {
     if (performance.now() - started < 300) return;
     for (const type of inputs) window.removeEventListener(type, dismiss, true);
     document.removeEventListener('visibilitychange', hidden);
-    currents.destroy();
+    piece.destroy();
     overlay.remove();
     active = false;
     if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
@@ -31,7 +33,7 @@ export function runScreensaver(): void {
     if (document.visibilityState !== 'visible') {
       for (const type of inputs) window.removeEventListener(type, dismiss, true);
       document.removeEventListener('visibilitychange', hidden);
-      currents.destroy(); overlay.remove(); active = false;
+      piece.destroy(); overlay.remove(); active = false;
     }
   };
   for (const type of inputs) window.addEventListener(type, dismiss, { capture: true, passive: false });
@@ -44,9 +46,9 @@ export function startScreensaverWatch(opts: { phone: boolean; reducedMotion: boo
   let settings = readDisplay();
   const arm = () => {
     window.clearTimeout(timer);
-    if (!settings.saver || document.visibilityState !== 'visible') return;
+    if (settings.saver === 'off' || document.visibilityState !== 'visible') return;
     timer = window.setTimeout(() => {
-      if (!active && document.visibilityState === 'visible' && settings.saver && !document.querySelector('dialog[open], .boot-screen, .shutdown-screen, .bsod-screen')) runScreensaver();
+      if (!active && document.visibilityState === 'visible' && settings.saver !== 'off' && !document.querySelector('dialog[open], .boot-screen, .shutdown-screen, .bsod-screen')) runScreensaver(settings.saver);
       arm();
     }, settings.saverMinutes * 60_000);
   };

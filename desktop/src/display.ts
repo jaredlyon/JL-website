@@ -1,8 +1,9 @@
-import { DEFAULT_DISPLAY, type DisplaySettings, type SchemeId, type BackgroundId, type AppFactory } from './types';
+import { DEFAULT_DISPLAY, type DisplaySettings, type SchemeId, type BackgroundId, type SaverId, type AppFactory } from './types';
 import { runScreensaver } from './screensaver';
 
 const schemes: Array<[SchemeId, string]> = [['standard', 'Waffle Standard'], ['high-contrast', 'High Contrast Black'], ['eggplant', 'Eggplant'], ['rainy-day', 'Rainy Day']];
 const backgrounds: Array<[BackgroundId, string]> = [['baker', 'Baker Beach'], ['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
+const savers: Array<[SaverId, string]> = [['off', '(None)'], ['pond', 'Koi Pond'], ['currents', 'Currents']];
 const waits = [1, 2, 5, 10] as const;
 
 export function readDisplay(): DisplaySettings {
@@ -10,11 +11,12 @@ export function readDisplay(): DisplaySettings {
   try {
     const scheme = schemes.find(([id]) => id === localStorage.getItem('waffle.scheme'));
     const background = backgrounds.find(([id]) => id === localStorage.getItem('waffle.wallpaper'));
-    const saver = localStorage.getItem('waffle.saver');
+    // every visitor used to have 'on' stored for them, so it means the default, not a choice of Currents
+    const saver = savers.find(([id]) => id === localStorage.getItem('waffle.saver'));
     const minutes = waits.find(value => String(value) === localStorage.getItem('waffle.saverMinutes'));
     if (scheme) settings.scheme = scheme[0];
     if (background) settings.background = background[0];
-    if (saver === 'on' || saver === 'off') settings.saver = saver === 'on';
+    if (saver) settings.saver = saver[0];
     if (minutes) settings.saverMinutes = minutes;
   } catch { /* Use defaults when storage is blocked. */ }
   return settings;
@@ -27,7 +29,7 @@ export function applyDisplay(s: DisplaySettings): void {
   try {
     localStorage.setItem('waffle.scheme', s.scheme);
     localStorage.setItem('waffle.wallpaper', s.background);
-    localStorage.setItem('waffle.saver', s.saver ? 'on' : 'off');
+    localStorage.setItem('waffle.saver', s.saver);
     localStorage.setItem('waffle.saverMinutes', String(s.saverMinutes));
   } catch { /* The current desktop still reflects the user's selection. */ }
   window.dispatchEvent(new Event('waffle:display'));
@@ -144,18 +146,18 @@ export const displayApp: AppFactory = key => {
         draft.scheme = schemes.find(([id]) => id === appearance.select.value)![0]; updatePreview();
       });
       panels[1]!.append(appearance.row);
-      const saver = makeSelect('Screen saver:', 'display-saver', [['off', '(None)'], ['on', 'Currents']], draft.saver ? 'on' : 'off');
+      const saver = makeSelect('Screen saver:', 'display-saver', savers, draft.saver);
       const wait = makeSelect('Wait:', 'display-saver-wait', waits.map(value => [String(value), `${value} minutes`]), String(draft.saverMinutes));
       const preview = document.createElement('button');
       preview.textContent = 'Preview'; preview.type = 'button';
-      preview.addEventListener('click', runScreensaver);
-      const updateSaver = () => { wait.select.disabled = !draft.saver; preview.disabled = !draft.saver; };
-      saver.select.addEventListener('change', () => { draft.saver = saver.select.value === 'on'; updateSaver(); });
+      preview.addEventListener('click', () => { if (draft.saver !== 'off') runScreensaver(draft.saver); });
+      const updateSaver = () => { wait.select.disabled = preview.disabled = draft.saver === 'off'; };
+      saver.select.addEventListener('change', () => { draft.saver = savers.find(([id]) => id === saver.select.value)![0]; updateSaver(); });
       wait.select.addEventListener('change', () => { draft.saverMinutes = waits.find(value => String(value) === wait.select.value)!; });
       panels[2]!.append(saver.row, wait.row, preview);
       const note = document.createElement('p');
       note.className = 'display-saver-note';
-      note.textContent = host.phone || host.reducedMotion ? 'Automatic screen saving is disabled on phones and with reduced motion. Preview is available on request.' : 'Currents starts when the desktop is idle. Move the mouse or press a key to return.';
+      note.textContent = host.phone || host.reducedMotion ? 'Automatic screen saving is disabled on phones and with reduced motion. Preview is available on request.' : 'The screen saver starts when the desktop is idle. Move the mouse or press a key to return.';
       panels[2]!.append(note);
       const buttons = document.createElement('div');
       buttons.className = 'dialog-buttons';

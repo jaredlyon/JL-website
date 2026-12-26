@@ -1,48 +1,50 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dragonfly, nose, pond, pose, spine, view, COLS, LOOP, MARK, ROWS } from './scene';
+import { empty, swim } from './koi';
+import { dragonfly, pond, setSky, view, COLS, LOOP, MARK, ROWS } from './scene';
 
+const NOON = Date.UTC(2026, 11, 26, 20), MIDNIGHT = Date.UTC(2026, 11, 26, 8); // in San Francisco
 const copy = (t: number) => { const f = pond(t); return { ink: f.ink.slice(), ground: f.ground.slice() }; };
-const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) n++; return n; };
-/** Mean difference per colour channel. */
-const drift = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let d = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3) d += Math.abs(a[i] - b[i]); return d / (a.length * 0.75); };
+const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+const drift = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d / a.length; };
 
 describe('koi pond scene', () => {
-  beforeEach(() => view(0, 0, COLS, ROWS));
+  beforeEach(() => { setSky(NOON); empty(3); view(0, 0, COLS, ROWS); });
 
-  it('comes round exactly: the frame at the end of the loop is the first frame', () => {
-    const first = copy(0);
-    for (const t of [LOOP, 3 * LOOP]) expect(changed(first.ink, copy(t).ink)).toBe(0);
+  it('brings the water, pads and willow round exactly every loop', () => {
+    const first = copy(LOOP); // the second loop, when neither petal nor dragonfly calls
+    expect(changed(first.ink, copy(2 * LOOP).ink)).toBe(0);
   });
 
-  it('has no seam: the step across the loop is no bigger than the steps either side', () => {
-    const at = (k: number) => copy(LOOP + k / 30).ground;
-    const steps = [-3, -2, -1, 0, 1, 2].map(k => drift(at(k), at(k + 1)));
-    expect(steps[2]).toBeLessThan(1.3 * Math.max(steps[0], steps[1], steps[3], steps[4], steps[5]));
-  });
-
-  // Koi A's keys as the reel's own code gives them: [t, x, y].
-  it.each([[0, 0.4, 1.02], [1.6, 0.34, 0.9], [5.4, 0.35, 0.44], [6.2, 0.41, 0.415], [8.6, 0.655, 0.48], [9.4, 0.7, 0.4], [11.5, 0.45, 0.47], [12.6, 0.37, 0.66], [16.4, 0.55, 1.1], [17.8, 0.5, 1.13]])('swims koi A through the reel\'s own path at t=%s', (t, x, y) => {
-    const [nx, ny] = nose(0, t);
-    expect(nx).toBeCloseTo(x, 2);
-    expect(ny).toBeCloseTo(y, 2);
-  });
-
-  it('passes koi A over koi B at 6.88 s', () => {
-    expect(nose(0, 6.88)[2]).toBeLessThan(nose(1, 6.88)[2]);
-    expect(Math.hypot(nose(0, 6.88)[0] - nose(1, 6.88)[0], nose(0, 6.88)[1] - nose(1, 6.88)[1])).toBeLessThan(0.06);
-  });
-
-  it('keeps every koi in one piece all the way round, through the end of the loop too', () => {
-    for (let k = 0; k < 3; k++) {
-      let before: number[][] | null = null;
-      for (let f = 0; f <= LOOP * 30 + 3; f++) {
-        pose(k, f / 30);
-        const now = spine.map(p => p.slice());
-        for (let m = 1; m < now.length; m++) expect(Math.hypot(now[m][0] - now[m - 1][0], now[m][1] - now[m - 1][1])).toBeLessThan(0.012);
-        if (before) now.forEach((p, m) => expect(Math.hypot(p[0] - before![m][0], p[1] - before![m][1]), `koi ${k} jumped at frame ${f}`).toBeLessThan(0.025));
-        before = now;
-      }
+  it('has no seam, whether or not the dragonfly is due', () => {
+    for (const end of [LOOP, 2 * LOOP, 3 * LOOP]) {
+      const at = (k: number) => copy(end + k / 30).ground;
+      const steps = [-3, -2, -1, 0, 1, 2].map(k => drift(at(k), at(k + 1)));
+      expect(steps[2]).toBeLessThan(1.3 * Math.max(steps[0], steps[1], steps[3], steps[4], steps[5]));
     }
+  });
+
+  it('follows the sun over San Francisco', () => {
+    const at = (h: number, m = 0) => setSky(Date.UTC(2026, 11, 26, h + 8, m)); // December: sunrise about 7:20, sunset about 16:55
+    expect(at(0).night).toBeCloseTo(1);
+    expect(at(23, 59).night).toBeCloseTo(1);
+    expect(at(8, 30).night).toBeCloseTo(0);
+    expect(at(8, 30).gold).toBeLessThan(0.2);
+    expect(at(14).gold).toBeCloseTo(1);
+    expect(at(7, 20).rose).toBeGreaterThan(0.6);
+    expect(at(16, 50).rose).toBeGreaterThan(0.6);
+    expect(at(12).rose).toBeLessThan(0.01);
+    let before = at(0);
+    for (let m = 1; m < 24 * 60; m++) { // no minute of the day jumps
+      const now = at(0, m);
+      for (const k of ['gold', 'night', 'rose'] as const) expect(Math.abs(now[k] - before[k])).toBeLessThan(k === 'gold' && now.night > 0.95 ? 1.01 : 0.06);
+      before = now;
+    }
+  });
+
+  it('looks different by night, with the middle lotus shut', () => {
+    const day = copy(LOOP);
+    setSky(MIDNIGHT);
+    expect(drift(day.ground, copy(LOOP).ground)).toBeGreaterThan(3);
   });
 
   it('brings the dragonfly in and out over the top edge, never out of thin air', () => {
@@ -68,12 +70,10 @@ describe('koi pond scene', () => {
     for (const pads of [left, right, below]) expect(pads).toBeGreaterThan(200);
   });
 
-  it('keeps the same picture in the panel when the window is resized', () => {
-    const small = copy(7);
-    view(-60, 0, COLS + 120, ROWS + 50);
-    const big = pond(7);
-    let moved = 0;
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (let k = 0; k < 4; k++) if (big.ink[(r * big.cols + c + 60) * 4 + k] !== small.ink[(r * COLS + c) * 4 + k]) { moved++; break; }
-    expect(moved / (COLS * ROWS)).toBeLessThan(0.01); // only shadows of what stands just outside may differ
+  it('draws the koi where they swim', () => {
+    const scales = () => { const f = pond(LOOP); let n = 0; for (let i = 3; i < f.ink.length; i += 4) if (f.ink[i] >> 4 === MARK.scale) n++; return n; };
+    let most = 0;
+    for (let i = 0; i < 300; i++) { swim(1 / 30, null); if (i % 30 === 0) most = Math.max(most, scales()); }
+    expect(most).toBeGreaterThan(150);
   });
 });
