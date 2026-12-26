@@ -19,6 +19,9 @@
 .sakura { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; isolation: isolate; }
 .sakura canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .sakura-glow { pointer-events: none; filter: blur(4px); opacity: .9; mix-blend-mode: screen; }
+.pond { position: relative; width: 100%; height: 100%; overflow: hidden; background: #042c2e; isolation: isolate; }
+.pond canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pond-glow { pointer-events: none; filter: blur(5px); opacity: .38; mix-blend-mode: screen; }
 .currents-error { position: absolute; inset: 20%; display: grid; place-content: center; color: #fff; font: 14px/1.5 var(--w-doc-font); text-align: center; }
 .gallery-app { height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--w-face); }
 .gallery-toolbar { flex: none; display: flex; align-items: center; gap: 9px; padding: 7px; flex-wrap: wrap; }

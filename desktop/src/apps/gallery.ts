@@ -2,6 +2,7 @@ import type { AppFactory } from '../types';
 import { mountCurrents } from '../currents/currents';
 import { mountJellyfish } from '../jellyfish/jellyfish';
 import { mountSakura } from '../sakura/sakura';
+import { mountPond } from '../pond/pond';
 import './media.css';
 
 interface Piece { title: string; credit?: string; mount(host: HTMLElement, still: boolean): { destroy(): void } }
@@ -18,6 +19,10 @@ const PIECES: Piece[] = [
   {
     title: 'Cherry Blossom',
     mount: (host, still) => mountSakura(host, { still }),
+  },
+  {
+    title: 'Koi Pond',
+    mount: (host, still) => mountPond(host, { still }),
   },
 ];
 
