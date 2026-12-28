@@ -13,6 +13,7 @@
 .start-button { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .start-button img, .task-button img, .show-desktop img { width: 16px; height: 16px; image-rendering: pixelated; flex-shrink: 0; }
 .taskbar .show-desktop { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; }
+.show-desktop:disabled img { opacity: .4; }
 .task-buttons { --task-min: 90px; --task-more: 22px; display: flex; flex: 1; gap: 3px; min-width: 0; }
 .task-buttons > .task-button { display: flex; align-items: center; gap: 4px; flex: 0 1 170px; min-width: var(--task-min); text-align: left; }
 .task-buttons > .task-overflow { flex: 0 0 var(--task-more); margin-left: auto; padding: 0; }

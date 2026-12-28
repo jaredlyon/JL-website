@@ -98,7 +98,7 @@ export interface WindowManager {
   focus(key: WindowKey): void;      // also restores a minimized window
   minimize(key: WindowKey): void;
   toggleMaximize(key: WindowKey): void;
-  toggleDesktop(): void;            // Show Desktop: minimize everything, or put back what it minimized
+  toggleDesktop(): void;            // Show Desktop: minimize everything; with nothing showing, bring the windows back
   cascade(): void;
   tile(direction: 'horizontal' | 'vertical'): void;
   list(): readonly WindowInfo[];    // in opening order

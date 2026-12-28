@@ -332,8 +332,9 @@ export function createWindowManager(opts: {
     },
     toggleDesktop() {
       if (opts.phone) return;
-      if (desktopHidden.length) {
-        for (const key of desktopHidden) {
+      if ([...windows.values()].every(entry => entry.minimized)) {
+        // Nothing left to hide: bring back what the button hid or, if that is forgotten, every window.
+        for (const key of desktopHidden.length ? desktopHidden : windows.keys()) {
           const entry = windows.get(key)!;
           entry.frame.hidden = entry.minimized = false;
         }
@@ -348,7 +349,6 @@ export function createWindowManager(opts: {
         desktopHidden.push(key);
         entry.frame.hidden = entry.minimized = true;
       }
-      if (!desktopHidden.length) return;
       nextFocus();
       opts.area.focus({ preventScroll: true });
       emit();

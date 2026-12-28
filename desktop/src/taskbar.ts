@@ -67,12 +67,6 @@ export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartM
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'Taskbar');
 
-  let undoDesktop = false;
-  const toggleDesktop = () => {
-    const hadVisibleWindows = wm.list().some(win => !win.minimized);
-    wm.toggleDesktop();
-    undoDesktop = hadVisibleWindows;
-  };
   const layer = root.parentElement?.querySelector<HTMLElement>('.window-layer');
   const showWindowMenu = (win: WindowInfo, frame: HTMLElement, point: { x: number; y: number }, returnFocus: HTMLElement | null) => {
     start.close();
@@ -130,7 +124,7 @@ export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartM
         { label: 'Tile Windows Horizontally', disabled: !canArrange, run: () => wm.tile('horizontal') },
         { label: 'Tile Windows Vertically', disabled: !canArrange, run: () => wm.tile('vertical') },
         'separator',
-        { label: undoDesktop ? 'Undo Minimize All' : 'Minimize All Windows', disabled: !canArrange && !undoDesktop, run: toggleDesktop },
+        { label: canArrange || !windows.length ? 'Minimize All Windows' : 'Undo Minimize All', disabled: !windows.length, run: () => wm.toggleDesktop() },
         'separator',
         { label: 'Properties', run: () => wm.open('display') },
       ], { ...point, label: 'Taskbar', returnFocus: root });
@@ -149,7 +143,7 @@ export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartM
   desktopIcon.src = iconUrl('display');
   desktopIcon.alt = '';
   desktop.append(desktopIcon);
-  desktop.addEventListener('click', toggleDesktop);
+  desktop.addEventListener('click', () => wm.toggleDesktop());
   button.after(desktop);
 
   const overflow = document.createElement('button');
@@ -177,7 +171,7 @@ export function mountTaskbar(root: HTMLElement, wm: WindowManager, start: StartM
     const windows = wm.list();
     const previous = document.activeElement;
     const taskHadFocus = previous instanceof HTMLButtonElement && tasks.contains(previous);
-    if (windows.length === 0 || windows.some(win => !win.minimized)) undoDesktop = false;
+    desktop.disabled = !windows.length;
     for (const [key, task] of buttons) {
       if (!windows.some(win => win.key === key)) { task.remove(); buttons.delete(key); }
     }
