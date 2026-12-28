@@ -16,7 +16,7 @@ const PIECES: Piece[] = [
   },
   {
     title: 'Fireworks over the Bay',
-    mount: (host, still) => mountFireworks(host, { sound: 'button', still }),
+    mount: (host, still) => mountFireworks(host, { still }),
   },
   {
     title: 'Jellyfish',

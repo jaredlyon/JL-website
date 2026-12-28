@@ -4,7 +4,7 @@
  */
 import { hash, smooth } from '../jellyfish/scene';
 import { clamp, KIND, mix, put, type RGB, type Sheet } from './marks';
-import { deck, SHORE } from './skyline';
+import { deck, ISLE, SHORE } from './skyline';
 
 const rnd = (a: number, b: number) => hash(a, b) / 4294967296;
 const TAU = Math.PI * 2;
@@ -36,13 +36,13 @@ export const PROGRAM: Shell[] = [
   // crackle and saturns, three or four at a time
   s(52.6, 'saturn', -0.4, 270, 112, 'blue', 'gold'), s(53.4, 'crackle', 0.4, 290, 122, 'gold'), s(54.6, 'peony', 0, 230, 128, 'red', 'white'), s(55.8, 'crackle', -0.45, 320, 118, 'white'), s(56.8, 'saturn', 0.45, 250, 116, 'violet', 'teal'), s(57.8, 'crackle', 0, 300, 138, 'gold'), s(59, 'ring', -0.5, 240, 106, 'pink'),
   s(59.6, 'saturn', 0.1, 260, 120, 'orange', 'blue'), s(60.6, 'crackle', 0.5, 310, 120, 'teal'), s(61.4, 'peony', -0.4, 260, 128, 'lime', 'green'), s(62.4, 'crackle', 0.05, 240, 142, 'white'), s(63.4, 'saturn', -0.1, 320, 114, 'magenta', 'gold'),
-  // the finale: the bridge pours, a barrage of ten at a time, then willows that melt into the water
+  // the finale: the bridge pours, a barrage of ten at a time, then willows that hang over the city
   s(65.5, 'waterfall', 0, 0, 0, 'white'), s(66.4, 'mine', -0.55, 0, 210, 'gold'), s(66.7, 'mine', 0.55, 0, 210, 'gold'),
   s(67.4, 'peony', -0.5, 270, 118, 'red'), s(67.8, 'peony', 0.45, 250, 122, 'blue', 'white'), s(68.2, 'crackle', 0, 310, 128, 'gold'), s(68.6, 'ring', -0.2, 230, 112, 'teal'), s(69, 'crossette', 0.55, 320, 104, 'pink'), s(69.3, 'peony', -0.6, 330, 108, 'green'), s(69.7, 'saturn', 0.2, 220, 112, 'violet', 'gold'),
   s(70.1, 'comets', -0.3, 0, 250, 'white'), s(70.2, 'comets', 0.3, 0, 250, 'white'), s(70.6, 'peony', 0, 280, 138, 'orange', 'red'), s(71, 'crackle', -0.5, 240, 124, 'white'), s(71.3, 'palm', 0.5, 270, 132, 'gold', 'red'), s(71.7, 'peony', -0.15, 340, 112, 'magenta'), s(72.1, 'peony', 0.35, 210, 128, 'teal', 'white'), s(72.5, 'crackle', 0.1, 250, 138, 'gold'),
   s(70.9, 'ring', 0.6, 250, 104, 'lime'), s(71.5, 'mine', -0.6, 0, 220, 'teal'), s(71.9, 'mine', 0.6, 0, 220, 'teal'), s(72.3, 'saturn', -0.3, 270, 112, 'pink', 'lime'), s(72.7, 'crossette', 0.2, 330, 108, 'gold'), s(73, 'peony', 0.6, 300, 112, 'green', 'lime'), s(73.4, 'comets', 0, 0, 260, 'gold'), s(73.8, 'ring', 0.25, 270, 116, 'white'),
   s(72.9, 'mine', 0, 0, 240, 'red'), s(73.2, 'peony', -0.45, 230, 138, 'blue', 'violet'), s(73.6, 'crackle', 0.5, 320, 118, 'white'), s(74, 'peony', 0, 220, 158, 'red', 'gold'),
-  s(75.4, 'willow', -0.42, 235, 172, 'gold'), s(76, 'willow', 0.42, 225, 172, 'gold'), s(77, 'willow', 0, 200, 212, 'gold'),
+  s(75.4, 'willow', -0.46, 190, 150, 'gold'), s(76, 'willow', 0.46, 182, 150, 'gold'), s(77, 'willow', 0, 178, 172, 'gold'),
 ].map((shell, seed) => ({ ...shell, seed: seed + 1 }));
 
 /** Where the show stands on a stage from x0 to x1: how far it spreads, and whether there is room to fire everything twice. */
@@ -172,10 +172,10 @@ const burst: Record<Kind, (on: Sheet, f: Shell, x: number, age: number, edge: [n
     ring(on, x, f.y, age, LIFE.saturn, f.r * 1.18, HUE[f.tip ?? 'gold'], f.seed);
   },
   willow: (on, f, x, age) => {
-    const a = 1 - smooth((age - 4.4) / 2.6);
+    const a = 1 - smooth((age - 3.8) / 2.6); // the lowest sparks go out just above the rooftops
     for (let i = 0; i < 104; i++) {
       const [ux, uy, uz] = way(i, 104, f.seed), k = 1.15, v = f.r * k * 0.95;
-      streak(on, x, f.y, ux * v, uy * v - 26, k, 62, age, Math.min(age, 2.7), 24, heads[i % 4], 5.6, mix(HUE.white, HUE.gold, 0.3 + 0.4 * smooth(age)), age < 1 ? HUE.gold : BROWN, a * (0.95 + 0.4 * uz) * (0.6 + 0.4 * twinkle(i, age * 0.4)));
+      streak(on, x, f.y, ux * v, uy * v - 26, k, 40, age, Math.min(age, 2.7), 24, heads[i % 4], 5.6, mix(HUE.white, HUE.gold, 0.3 + 0.4 * smooth(age)), age < 1 ? HUE.gold : BROWN, a * (0.95 + 0.4 * uz) * (0.6 + 0.4 * twinkle(i, age * 0.4)));
     }
   },
   palm: (on, f, x, age) => {
@@ -215,7 +215,7 @@ const burst: Record<Kind, (on: Sheet, f: Shell, x: number, age: number, edge: [n
   },
   waterfall: (on, _f, _x, age, [x0]) => {
     const a = smooth(age / 1.6) * (1 - smooth((age - 11.5) / 3.5));
-    for (let x = Math.max(-636, x0 - 8), i = 0; x < 160; x += 3.1, i++) {
+    for (let x = Math.max(ISLE, x0 - 8), i = 0; x < 160; x += 3.1, i++) {
       const drop = deck(x) - 3, open = smooth((age * 260 - Math.abs(x - 160)) / 120); // it catches from the city end
       for (let j = 0; j < 6; j++) {
         const q = (age * (0.95 + 0.3 * rnd(i, 81)) + j / 6 + rnd(i, 82)) % 1;
@@ -255,4 +255,4 @@ export function fire(on: Sheet, t: number, edge: [number, number]) {
     if (echo && f.kind !== 'opening' && f.kind !== 'waterfall') for (const side of [-1, 1]) once(360 + side * echo + f.u * 180, { ...f, seed: f.seed + 100 * side + 300 }, age - 0.15 - 0.1 * side);
   }
 }
-export { LIFE, RISE };
+export { LIFE };

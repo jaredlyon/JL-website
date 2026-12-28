@@ -11,7 +11,7 @@ import { clamp, KIND, put, sheet, type RGB, type Sheet } from './marks';
 export const SHORE = 650; // y of the waterline, in the units of the reel's 720 x 732 panel
 const rnd = (a: number, b: number) => hash(a, b) / 4294967296;
 const TAU = Math.PI * 2;
-const WARM: RGB = [1, 0.82, 0.55], COOL: RGB = [0.72, 0.86, 1], STEEL: RGB = [0.36, 0.5, 0.72], RED: RGB = [1, 0.2, 0.12], PALE: RGB = [0.95, 0.93, 0.86];
+const LEAF: RGB = [0.34, 0.56, 0.46], WARM: RGB = [1, 0.82, 0.55], COOL: RGB = [0.72, 0.86, 1], STEEL: RGB = [0.36, 0.5, 0.72], RED: RGB = [1, 0.2, 0.12], PALE: RGB = [0.95, 0.93, 0.86];
 export const ORANGE: RGB = [0.95, 0.33, 0.16]; // International Orange
 
 export const city: Sheet = sheet(4096);
@@ -42,7 +42,7 @@ function cable(x: number) {
 }
 let bayLights: { x: number; h: number }[] = [];
 function bayBridge(x0: number) {
-  const from = Math.max(ENDS[2], x0 - 20);
+  const from = Math.max(ENDS[2] + 0.01, x0 - 20);
   bayLights = [];
   for (let x = from; x < ENDS[0]; x += 5.4) {
     line(x, cable(x), Math.min(ENDS[0], x + 5.4), cable(Math.min(ENDS[0], x + 5.4)), STEEL, 0.75);
@@ -55,12 +55,39 @@ function bayBridge(x0: number) {
     if (x < x0 - 20) continue;
     const s = top(x) / 88, w = 4.6 * s;
     for (const side of [-1, 1]) line(x + side * w * 1.25, 0, x + side * w, top(x), COOL, 0.75, 6.5);
-    for (let h = deck(x) + 8; h < top(x) - 6; h += 13 * s) { line(x - w, h, x + w, h + 11 * s, STEEL, 0.6, 4); line(x + w, h, x - w, h + 11 * s, STEEL, 0.6, 4); }
+    for (let h = deck(x) + 8; h < top(x) - 11 * s; h += 13 * s) { line(x - w, h, x + w, h + 11 * s, STEEL, 0.6, 4); line(x + w, h, x - w, h + 11 * s, STEEL, 0.6, 4); }
     line(x - w, top(x), x + w, top(x), COOL, 0.8, 4);
   }
-  // the anchorage, and the island it comes from
-  for (const x of [ENDS[1]]) if (x > x0) for (let h = 2; h < deck(x); h += 5) line(x - 9, h, x + 9, h, STEEL, 0.35, 5);
-  hill(-700, 92, 62, 900, x0, 9999);
+  if (ENDS[1] > x0) for (let h = 2; h < deck(ENDS[1]); h += 5) line(ENDS[1] - 9, h, ENDS[1] + 9, h, STEEL, 0.35, 5); // the anchorage
+  if (x0 < ISLE) yerbaBuena(x0);
+}
+
+export const ISLE = -598; // where Yerba Buena Island comes down to the water
+/** Height of the island at x: wooded, well above the road, with a bluff on the city side. */
+export const isle = (x: number) => (108 * smooth((x + 890) / 140) - 30 * smooth((x + 750) / 105) + 2.5 * Math.sin(x * 0.11) + 1.5 * Math.sin(x * 0.31)) * (1 - smooth((x + 640) / (ISLE + 640)));
+/** The island the bridge runs into, by a tunnel through its middle. */
+function yerbaBuena(x0: number) {
+  const mouth = ENDS[2], road = deck(mouth), wide = 8, spring = road + 5;
+  const clear = (x: number, h: number) => (x > mouth ? Math.abs(h - deck(x) + 1) > 7 : x < mouth - 2 * wide - 3 || h < road - 9 || h > spring + wide + 4);
+  // the tunnel's mouth, lit from inside
+  for (const x of [mouth, mouth - 2 * wide]) line(x, road - 5, x, spring, PALE, 0.95, 4);
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI * k / 6, b = Math.PI * (k + 1) / 6, x = mouth - wide;
+    line(x + wide * Math.cos(a), spring + wide * Math.sin(a), x + wide * Math.cos(b), spring + wide * Math.sin(b), PALE, 0.95, 4.2);
+  }
+  for (let x = mouth - 2 * wide + 3; x < mouth - 1; x += 3.4) for (let h = road - 3; h < spring + 5; h += 3.6) mark(x, h, KIND.dot, 2.2, 0, WARM, 0.75);
+  for (let x = Math.max(-890, x0 - 10); x < ISLE; x += 4.6) {
+    const top = isle(x), i = Math.round(x * 10) + 20000;
+    if (top > 5) for (const s of [-1, 1]) if (clear(x, top)) mark(x + s * 1.3, top + 1.5 * rnd(i, 1), KIND.bar, 4.4, Math.PI / 2 - s * 0.5, LEAF, 0.6); // treetops against the sky
+    for (let h = 4; h < top - 5; h += 6.2) {
+      const k = rnd(i, Math.round(h * 7)), px = x + 3 * (rnd(i, Math.round(h * 7) + 1) - 0.5);
+      if (!clear(px, h)) continue;
+      if (k < 0.07) mark(px, h, KIND.dot, 2, 0, k < 0.055 ? WARM : COOL, 0.75);
+      else if (k < 0.55) mark(px, h + 5 * (rnd(i, Math.round(h * 7) + 2) - 0.5), KIND.bar, 3.6, Math.PI / 2 + (k < 0.3 ? 0.55 : -0.55), LEAF, 0.2 + 0.5 * k);
+    }
+    if (rnd(i, 3) < 0.6) mark(x, 2, KIND.dot, 2, 0, WARM, 0.7); // houses along the shore
+  }
+  hides.push((x, h) => h < isle(x));
 }
 
 // ---- hills, blocks and landmarks ---------------------------------------------------------------
@@ -184,7 +211,7 @@ export function raise(x0: number, x1: number) {
   hill(760, 120, 34, 31, x0, x1, 0.06); // the Marin headlands
   hill(980, 170, 52, 37, x0, x1, 0.05);
   hill(1240, 190, 60, 41, x0, x1, 0.05); // Angel Island
-  for (let x = -830; x > x0 - 40; x -= 46) if (rnd(Math.round(-x), 51) < 0.75) crane(x);
+  for (let x = -920; x > x0 - 40; x -= 46) if (rnd(Math.round(-x), 51) < 0.75) crane(x);
   for (let x = Math.ceil(x0 / 5.2) * 5.2; x < x1; x += 5.2) { // lights along the water all the way
     const k = rnd(Math.round(x * 5) + 9000, 5), town = x > 150 && x < 600 ? 1 : 0.4;
     if (k < 0.7 * town + 0.12) mark(x, 1.5 + 3 * rnd(Math.round(x), 6), KIND.dot, 2, 0, k < 0.2 ? COOL : k < 0.3 ? [1, 0.6, 0.25] : WARM, 0.75 * town + 0.1);

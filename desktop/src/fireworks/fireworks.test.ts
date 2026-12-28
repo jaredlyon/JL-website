@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FLOATS, KIND, sheet } from './marks';
 import { live, show, stage, TALL, WIDE } from './scene';
 import { fire, layout, LIFE, PROGRAM, SHOW, type Kind } from './shells';
-import { city, deck, raise, SHORE } from './skyline';
-import { due } from './sound';
+import { city, deck, ISLE, isle, raise, SHORE } from './skyline';
 
 const NIGHT = Date.UTC(2026, 11, 28, 5), PANEL: [number, number] = [0, WIDE];
 const at = (t: number, edge = PANEL) => { const s = sheet(64); fire(s, t, edge); return s; };
@@ -66,6 +65,12 @@ describe('the show', () => {
     expect(pouring).toBeGreaterThan(300);
   });
 
+  it('ends on willows that burn out above the rooftops', () => {
+    for (let t = 77.3; t < 85; t += 0.1) each(at(t), (_x, y, _k, light) => {
+      if (light > 0.15 && y > SHORE - 122 && y < SHORE - 62) throw new Error(`a spark in the city at ${t}`); // the waterfall is lower still
+    });
+  });
+
   it('fires further out in a wide window, all of it on show', () => {
     expect(layout(0, WIDE).echo).toBe(0);
     const wide: [number, number] = [-740, 1460], { echo } = layout(...wide);
@@ -77,12 +82,6 @@ describe('the show', () => {
     for (const f of PROGRAM) if (f.kind !== 'waterfall') expect(360 + echo + Math.abs(f.u) * 180 + f.r).toBeLessThan(wide[1] + 40);
   });
 
-  it('sounds each shell once a show', () => {
-    const heard: number[] = [];
-    for (let i = 0; i < SHOW * 30 * 2; i++) heard.push(...due(i / 30, (i + 1) / 30).map(f => f.seed));
-    expect(heard.length).toBe(PROGRAM.length * 2);
-    expect(due(3.49, 3.51).map(f => f.kind)).toEqual(['opening']);
-  });
 });
 
 describe('San Francisco', () => {
@@ -94,6 +93,21 @@ describe('San Francisco', () => {
     let bridge = 0;
     each(city, x => { if (x > 598 && x < 744) bridge++; });
     expect(bridge).toBeGreaterThan(80);
+  });
+
+  it('runs the Bay Bridge into the island, and the waterfall down to its shore', () => {
+    expect(isle(-640)).toBeGreaterThan(deck(-640) + 12); // the road goes in below the treetops
+    raise(-1000, WIDE);
+    let trees = 0;
+    each(city, (x, y) => {
+      if (x < -645 && x > -760 && SHORE - y > deck(-640) + 12) trees++;
+      if (x > ISLE + 3 && x < -520 && SHORE - y > 6 && SHORE - y < deck(x) - 8) throw new Error(`something hangs under the bridge at ${x}`);
+    });
+    expect(trees).toBeGreaterThan(40);
+    let left = 0;
+    each(at(80, [-1000, WIDE]), (x, y) => { if (y > SHORE - 50) left = Math.min(left, x); });
+    expect(left).toBeGreaterThan(ISLE - 3);
+    expect(left).toBeLessThan(ISLE + 6);
   });
 
   it('goes on past the panel in windows of any width, with water under all of it', () => {

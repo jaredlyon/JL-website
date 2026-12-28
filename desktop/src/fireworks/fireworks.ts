@@ -1,7 +1,6 @@
 import { buildProgram } from '../currents/renderer';
 import { FLOATS, type Sheet } from './marks';
 import { flare, show, stage, TALL, WIDE } from './scene';
-import { createSound } from './sound';
 import '../apps/media.css';
 
 const STILL_T = 6.2; // the reel's shell in full bloom
@@ -41,7 +40,7 @@ void main() {
   gl_FragColor = vec4(vInk.rgb * on, 1.0);
 }`;
 
-export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button'; still: boolean }): { destroy(): void } {
+export function mountFireworks(host: HTMLElement, opts: { still: boolean }): { destroy(): void } {
   const root = document.createElement('div');
   root.className = 'fireworks';
   const canvas = document.createElement('canvas'), glow = document.createElement('canvas');
@@ -53,8 +52,8 @@ export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button
   host.append(root);
   const bloom = glow.getContext('2d')!;
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-  let frame = 0, last = -Infinity, destroyed = false, heard = 0, edge: [number, number] = [0, WIDE];
-  let program: WebGLProgram | undefined, cityMarks: WebGLBuffer | null = null, liveMarks: WebGLBuffer | null = null, sound: ReturnType<typeof createSound> | undefined, loud = false;
+  let frame = 0, last = -Infinity, destroyed = false;
+  let program: WebGLProgram | undefined, cityMarks: WebGLBuffer | null = null, liveMarks: WebGLBuffer | null = null;
   const uniform = (name: string) => gl!.getUniformLocation(program!, name);
   const epoch = performance.now(), now = () => (opts.still ? STILL_T : (performance.now() - epoch) / 1000);
 
@@ -66,8 +65,7 @@ export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button
     glow.height = Math.ceil(h / 4);
     // the water stays along the bottom edge; spare room is more city to either side, and more sky
     const scale = Math.min(w / WIDE, h / TALL), ox = (w - WIDE * scale) / 2, oy = h - TALL * scale;
-    edge = [-ox / scale, (w - ox) / scale];
-    stage(edge[0], edge[1], -oy / scale);
+    stage(-ox / scale, (w - ox) / scale, -oy / scale);
     gl.viewport(0, 0, w, h);
     gl.uniform2f(uniform('uRes'), w, h);
     gl.uniform2f(uniform('uOrigin'), ox, oy);
@@ -90,8 +88,6 @@ export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button
     write(live, liveMarks, 1);
     bloom.clearRect(0, 0, glow.width, glow.height);
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
-    if (loud && t - heard < 0.5) sound?.hear(heard, t, edge); // after a pause it does not catch up all at once
-    heard = t;
   }
   function tick(ms: number) {
     if (destroyed) return;
@@ -121,19 +117,6 @@ export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button
     error.textContent = 'Fireworks over the Bay needs WebGL. Enable hardware acceleration and reopen this piece.';
     root.append(error);
   }
-  if (program && !opts.still && opts.sound === 'button') {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'currents-sound';
-    const say = () => { button.textContent = `Sound: ${loud ? 'On' : 'Off'}`; button.setAttribute('aria-pressed', String(loud)); };
-    button.addEventListener('click', () => {
-      loud = !loud;
-      if (loud) { sound ??= createSound(); void sound.resume(); } else { sound?.close(); sound = undefined; }
-      say();
-    });
-    say();
-    root.append(button);
-  }
   const observer = new ResizeObserver(() => { resize(); draw(now()); });
   observer.observe(root);
   resize();
@@ -146,7 +129,6 @@ export function mountFireworks(host: HTMLElement, opts: { sound: 'off' | 'button
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
-      sound?.close();
       gl?.getExtension('WEBGL_lose_context')?.loseContext(); // frees the program and buffers with it
       canvas.width = canvas.height = glow.width = glow.height = 0;
       root.remove();
