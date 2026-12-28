@@ -62,12 +62,18 @@ describe('buildSnapshot', () => {
     expect(agents[0]).toEqual({
       address: 't1', status: 'working', since: 101, seat: 1, tabIndex: 1, tabName: '1',
       spaceIndex: 0, spaceName: 'Waffle', program: 'omp', programName: 'omp', name: 'Feed',
-      title: 'πFeed: Ship the feed', branch: 'feature/feed', seed: 't1:42', helpers: 2,
+      title: 'πFeed: Ship the feed', branch: 'feature/feed', seed: 'd973ed2ba290', helpers: 2,
     });
     expect(agents[1].name).toBe('Pane label');
     expect(agents.find((a) => a.address === 't3').name).toBe('Research');
     expect(agents.find((a) => a.address === 't5')).toMatchObject({ program: 'codex', programName: 'codex',
-      branch: 'main', since: null, seed: 't5:0', helpers: 0 });
+      branch: 'main', since: null, seed: 'ed27353e285d', helpers: 0 });
+  });
+
+  it('changes the animation seed when the process changes at the same address', () => {
+    const input = fixture();
+    input.terminals.find(t => t.address === 't1').foreground.pid = 43;
+    expect(buildSnapshot(input).agents[0].seed).toBe('00ed95836d85');
   });
 
   it('treats already-seen later turns as idle and missing seen markers as unseen', () => {

@@ -1,3 +1,5 @@
+import { cors, readJson } from './http';
+
 export interface FeedAgent {
   address: string;
   status: 'working' | 'blocked' | 'done' | 'idle';
@@ -22,6 +24,7 @@ export interface FeedSnapshot {
   levels: 'spread' | 'tab' | 'space' | 'program';
   pins: unknown[];
   agents: FeedAgent[];
+  lab?: unknown;
 }
 
 export interface FeedResponse {
@@ -30,7 +33,6 @@ export interface FeedResponse {
 }
 
 const MAX_BYTES = 262144;
-const cors = { 'access-control-allow-origin': '*' };
 
 export async function handle(
   req: Request,
@@ -58,36 +60,9 @@ export async function handle(
   if (!env.PUSH_TOKEN || req.headers.get('authorization') !== `Bearer ${env.PUSH_TOKEN}`) {
     return reply(401);
   }
-  if (Number(req.headers.get('content-length')) > MAX_BYTES) return reply(413);
-
-  const reader = req.body?.getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-  let length = 0;
-  if (reader) {
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        length += value.byteLength;
-        if (length > MAX_BYTES) {
-          await reader.cancel().catch(() => {});
-          return reply(413);
-        }
-        text += decoder.decode(value, { stream: true });
-      }
-    } catch {
-      return reply(400);
-    } finally {
-      reader.releaseLock();
-    }
-  }
-  let snapshot: FeedSnapshot;
-  try {
-    snapshot = JSON.parse(text + decoder.decode());
-  } catch {
-    return reply(400);
-  }
+  const result = await readJson(req, MAX_BYTES);
+  if ('error' in result) return reply(result.error);
+  const snapshot = result.value as FeedSnapshot;
   if (!snapshot || snapshot.v !== 1 || !Array.isArray(snapshot.agents)) return reply(400);
   await store.put({ receivedAt: Date.now(), snapshot });
   return reply(204);

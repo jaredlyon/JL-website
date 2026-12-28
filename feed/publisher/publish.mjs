@@ -4,7 +4,9 @@ import { createInterface } from 'node:readline';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { Worker } from 'node:worker_threads';
 import { buildSnapshot } from './build.mjs';
+import { pacificMidnight, requestsToday, sampleLab } from './lab.mjs';
 
 const exec = promisify(execFile);
 const socketPath = process.env.HC_SOCKET ?? `/run/user/${process.getuid()}/herdr-core/default.sock`;
@@ -14,6 +16,21 @@ const onceOnly = flags.has('--once') || dryRun;
 const stop = new AbortController();
 const branchCache = new Map();
 const connections = new Set();
+const readings = [];
+let lab = null;
+let requests = null;
+
+async function sampleHardware() {
+  const sample = await sampleLab();
+  if (!sample) return;
+  readings.push({ at: sample.at, pair: [sample.gpu, Math.round(100 * sample.ramUsed / sample.ramTotal)] });
+  while (readings.length > 60 || readings[0].at <= sample.at - 3_600_000) readings.shift();
+  lab = { ...sample, history: readings.map(reading => reading.pair) };
+}
+
+function labSnapshot() {
+  return lab && { ...lab, requestsToday: requests?.day === pacificMidnight(Date.now()) ? requests.count : null };
+}
 
 function shutdown() {
   stop.abort();
@@ -139,7 +156,7 @@ async function session(onReady) {
     await events.call('events.subscribe');
     onReady();
     if (onceOnly) {
-      const value = await snapshot(rpc);
+      const value = { ...await snapshot(rpc), lab: labSnapshot() };
       if (dryRun) process.stdout.write(JSON.stringify(value, null, 2) + '\n');
       else await push(value);
       return;
@@ -159,7 +176,7 @@ async function session(onReady) {
         if (json === lastJSON && !heartbeat) return;
         lastAttempt = Date.now();
         try {
-          await push({ ...latest, at: Date.now() });
+          await push({ ...latest, at: Date.now(), lab: labSnapshot() });
           lastSuccess = Date.now();
           lastJSON = json;
         } catch (error) {
@@ -189,20 +206,42 @@ async function main() {
     const url = new URL(process.env.FEED_URL);
     if (url.protocol !== 'https:') throw new Error('FEED_URL must use HTTPS');
   }
+  let counter, sampler;
+  if (dryRun) {
+    const now = Date.now();
+    const [count] = await Promise.all([requestsToday(now), sampleHardware()]);
+    requests = { day: pacificMidnight(now), count };
+  } else {
+    void sampleHardware();
+    if (!onceOnly) {
+      sampler = setInterval(() => { void sampleHardware(); }, 60_000);
+      try {
+        // Parsing local session logs must not stall herdr events or pushes.
+        counter = new Worker(new URL('./lab.mjs', import.meta.url), { workerData: 'waffle-lab-counter' });
+        counter.on('message', result => { requests = result; });
+        counter.on('error', () => { requests = null; });
+      } catch { /* Train snapshots do not need the optional request count. */ }
+    }
+  }
   let attempt = 0;
   const backoff = [1, 2, 5, 10, 30];
-  while (!stop.signal.aborted) {
-    try {
-      await session(() => { attempt = 0; });
-      return;
-    } catch (error) {
-      if (stop.signal.aborted) return;
-      if (onceOnly) throw error;
-      const delay = backoff[Math.min(attempt++, backoff.length - 1)];
-      console.error(`waffle-feed: core unavailable; retry in ${delay}s: ${error.message}`);
-      try { await sleep(delay * 1000, undefined, { signal: stop.signal }); }
-      catch { return; }
+  try {
+    while (!stop.signal.aborted) {
+      try {
+        await session(() => { attempt = 0; });
+        return;
+      } catch (error) {
+        if (stop.signal.aborted) return;
+        if (onceOnly) throw error;
+        const delay = backoff[Math.min(attempt++, backoff.length - 1)];
+        console.error(`waffle-feed: core unavailable; retry in ${delay}s: ${error.message}`);
+        try { await sleep(delay * 1000, undefined, { signal: stop.signal }); }
+        catch { return; }
+      }
     }
+  } finally {
+    clearInterval(sampler);
+    await counter?.terminate();
   }
 }
 

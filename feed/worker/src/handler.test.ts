@@ -3,7 +3,9 @@ import { handle, type FeedResponse } from './handler';
 
 const env = { PUSH_TOKEN: 'test-only-token' };
 const url = 'https://feed.example/v1/snapshot';
-const snapshot = { v: 1, at: 123, levels: 'spread', pins: [], agents: [] };
+const snapshot = { v: 1, at: 123, levels: 'spread', pins: [], agents: [],
+  lab: { gpu: 21, gpuTemp: 55, ramUsed: 38.4, ramTotal: 128, uptimeDays: 4, requestsToday: null, at: 100, history: [[21, 30]] },
+};
 const request = (body: string, headers: Record<string, string> = {}) => new Request(url, {
   method: 'PUT', body, headers: { authorization: `Bearer ${env.PUSH_TOKEN}`, ...headers },
 });

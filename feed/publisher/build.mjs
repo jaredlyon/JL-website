@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { trainName } from '../../desktop/src/sfmta/vendor/world.js';
 import { countHelpers } from '../../desktop/src/sfmta/vendor/placement.js';
 
@@ -46,7 +47,7 @@ export function buildSnapshot({ doc, terminals, branches, levels, pins, now }) {
             programKey: program, app: terminal.status.app, address }),
           title,
           branch: branches.get(terminal.foreground?.cwd ?? terminal.cwd) ?? null,
-          seed: `${address}:${terminal.foreground?.pid ?? 0}`,
+          seed: createHash('sha256').update(`${address}:${terminal.foreground?.pid ?? 0}`).digest('hex').slice(0, 12),
           helpers: 0,
         });
       };

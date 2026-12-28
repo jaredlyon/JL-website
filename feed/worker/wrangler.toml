@@ -10,3 +10,7 @@ class_name = "SnapshotStore"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SnapshotStore"]
+
+[[send_email]]
+name = "MAIL"
+allowed_sender_addresses = ["contact@jaredalyon.dev"]

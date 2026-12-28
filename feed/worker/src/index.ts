@@ -1,6 +1,7 @@
+import { cleanContacts, handleContact, reserveContact, type ContactEnv } from './contact';
 import { handle, type FeedResponse } from './handler';
 
-interface Env {
+interface Env extends ContactEnv {
   PUSH_TOKEN: string;
   STORE: DurableObjectNamespace;
 }
@@ -18,6 +19,9 @@ export class SnapshotStore implements DurableObject {
   private storage: DurableObjectStorage;
 
   fetch(req: Request): Promise<Response> {
+    if (new URL(req.url).pathname === '/v1/contact') {
+      return handleContact(req, this.env, ip => reserveContact(this.storage, ip));
+    }
     return handle(req, this.env, {
       get: async () => this.latest,
       put: async (value) => {
@@ -25,6 +29,10 @@ export class SnapshotStore implements DurableObject {
         this.latest = value;
       },
     });
+  }
+
+  alarm(): Promise<void> {
+    return cleanContacts(this.storage);
   }
 }
 
