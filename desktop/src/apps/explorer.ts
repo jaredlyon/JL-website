@@ -64,19 +64,21 @@ export function renderDetailsRows<T extends DetailsRow>(
   });
 }
 
+export const EXPLORER_FOLDERS: Readonly<Record<string, { title: string; address: string }>> = {
+  'folder:projects': { title: 'My Projects', address: 'C:\\My Documents\\My Projects' },
+  'folder:projects/archive': { title: 'Archive', address: 'C:\\My Documents\\My Projects\\Archive' },
+  'folder:fun': { title: 'Hobbies', address: 'C:\\My Documents\\Hobbies' },
+};
+
 export const explorerApp: AppFactory = (key, content) => {
-  const folders: Record<string, { title: string; address: string }> = {
-    'folder:projects': { title: 'My Projects', address: 'C:\\My Documents\\My Projects' },
-    'folder:projects/archive': { title: 'Archive', address: 'C:\\My Documents\\My Projects\\Archive' },
-    'folder:fun': { title: 'Hobbies', address: 'C:\\My Documents\\Hobbies' },
-  };
-  if (!Object.hasOwn(folders, key)) return null;
+  if (!Object.hasOwn(EXPLORER_FOLDERS, key)) return null;
   const folder = key.slice(7);
-  const info = folders[key];
+  const info = EXPLORER_FOLDERS[key];
   const rows: Array<DetailsRow & { key: string }> = [];
   for (const dir of content.dirs.values()) {
     if (dir.slug.slice(0, dir.slug.lastIndexOf('/')) === folder) {
-      rows.push({ name: dir.slug.split('/').pop() === 'archive' ? 'Archive' : dir.slug.split('/').pop()!, date: dir.date ?? '', detail: dir.summary ?? '', key: `folder:${dir.slug}`, icon: 'folder' });
+      const child = `folder:${dir.slug}`;
+      rows.push({ name: EXPLORER_FOLDERS[child]?.title ?? dir.slug.split('/').pop()!, date: dir.date ?? '', detail: dir.summary ?? '', key: child, icon: 'folder' });
     }
   }
   for (const doc of content.docs.values()) {

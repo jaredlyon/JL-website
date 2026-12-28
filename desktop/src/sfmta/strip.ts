@@ -64,7 +64,7 @@ export function mountStrip(host: HTMLElement, opts: {
   let places = savedPlaces();
   let placesText = JSON.stringify(places);
   let weather = savedWeather();
-  let latest: FeedView | undefined;
+  let latest: FeedView | undefined, shownStatus: FeedView | undefined;
   let view: WorldView | null = null;
   let hover: string | null = null;
   let tapped: string | null = null;
@@ -118,7 +118,11 @@ export function mountStrip(host: HTMLElement, opts: {
   };
 
   function notify(): void {
-    if (destroyed) return;
+    if (destroyed || document.hidden) return;
+    if (latest && latest !== shownStatus) {
+      shownStatus = latest;
+      opts.onStatus(latest);
+    }
     const now = Date.now();
     if (!width) {
       hover = tapped = null;
@@ -177,11 +181,13 @@ export function mountStrip(host: HTMLElement, opts: {
     const sky = snap?.weather ?? fresh(weather, now) ?? CLEAR;
     const root = div().id('sfmta').absolute().left(0).top(-offset).w_full().h(SCENE.h * P)
       .overflow_hidden().bg(SCENE.sky.bands[phase][0]);
-    root.children(scene(compact ? { ...view, trains } : view, {
+    const noService = latest && latest.state !== 'connecting' && latest.state !== 'live';
+    const shown = noService ? { ...view, trains, board: { west: [], east: [] } } : compact ? { ...view, trains } : view;
+    root.children(scene(shown, {
       P, W, H: SCENE.h, now, phase, light, weather: sky, season: season(clock), night: nightOf(clock),
       clock: { h: clock.hours, m: clock.minutes }, hover: null, ui, entering,
     }));
-    if (latest && latest.state !== 'connecting' && latest.state !== 'live') {
+    if (noService) {
       const mid = Math.floor(W / 2);
       root.children(SCENE.center.boards.map((board, i) => div().id(`no-service:${i}`).absolute()
         .left((mid + board.x) * P).top(board.y * P).w(board.w * P).h(board.h * P)
@@ -190,7 +196,7 @@ export function mountStrip(host: HTMLElement, opts: {
     render(clip, [root]);
     const train = hover === null ? undefined : view.trains.find(t => t.id === hover);
     let trigger = train ? clip.querySelector<HTMLElement>(`[data-sfmta-id="${CSS.escape(train.id)}"]`) : null;
-    if (train && compact && !trigger) {
+    if (train && compact && !trigger && !noService) {
       const west = view.board.west.findIndex(cell => cell?.focus === train.address);
       const east = view.board.east.findIndex(cell => cell?.focus === train.address);
       trigger = clip.querySelector<HTMLElement>(`[data-sfmta-id="row:${west >= 0 ? `0:${west}` : `1:${east}`}"]`);
@@ -222,6 +228,7 @@ export function mountStrip(host: HTMLElement, opts: {
   }
 
   function resize(): void {
+    if (destroyed || document.hidden) return;
     const ds = window.devicePixelRatio || 1;
     const short = window.innerHeight < 520;
     compact = short || document.documentElement.classList.contains('phone');
@@ -265,7 +272,10 @@ export function mountStrip(host: HTMLElement, opts: {
     if (document.hidden) {
       weatherRequest?.abort();
       if (weatherRequest) weatherFetchedAt = -Infinity;
-    } else { notify(); void refreshWeather(); }
+      clearTimeout(wakeTimer);
+      clearTimeout(enteringTimer);
+      wakeAt = null;
+    } else { resize(); void refreshWeather(); }
   }
   function clearHover(): void {
     if (hover !== null || tapped !== null) { hover = null; tapped = null; notify(); }
@@ -291,7 +301,7 @@ export function mountStrip(host: HTMLElement, opts: {
   const periodic = window.setInterval(notify, 30_000);
   const weatherTimer = demo ? undefined : window.setInterval(() => { void refreshWeather(); }, 600_000);
   resize();
-  const unwatch = demo ? undefined : watchFeed(next => { latest = next; opts.onStatus(next); notify(); }, { slow: opts.slow });
+  const unwatch = demo ? undefined : watchFeed(next => { latest = next; notify(); }, { slow: opts.slow });
   if (!demo) void refreshWeather();
 
   return {

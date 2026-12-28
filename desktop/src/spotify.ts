@@ -25,7 +25,10 @@ interface SpotifyApi {
 }
 
 declare global {
-  interface Window { onSpotifyIframeApiReady?: (api: SpotifyApi) => void }
+  interface Window {
+    onSpotifyIframeApiReady?: (api: SpotifyApi) => void;
+    SpotifyIframeConfig?: { loading?: number };
+  }
 }
 
 const READY_TIMEOUT = 10_000;
@@ -35,20 +38,40 @@ let apiPromise: Promise<SpotifyApi> | undefined;
 function loadApi() {
   return apiPromise ??= new Promise<SpotifyApi>((resolve, reject) => {
     const script = document.createElement('script');
-    const fail = () => {
+    let sdk: HTMLElement | null = null;
+    const settle = () => {
       window.clearTimeout(timer);
+      script.onload = script.onerror = null;
       script.remove();
+      sdk?.removeEventListener('error', fail);
+      window.onSpotifyIframeApiReady = undefined;
+    };
+    const fail = () => {
+      settle();
+      if (sdk) {
+        sdk.remove();
+        // Spotify's bootstrap won't retry its CDN script while this flag is set.
+        delete window.SpotifyIframeConfig?.loading;
+      }
       reject(new Error('Spotify iframe API unavailable'));
     };
     const timer = window.setTimeout(fail, READY_TIMEOUT);
     window.onSpotifyIframeApiReady = api => {
-      window.clearTimeout(timer);
+      settle();
       resolve(api);
     };
     script.src = 'https://open.spotify.com/embed/iframe-api/v1';
     script.async = true;
     script.onerror = fail;
+    script.onload = () => {
+      script.remove();
+      sdk = document.getElementById('spotify-iframeapi-script');
+      sdk?.addEventListener('error', fail, { once: true });
+    };
     document.head.append(script);
+  }).catch(error => {
+    apiPromise = undefined;
+    throw error;
   });
 }
 
@@ -56,12 +79,14 @@ export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: ()
   let controller: EmbedController | undefined;
   let onUpdate: ((update: PlaybackUpdate) => void) | undefined;
   let pending: 'play' | 'resume' | undefined;
+  let connecting: symbol | undefined;
   let ready = false;
   let closed = false;
   let timer: number;
   const fail = () => {
     window.clearTimeout(timer);
-    pending = undefined;
+    connecting = pending = undefined;
+    ready = false;
     onError();
   };
   const expectReady = () => {
@@ -74,36 +99,49 @@ export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: ()
     else pending = action;
   };
 
-  expectReady();
-  void loadApi().then(api => {
-    if (closed) return;
-    api.createController(target, { uri: trackUri(id), width: '100%', height: 80 }, embed => {
-      if (closed) { embed.destroy(); return; }
-      controller = embed;
-      embed.addListener('ready', () => {
-        ready = true;
-        window.clearTimeout(timer);
-        onReady();
-        if (pending) embed[pending]();
-        pending = undefined;
-      });
-      embed.addListener('playback_update', ({ data }) => {
-        if (ready) onUpdate?.({
-          position: data.position / 1000,
-          duration: data.duration / 1000,
-          paused: data.isPaused,
-          buffering: data.isBuffering,
+  const connect = () => {
+    if (connecting) return;
+    const attempt = connecting = Symbol();
+    void loadApi().then(api => {
+      if (closed) return;
+      const initialId = id;
+      expectReady();
+      api.createController(target, { uri: trackUri(initialId), width: '100%', height: 80 }, embed => {
+        if (closed || connecting !== attempt) { embed.destroy(); return; }
+        connecting = undefined;
+        controller = embed;
+        embed.addListener('ready', () => {
+          if (closed) return;
+          ready = true;
+          window.clearTimeout(timer);
+          onReady();
+          if (pending) embed[pending]();
+          pending = undefined;
         });
+        embed.addListener('playback_update', ({ data }) => {
+          if (!closed && ready) onUpdate?.({
+            position: data.position / 1000,
+            duration: data.duration / 1000,
+            paused: data.isPaused,
+            buffering: data.isBuffering,
+          });
+        });
+        if (id !== initialId) embed.loadUri(trackUri(id));
       });
-    });
-  }).catch(() => { if (!closed) fail(); });
+    }).catch(() => { if (!closed) fail(); });
+  };
+  connect();
 
   return {
     load(trackId: string) {
       id = trackId;
       pending = undefined;
-      expectReady();
-      controller?.loadUri(trackUri(id));
+      if (controller) {
+        expectReady();
+        controller.loadUri(trackUri(id));
+      } else {
+        connect();
+      }
     },
     play() { start('play'); },
     pause() { pending = undefined; if (ready) controller?.pause(); },

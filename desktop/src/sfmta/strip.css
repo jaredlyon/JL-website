@@ -34,6 +34,9 @@
 }
 
 html.phone .train-strip .strip-credit { display: none; }
+@media (max-height: 499px) {
+  html.phone .train-strip .strip-body { display: none; }
+}
 
 .sfmta-strip *,
 .sfmta-strip *::before,

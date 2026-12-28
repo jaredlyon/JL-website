@@ -31,7 +31,9 @@ export function mountBeach(host: HTMLElement, opts: { still: boolean }): { destr
   host.append(root);
   const bloom = glow.getContext('2d')!, beach = createBeach(), life = createLife(beach);
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-  let program: WebGLProgram | undefined, frame = 0, last = -Infinity, destroyed = false, sx = 1, sy = 1, pen: [number, number] | null = null;
+  let program: WebGLProgram | undefined, frame = 0, last = -Infinity, destroyed = false, drawable = false, sx = 1, sy = 1;
+  let pen: [number, number] | null = null, pointer: number | null = null;
+  const events = new AbortController();
   const uniform = (name: string) => gl!.getUniformLocation(program!, name);
   const epoch = performance.now(), now = () => (opts.still ? STILL_T : (performance.now() - epoch) / 1000);
 
@@ -54,6 +56,8 @@ export function mountBeach(host: HTMLElement, opts: { still: boolean }): { destr
   function resize() {
     if (!gl || !program) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2), rect = root.getBoundingClientRect();
+    drawable = rect.width >= 40 && rect.height >= 40;
+    if (!drawable) return;
     const w = canvas.width = Math.max(1, Math.round(rect.width * dpr)), h = canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(w / 4);
     glow.height = Math.ceil(h / 4);
@@ -83,7 +87,7 @@ export function mountBeach(host: HTMLElement, opts: { still: boolean }): { destr
     gl.uniform2f(uniform('uSheet'), 1 / GLYPHS.length, 1);
   }
   function draw(t: number) {
-    if (!gl || !program) return;
+    if (!gl || !program || !drawable) return;
     const { cols, rows, cells } = beach.waves(t);
     life.show(t);
     gl.activeTexture(gl.TEXTURE0);
@@ -120,19 +124,23 @@ export function mountBeach(host: HTMLElement, opts: { still: boolean }): { destr
       return beach.place((e.clientX - box.left - box.width / 2) * px / sx + WIDE / 2, (e.clientY - box.top - box.height / 2) * px / sy + TALL / 2);
     };
     root.classList.add('beach-open');
+    const options = { signal: events.signal };
     root.addEventListener('pointerdown', e => {
-      if (e.button) return;
+      if (e.button || pointer !== null || !drawable) return;
       root.setPointerCapture(e.pointerId);
+      pointer = e.pointerId;
       pen = place(e);
       life.draw(pen, pen, now());
-    });
+    }, options);
     root.addEventListener('pointermove', e => {
-      if (!pen) return;
+      if (!pen || e.pointerId !== pointer || !drawable) return;
       const to = place(e);
       life.draw(pen, to, now());
       pen = to;
-    });
-    for (const end of ['pointerup', 'pointercancel'] as const) root.addEventListener(end, () => { pen = null; });
+    }, options);
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) root.addEventListener(end, e => {
+      if (e.pointerId === pointer) { pointer = null; pen = null; }
+    }, options);
   }
   const observer = new ResizeObserver(() => { resize(); draw(now()); });
   observer.observe(root);
@@ -146,6 +154,7 @@ export function mountBeach(host: HTMLElement, opts: { still: boolean }): { destr
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      events.abort();
       gl?.getExtension('WEBGL_lose_context')?.loseContext(); // frees the program, buffer and textures with it
       canvas.width = canvas.height = glow.width = glow.height = 0;
       root.remove();

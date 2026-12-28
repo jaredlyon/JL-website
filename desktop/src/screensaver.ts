@@ -12,7 +12,7 @@ import './apps/gallery.css';
 
 export interface GalleryPiece { destroy(): void }
 
-interface PieceOptions { still: boolean; sound: 'off' | 'button'; say?(line: string): void }
+interface PieceOptions { still: boolean; sound: 'off' | 'button'; say?(line: string): void; onFallback?(showing: boolean): void }
 
 const mounts: Record<PieceSlug, (host: HTMLElement, opts: PieceOptions) => GalleryPiece> = {
   'koi-pond': mountPond, fireworks: mountFireworks, 'baker-beach': mountBeach,
@@ -28,16 +28,66 @@ let active = false;
 const inputs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
 export function mountGalleryPiece(host: HTMLElement, slug: PieceSlug, opts: PieceOptions): GalleryPiece {
-  const piece = mounts[slug](host, opts);
-  const error = host.querySelector('.currents-error');
-  if (error) {
-    const image = document.createElement('img');
-    image.src = `/og/gallery-${slug}.jpg`;
-    image.alt = PIECES.find(piece => piece.slug === slug)!.title;
-    error.parentElement!.classList.add('gallery-fallback');
-    error.before(image);
+  let piece: GalleryPiece | undefined;
+  let mountedDpr = 0, contextLost = false;
+  let density: MediaQueryList;
+  const events = new AbortController();
+
+  function unmount() {
+    const old = piece;
+    piece = undefined; // disposal can itself dispatch webglcontextlost
+    old?.destroy();
   }
-  return piece;
+
+  function sync() {
+    if (events.signal.aborted || document.hidden || !host.isConnected) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (piece && !contextLost && (mountedDpr === dpr || slug === 'currents')) return;
+    const { width, height } = host.getBoundingClientRect();
+    if (width < 40 || height < 40) return;
+    unmount();
+    contextLost = false;
+    mountedDpr = dpr;
+    piece = mounts[slug](host, opts);
+    const error = host.querySelector('.currents-error');
+    if (error) {
+      const image = document.createElement('img');
+      image.src = `/og/gallery-${slug}.jpg`;
+      image.alt = PIECES.find(piece => piece.slug === slug)!.title;
+      error.parentElement!.classList.add('gallery-fallback');
+      error.before(image);
+    }
+    opts.onFallback?.(Boolean(error));
+  }
+
+  function watchDensity() {
+    density = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    density.addEventListener('change', densityChanged, { once: true });
+  }
+
+  function densityChanged() {
+    watchDensity();
+    sync();
+  }
+
+  host.addEventListener('webglcontextlost', event => {
+    if (!piece || contextLost || !(event.target instanceof HTMLCanvasElement) || !host.contains(event.target)) return;
+    contextLost = true;
+    sync();
+  }, { capture: true, signal: events.signal });
+  document.addEventListener('visibilitychange', sync, { signal: events.signal });
+  const observer = new ResizeObserver(sync);
+  observer.observe(host);
+  watchDensity();
+  sync();
+  return {
+    destroy() {
+      events.abort();
+      density.removeEventListener('change', densityChanged);
+      observer.disconnect();
+      unmount();
+    },
+  };
 }
 
 export function showFullScreen(slug: PieceSlug): void {
@@ -70,10 +120,11 @@ export function showFullScreen(slug: PieceSlug): void {
   view.addEventListener('pointerdown', showExit);
   showExit();
 
-  let entered = false;
-  const fullscreenChanged = () => {
+  let entered = false, changed = false;
+  const fullscreenChanged = (event: Event) => {
+    changed = true;
     if (document.fullscreenElement === view) entered = true;
-    else if (entered) dialog.close();
+    else if (entered || event.target === view) dialog.close();
   };
   document.addEventListener('fullscreenchange', fullscreenChanged);
   exit.addEventListener('click', () => dialog.close());
@@ -95,7 +146,11 @@ export function showFullScreen(slug: PieceSlug): void {
       previous.focus({ preventScroll: true });
     }
   }, { once: true });
-  void view.requestFullscreen?.().catch(() => {});
+  void view.requestFullscreen?.().then(() => {
+    entered = true;
+    // Escape can clear fullscreenElement before a queued entry event is delivered.
+    if (changed && document.fullscreenElement !== view) dialog.close();
+  }).catch(() => {});
 }
 
 export function runScreensaver(saver: ScreenSaver): void {
@@ -145,7 +200,8 @@ export function startScreensaverWatch(opts: { phone: boolean; reducedMotion: boo
     window.clearTimeout(timer);
     if (settings.saver === 'off' || document.visibilityState !== 'visible') return;
     timer = window.setTimeout(() => {
-      if (!active && document.visibilityState === 'visible' && settings.saver !== 'off' && !document.querySelector('dialog[open], .boot-screen, .shutdown-screen, .bsod-screen')) runScreensaver(settings.saver);
+      const busy = document.querySelector('dialog[open], .boot-screen, .shutdown-screen, .bsod-screen, .films-app iframe, .app-window[data-key="display"]:not([hidden])');
+      if (!active && document.visibilityState === 'visible' && settings.saver !== 'off' && !busy) runScreensaver(settings.saver);
       arm();
     }, settings.saverMinutes * 60_000);
   };

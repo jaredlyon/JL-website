@@ -216,10 +216,13 @@ export function createRenderer(canvas: HTMLCanvasElement, glow: HTMLCanvasElemen
   let columns = 0;
   let rows = 0;
   let lastTime = 0;
+  let drawable = false;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
+    drawable = rect.width >= 40 && rect.height >= 40;
+    if (!drawable) return;
     const width = canvas.width = Math.max(1, Math.ceil(rect.width * dpr));
     const height = canvas.height = Math.max(1, Math.ceil(rect.height * dpr));
     glow.width = Math.ceil(width / 4);
@@ -273,6 +276,7 @@ export function createRenderer(canvas: HTMLCanvasElement, glow: HTMLCanvasElemen
   }
 
   function draw(time: number, beatTime = time, dissolve = 0) {
+    if (!drawable) return;
     lastTime = time;
     const beats = beatTime / BEAT;
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, data);

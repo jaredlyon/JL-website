@@ -59,7 +59,7 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   host.append(root);
   const bloom = glow.getContext('2d')!;
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-  let frame = 0, last = -Infinity, destroyed = false, cell = 1, ox = 0, swum = 0;
+  let frame = 0, last = -Infinity, destroyed = false, drawable = false, cell = 1, ox = 0, swum = 0;
   let cursor: { x: number; y: number } | null = null, hover = { x: 0, y: 0, name: '', since: 0 };
   let program: WebGLProgram | undefined;
   const epoch = performance.now();
@@ -95,6 +95,8 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     if (!gl || !program || views.at(-1) !== me) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = root.getBoundingClientRect();
+    drawable = rect.width >= 40 && rect.height >= 40;
+    if (!drawable) return;
     const w = canvas.width = Math.max(1, Math.round(rect.width * dpr)), h = canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(w / 4);
     glow.height = Math.ceil(h / 4);
@@ -111,7 +113,7 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
   }
 
   function draw(t: number) {
-    if (!gl || !program || views.at(-1) !== me) return;
+    if (!gl || !program || !drawable || views.at(-1) !== me) return;
     setSky(Date.now());
     advance(t, Math.min(0.1, Math.max(0, t - swum)), cursor); // after a pause they pick up where they were
     swum = t;
@@ -163,19 +165,28 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
     hover.y = e.clientY - box.top;
     return { x: hover.x * px - ox / cell / COLS, y: hover.y * px };
   };
-  root.addEventListener('pointermove', e => {
-    cursor = spot(e);
-    if (opts.still && program) label();
-  });
-  for (const gone of ['pointerleave', 'pointercancel'] as const) root.addEventListener(gone, () => { cursor = null; label(); });
-  if (program && !opts.still) { // and come for food
-    root.addEventListener('click', e => { const { x, y } = spot(e); feed(x, y); });
-    canvas.tabIndex = 0;
-    canvas.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      feed(0.5, 0.75);
-    });
+  const events = new AbortController();
+  const listeners = { signal: events.signal };
+  if (program) {
+    root.addEventListener('pointermove', e => {
+      if (!drawable || views.at(-1) !== me) return;
+      cursor = spot(e);
+      if (opts.still) label();
+    }, listeners);
+    for (const gone of ['pointerleave', 'pointercancel'] as const) root.addEventListener(gone, () => { cursor = null; label(); }, listeners);
+    if (!opts.still) { // and come for food
+      root.addEventListener('click', e => {
+        if (!drawable || views.at(-1) !== me) return;
+        const { x, y } = spot(e);
+        feed(x, y);
+      }, listeners);
+      canvas.tabIndex = 0;
+      canvas.addEventListener('keydown', e => {
+        if (!drawable || views.at(-1) !== me || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        feed(0.5, 0.75);
+      }, listeners);
+    }
   }
   views.push(me);
   if (views.length === 1) empty(opts.still ? 1 : Math.floor(Math.random() * 2 ** 32));
@@ -194,6 +205,7 @@ export function mountPond(host: HTMLElement, opts: { still: boolean }): { destro
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      events.abort();
       views.splice(views.indexOf(me), 1);
       views.at(-1)?.wake();
       gl?.getExtension('WEBGL_lose_context')?.loseContext(); // frees the program, buffer and textures with it

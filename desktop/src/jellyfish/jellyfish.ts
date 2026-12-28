@@ -21,13 +21,15 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
   host.append(root);
   const ink = canvas.getContext('2d')!;
   const bloom = glow.getContext('2d')!;
-  let scale = 1, ox = 0, oy = 0, frame = 0, last = -Infinity, destroyed = false;
+  let scale = 1, ox = 0, oy = 0, frame = 0, last = -Infinity, destroyed = false, drawable = false;
   const taken = new Set<number>(); // cells the small jellies cover this frame
   const epoch = performance.now();
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = root.getBoundingClientRect();
+    drawable = rect.width >= 40 && rect.height >= 40;
+    if (!drawable) return;
     canvas.width = Math.max(1, Math.round(rect.width * dpr));
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(canvas.width / 4);
@@ -38,6 +40,7 @@ export function mountJellyfish(host: HTMLElement, opts: { still: boolean }): { d
   }
 
   function draw(t: number) {
+    if (!drawable) return;
     const f = render(t);
     ink.fillStyle = '#04060a';
     ink.fillRect(0, 0, canvas.width, canvas.height);

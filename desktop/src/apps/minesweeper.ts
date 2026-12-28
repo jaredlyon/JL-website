@@ -10,8 +10,10 @@ const LEVELS = [
   { id: 'expert', name: 'Expert', width: 30, height: 16, mines: 99 },
 ] as const;
 type Level = (typeof LEVELS)[number];
-/** Window body that fits a level's board without scrolling. */
-const bodySize = (level: Level) => [level.width * 26 + 58, level.height * 26 + 204] as const;
+const MAX_CELL_SIZE = 26;
+const MIN_CELL_SIZE = 18;
+/** Window body that fits a level's board at the largest desktop cell size. */
+const bodySize = (level: Level) => [level.width * MAX_CELL_SIZE + 58, level.height * MAX_CELL_SIZE + 204] as const;
 type Times = Partial<Record<Level['id'], number>>;
 const STORAGE_KEY = 'waffle.mines';
 
@@ -72,6 +74,7 @@ export const minesweeperApp: AppFactory = key => {
       const face = root.querySelector<HTMLButtonElement>('.mines-face')!;
       const counter = root.querySelector<HTMLOutputElement>('.mines-left')!;
       const clock = root.querySelector<HTMLOutputElement>('.mines-time')!;
+      const help = root.querySelector<HTMLElement>('.mines-help')!;
       const message = root.querySelector<HTMLElement>('.mines-status')!;
       const events = new AbortController();
       const { signal } = events;
@@ -87,6 +90,22 @@ export const minesweeperApp: AppFactory = key => {
       let startY = 0;
       let cells: HTMLButtonElement[] = [];
       let active = 0;
+
+      function fitBoard() {
+        if (host.phone || !root.clientHeight) return;
+        const outerHeight = (element: HTMLElement) => {
+          const style = getComputedStyle(element);
+          return element.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+        };
+        // Side margins (12), frame bevel and padding (22), board border (6).
+        const widthFit = (root.offsetWidth - 40) / level.width;
+        // offsetTop includes the menu and dashboard; 17px is the lower frame inset and both board borders.
+        const height = root.clientHeight - scroller.offsetTop - 17 - outerHeight(message);
+        const fit = Math.floor(Math.min(MAX_CELL_SIZE, widthFit, height / level.height));
+        help.hidden = false;
+        help.hidden = fit >= MIN_CELL_SIZE && fit * level.height + outerHeight(help) > height;
+        root.style.setProperty('--mines-cell-size', String(Math.max(MIN_CELL_SIZE, fit)));
+      }
 
       function closeMenu() {
         if (!menu.open) return;
@@ -271,6 +290,7 @@ export const minesweeperApp: AppFactory = key => {
         save();
         reset();
         host.resize(...bodySize(level));
+        fitBoard();
       }, { signal }));
       face.addEventListener('click', reset, { signal });
       menu.querySelector('[data-new]')!.addEventListener('click', reset, { signal });
@@ -333,9 +353,12 @@ export const minesweeperApp: AppFactory = key => {
       grid.addEventListener('contextmenu', event => {
         event.preventDefault();
         const index = cellIndex(event);
-        if (index === -1 || held) return;
-        clearHold();
-        held = true;
+        if (index === -1) return;
+        if (event instanceof PointerEvent && (event.pointerType === 'touch' || event.pointerType === 'pen')) {
+          if (held) return;
+          clearHold();
+          held = true;
+        }
         flag(index);
       }, { signal });
       grid.addEventListener('pointerdown', event => {
@@ -370,7 +393,11 @@ export const minesweeperApp: AppFactory = key => {
       document.addEventListener('pointercancel', release, { signal });
       window.addEventListener('blur', release, { signal });
       reset();
+      const observer = host.phone ? undefined : new ResizeObserver(fitBoard);
+      observer?.observe(root);
+      observer?.observe(message);
       cleanup = () => {
+        observer?.disconnect();
         clearHold();
         window.clearInterval(timer);
         bestDialog?.remove();

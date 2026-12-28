@@ -15,7 +15,32 @@ type ManagedWindow = {
   minimized: boolean;
   z: number;
   opener: HTMLElement | null;
+  cancelGesture?: (area?: Pick<Bounds, 'width' | 'height'>) => boolean;
 };
+
+export function tileBounds(count: number, width: number, height: number, direction: Parameters<WindowManager['tile']>[0]): Bounds[] {
+  if (!count) return [];
+  const vertical = direction === 'vertical';
+  const length = vertical ? width : height;
+  const crossLength = vertical ? height : width;
+  const perGroup = Math.min(count, Math.max(1, Math.floor(length / (vertical ? 240 : 140))));
+  const groups = Math.ceil(count / perGroup);
+  const minimum = Math.min(crossLength, vertical ? 140 : 240);
+  const overlap = groups * minimum > crossLength;
+  return Array.from({ length: count }, (_, i) => {
+    const group = Math.floor(i / perGroup);
+    const slot = i % perGroup;
+    const slots = Math.min(perGroup, count - group * perGroup);
+    const start = Math.round(slot * length / slots);
+    const size = Math.round((slot + 1) * length / slots) - start;
+    const crossStart = overlap
+      ? Math.round(group * (crossLength - minimum) / (groups - 1))
+      : Math.round(group * crossLength / groups);
+    const crossSize = overlap ? minimum : Math.round((group + 1) * crossLength / groups) - crossStart;
+    return vertical ? { x: start, y: crossStart, width: size, height: crossSize }
+      : { x: crossStart, y: start, width: crossSize, height: size };
+  });
+}
 
 export function createWindowManager(opts: {
   layer: HTMLElement;
@@ -45,6 +70,7 @@ export function createWindowManager(opts: {
     const { width, height } = areaSize();
     const full = opts.phone || entry.maximized;
     entry.frame.classList.toggle('maximized', full);
+    entry.titleBar.style.setProperty('--title-left-clip', `${full ? 0 : Math.max(0, -entry.bounds.x)}px`);
     Object.assign(entry.frame.style, {
       left: `${full ? 0 : entry.bounds.x}px`, top: `${full ? 0 : entry.bounds.y}px`,
       width: `${full ? width : entry.bounds.width}px`, height: `${full ? height : entry.bounds.height}px`,
@@ -53,11 +79,12 @@ export function createWindowManager(opts: {
     entry.maximize?.setAttribute('title', entry.maximized ? 'Restore' : 'Maximize');
   };
   const clamp = (entry: ManagedWindow, fullyInside = false) => {
+    if (entry.maximized) { paint(entry); return; }
     const area = areaSize();
     const b = entry.bounds;
-    b.width = Math.min(b.width, Math.max(0, area.width - 16));
-    b.height = Math.min(b.height, Math.max(0, area.height - 16));
-    b.x = Math.max(48 - b.width, Math.min(b.x, area.width - (fullyInside ? b.width : 48)));
+    if (b.width > area.width) b.width = Math.max(0, area.width - 16);
+    if (b.height > area.height) b.height = Math.max(0, area.height - 16);
+    b.x = Math.max(Math.min(120, b.width) - b.width, Math.min(b.x, area.width - (fullyInside ? b.width : 48)));
     b.y = Math.max(0, Math.min(b.y, Math.max(0, area.height - (fullyInside ? b.height : 24))));
     paint(entry);
   };
@@ -179,11 +206,12 @@ export function createWindowManager(opts: {
       }
       const offset = 24 * openOffset;
       if (originX + offset + width > area.width || 24 + offset + height > area.height) openOffset = 0;
+      const opener = document.activeElement;
       const entry: ManagedWindow = {
         spec, route: spec.route, frame, titleBar, title, maximize,
         bounds: place && !opts.phone ? { ...place } : { x: Math.min(originX + 24 * openOffset, Math.max(0, area.width - width - 8)), y: Math.min(24 * (openOffset + 1), Math.max(0, area.height - height - 8)), width, height },
         maximized: false, minimized: false, z: 0,
-        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+        opener: opener instanceof HTMLElement && opener !== document.body ? opener : null,
       };
       if (!place) openOffset += 1;
       const host: AppHost = {
@@ -225,13 +253,16 @@ export function createWindowManager(opts: {
         });
         const gesture = (handle: HTMLElement, edge?: ResizeEdge) => {
           handle.addEventListener('pointerdown', event => {
-            if (event.button !== 0 || entry.maximized || (event.target instanceof Element && event.target.closest('button'))) return;
+            if (event.button !== 0 || entry.maximized || entry.cancelGesture || (event.target instanceof Element && event.target.closest('button'))) return;
             event.preventDefault();
             wm.focus(key);
             const start = { ...entry.bounds };
+            const startArea = areaSize();
             handle.setPointerCapture(event.pointerId);
             const move = (next: PointerEvent) => {
               if (next.pointerId !== event.pointerId) return;
+              const area = areaSize();
+              if (cancel(area)) return;
               const dx = next.clientX - event.clientX;
               const dy = next.clientY - event.clientY;
               if (!edge) {
@@ -240,7 +271,6 @@ export function createWindowManager(opts: {
                 clamp(entry);
                 return;
               }
-              const area = areaSize();
               const west = edge.includes('w'), north = edge.includes('n');
               if (west || edge.includes('e')) {
                 const min = Math.min(240, area.width);
@@ -256,14 +286,18 @@ export function createWindowManager(opts: {
               }
               paint(entry);
             };
-            const end = (next: PointerEvent) => {
-              if (next.pointerId !== event.pointerId) return;
+            const cancel = (area?: typeof startArea) => {
+              if (area && area.width === startArea.width && area.height === startArea.height) return false;
+              entry.cancelGesture = undefined;
               handle.removeEventListener('pointermove', move);
               handle.removeEventListener('pointerup', end);
               handle.removeEventListener('pointercancel', end);
               handle.removeEventListener('lostpointercapture', end);
               if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+              return true;
             };
+            const end = (next: PointerEvent) => { if (next.pointerId === event.pointerId) cancel(); };
+            entry.cancelGesture = cancel;
             handle.addEventListener('pointermove', move);
             handle.addEventListener('pointerup', end);
             handle.addEventListener('pointercancel', end);
@@ -291,14 +325,19 @@ export function createWindowManager(opts: {
       windows.delete(key);
       const hidden = desktopHidden.indexOf(key);
       if (hidden !== -1) desktopHidden.splice(hidden, 1);
+      entry.cancelGesture?.();
       entry.frame.remove();
       try { entry.spec.destroy?.(); }
       finally {
         if (focused === key) {
           const opener = entry.opener?.isConnected ? entry.opener : null;
           const next = nextFocus(opts.phone ? opener : null);
-          if (opener && (opts.phone || !next)) opener.focus({ preventScroll: true });
-          if (!opener || document.activeElement !== opener) {
+          let restored = false;
+          if (opener && (opts.phone || !next || next.frame.contains(opener)) && opener.getClientRects().length) {
+            opener.focus({ preventScroll: true });
+            restored = document.activeElement === opener;
+          }
+          if (!restored) {
             if (next) firstFocus(next);
             else opts.area.focus({ preventScroll: true });
           }
@@ -326,7 +365,7 @@ export function createWindowManager(opts: {
       const entry = windows.get(key);
       if (!entry?.spec.resizable || opts.phone) return;
       entry.maximized = !entry.maximized;
-      paint(entry);
+      if (entry.maximized) paint(entry); else clamp(entry, true);
       if (focused === key) emit();
       wm.focus(key);
     },
@@ -369,12 +408,9 @@ export function createWindowManager(opts: {
       if (opts.phone) return;
       const visible = [...windows.values()].filter(entry => !entry.minimized);
       const { width, height } = areaSize();
-      const vertical = direction === 'vertical';
-      const length = vertical ? width : height;
+      const bounds = tileBounds(visible.length, width, height, direction);
       visible.forEach((entry, i) => {
-        const start = Math.round(i * length / visible.length);
-        const size = Math.round((i + 1) * length / visible.length) - start;
-        entry.bounds = vertical ? { x: start, y: 0, width: size, height } : { x: 0, y: start, width, height: size };
+        entry.bounds = bounds[i]!;
         entry.maximized = false;
         paint(entry);
       });
@@ -387,22 +423,28 @@ export function createWindowManager(opts: {
   };
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !focused) return;
-    if (document.querySelector('[aria-modal="true"]')) return;
-    if (event.target instanceof Element) {
-      if (event.target.closest('.train-strip, [role="menu"]')) return;
-      const details = event.target.closest<HTMLDetailsElement>('.media-menu details[open]');
-      if (details) {
-        event.preventDefault();
-        details.open = false;
-        details.querySelector<HTMLElement>('summary')?.focus();
-        return;
-      }
-      if (event.target.closest('input:not([readonly]), textarea:not([readonly]), select, [contenteditable="true"]')) return;
+    if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const details = target.closest<HTMLDetailsElement>('.media-menu details[open]');
+    if (details) {
+      event.preventDefault();
+      details.open = false;
+      details.querySelector<HTMLElement>('summary')?.focus();
+      return;
     }
+    if (target.closest('.train-strip, [role="menu"], input:not([readonly]), textarea:not([readonly]), select, [contenteditable="true"]')) return;
+    if (target !== document.body && target !== opts.area && !windows.get(focused)?.frame.contains(target)) return;
     event.preventDefault();
     wm.close(focused);
   });
-  const resize = () => { for (const entry of windows.values()) clamp(entry, true); };
+  const resize = () => {
+    const area = areaSize();
+    for (const entry of windows.values()) {
+      entry.cancelGesture?.(area);
+      clamp(entry, true);
+    }
+  };
   window.addEventListener('resize', resize);
   // The strip can change the work area without resizing the browser.
   new ResizeObserver(resize).observe(opts.area);

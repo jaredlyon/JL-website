@@ -40,7 +40,8 @@ export const galleryApp: AppFactory = key => {
         <div class="gallery-stage"><div class="gallery-piece"></div></div>
         <p class="gallery-credit"></p>`;
       const [prev, next, copy, full] = root.querySelectorAll<HTMLButtonElement>('.gallery-toolbar button');
-      const [copyItem, fullItem, closeItem] = root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+      const items = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+      const [copyItem, fullItem, closeItem] = items;
       const menu = root.querySelector('details')!;
       const picker = root.querySelector('select')!;
       const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
@@ -53,12 +54,17 @@ export const galleryApp: AppFactory = key => {
       const mount = () => {
         const { slug } = PIECES[index];
         const note = notes[slug];
-        const say = (line?: string) => {
-          credit.innerHTML = [note?.credit, !host.reducedMotion && note?.hint, line].filter(Boolean).join(' ');
+        let fallback = false, line = '';
+        const caption = () => {
+          credit.innerHTML = [note?.credit, !fallback && !host.reducedMotion && note?.hint, line].filter(Boolean).join(' ');
           credit.hidden = !credit.innerHTML;
         };
-        say();
-        piece = mountGalleryPiece(stage, slug, { still: host.reducedMotion, sound: 'button', say });
+        caption();
+        piece = mountGalleryPiece(stage, slug, {
+          still: host.reducedMotion, sound: 'button',
+          say(next) { line = next; caption(); },
+          onFallback(showing) { fallback = showing; if (showing) line = ''; caption(); },
+        });
       };
       const resetCopy = () => {
         window.clearTimeout(copiedTimer);
@@ -109,6 +115,15 @@ export const galleryApp: AppFactory = key => {
       full.addEventListener('waffle:gallery-exit', () => {
         fullScreen = false;
         mount();
+      });
+      menu.addEventListener('keydown', event => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        menu.open = true;
+        const current = items.findIndex(item => item === event.target);
+        if (event.key === 'Home') items[0].focus();
+        else if (event.key === 'End' || (event.key === 'ArrowUp' && current === -1)) items[items.length - 1].focus();
+        else items[(current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
       });
       copyItem.addEventListener('click', () => { menu.open = false; menu.querySelector('summary')?.focus(); void copyLink(); });
       fullItem.addEventListener('click', () => { menu.open = false; enterFullScreen(); });

@@ -8,8 +8,11 @@ const savers: Array<[SaverId, string]> = [['off', '(None)'], ['pond', 'Koi Pond'
 const waits = [1, 2, 5, 10] as const;
 /** Neowise is the reward for finding every secret, so it stays out of the list until then. */
 const unlocked = () => backgrounds.filter(([id]) => id !== 'neowise' || eggs.count() === eggs.total);
+let applied = DEFAULT_DISPLAY;
+let unsaved = false;
 
 export function readDisplay(): DisplaySettings {
+  if (unsaved) return { ...applied };
   const settings = { ...DEFAULT_DISPLAY };
   try {
     const scheme = schemes.find(([id]) => id === localStorage.getItem('waffle.scheme'));
@@ -21,11 +24,12 @@ export function readDisplay(): DisplaySettings {
     if (background) settings.background = background[0];
     if (saver) settings.saver = saver[0];
     if (minutes) settings.saverMinutes = minutes;
-  } catch { /* Use defaults when storage is blocked. */ }
+  } catch { return { ...applied }; }
   return settings;
 }
 
 export function applyDisplay(s: DisplaySettings): void {
+  applied = { ...s };
   const html = document.documentElement;
   for (const name of [...html.classList]) if (name.startsWith('scheme-') || name.startsWith('bg-')) html.classList.remove(name);
   html.classList.add(`scheme-${s.scheme}`, `bg-${s.background}`);
@@ -34,7 +38,8 @@ export function applyDisplay(s: DisplaySettings): void {
     localStorage.setItem('waffle.wallpaper', s.background);
     localStorage.setItem('waffle.saver', s.saver);
     localStorage.setItem('waffle.saverMinutes', String(s.saverMinutes));
-  } catch { /* The current desktop still reflects the user's selection. */ }
+    unsaved = false;
+  } catch { unsaved = true; }
   window.dispatchEvent(new Event('waffle:display'));
 }
 
@@ -47,8 +52,6 @@ export const displayApp: AppFactory = key => {
       const choices = unlocked();
       const body = document.createElement('div');
       body.className = 'display-properties';
-      body.setAttribute('role', 'dialog');
-      body.setAttribute('aria-label', 'Display Properties');
       const tabs = document.createElement('menu');
       tabs.setAttribute('role', 'tablist');
       tabs.setAttribute('aria-label', 'Display settings');
@@ -176,11 +179,6 @@ export const displayApp: AppFactory = key => {
       }
       body.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !event.ctrlKey) { event.preventDefault(); event.stopPropagation(); host.close(); }
-        if (event.key !== 'Tab') return;
-        const focusable = [...body.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), [role="listbox"]')].filter(element => element.tabIndex >= 0 && !element.closest('[hidden]'));
-        const first = focusable[0]; const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       });
       body.append(tabs, page, buttons);
       chooseTab(0); updatePreview(); updateSaver();

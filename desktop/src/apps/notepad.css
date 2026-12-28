@@ -15,4 +15,3 @@
 .notepad-app .media-menu label { margin-inline-start: auto; margin-inline-end: 4px; }
 html.phone .notepad-app :is(summary, .media-menu label, [role='menuitem']) { min-height: 40px; }
 html.phone .notepad-app summary { display: grid; align-items: center; }
-html.phone .notepad-app > textarea { font-size: 16px; }

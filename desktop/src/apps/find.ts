@@ -3,8 +3,9 @@ import { keyForPath } from '../router';
 import { FILMS } from '../data/films';
 import { PHOTOS } from '../data/photos';
 import { PIECES } from '../data/pieces';
-import { renderDetailsRows, type DetailsRow } from './explorer';
-import { DOC_NAMES } from './wordpad';
+import { PROJECT_MEDIA } from '../data/project-media';
+import { EXPLORER_FOLDERS, renderDetailsRows, type DetailsRow } from './explorer';
+import { appendProfile, DOC_NAMES } from './wordpad';
 import './docs.css';
 
 function searchEntries(content: Content) {
@@ -14,11 +15,21 @@ function searchEntries(content: Content) {
   };
   const docs = [...content.docs.values()];
   const location = 'C:\\My Documents';
-  const folderNames: Readonly<Record<string, string>> = { projects: 'My Projects', fun: 'Hobbies', archive: 'Archive', work: DOC_NAMES.work, school: DOC_NAMES.school };
+  const folderNames: Readonly<Record<string, string>> = { work: DOC_NAMES.work, school: DOC_NAMES.school };
+  for (const [key, { title, address }] of Object.entries(EXPLORER_FOLDERS)) {
+    const slug = key.slice(7);
+    add(title, 'folder', key, address.slice(0, address.lastIndexOf('\\')), content.dirs.get(slug)?.date ?? '', slug, '');
+  }
   for (const [slug, title] of Object.entries(DOC_NAMES)) {
-    const parts = docs.filter(doc => doc.slug === slug || doc.slug.startsWith(`${slug}/`)
-      || slug === 'resume' && (doc.slug.startsWith('work/') || doc.slug.startsWith('school/') || doc.slug === 'skills'));
-    add(`${title}.doc`, 'doc', `doc:${slug}`, location, '', slug, parts.map(doc => doc.node.textContent).join('\n'));
+    let text: string;
+    if (slug === 'about' || slug === 'resume') {
+      const page = document.createElement('div');
+      appendProfile(page, content, slug);
+      text = Array.from(page.children, node => node.textContent).join('\n');
+    } else {
+      text = docs.filter(doc => doc.slug.startsWith(`${slug}/`)).map(doc => doc.node.textContent).join('\n');
+    }
+    add(`${title}.doc`, 'doc', `doc:${slug}`, location, '', slug, text);
   }
   for (const doc of docs) {
     if (Object.hasOwn(DOC_NAMES, doc.slug)) continue;
@@ -26,8 +37,9 @@ function searchEntries(content: Content) {
     if (!key) continue;
     const parts = doc.slug.split('/');
     const file = `${parts.pop()}.doc`;
-    add(file, 'doc', key, [location, ...parts.map(part => folderNames[part] ?? part)].join('\\'), doc.date ?? '',
-      `${doc.title}\n${doc.path}`, doc.node.textContent ?? '');
+    const address = EXPLORER_FOLDERS[`folder:${parts.join('/')}`]?.address ?? [location, ...parts.map(part => folderNames[part] ?? part)].join('\\');
+    add(file, 'doc', key, address, doc.date ?? '', `${doc.title}\n${doc.path}`,
+      `${doc.node.textContent ?? ''}\n${PROJECT_MEDIA[doc.slug]?.caption ?? ''}`);
   }
   for (const photo of PHOTOS) add(photo.title, 'photos', `photos#${photo.slug}`, 'Photos', photo.when, photo.slug, photo.alt);
   for (const film of FILMS) add(film.title, 'mediaplayer', `films#${film.slug}`, 'Media Player', String(film.year), film.slug, `${film.about}\n${film.roles.join('\n')}`);
@@ -59,7 +71,7 @@ export const findApp: AppFactory = (key, content) => {
           return;
         }
         const matches = entries.filter(entry => (!name || entry.terms.includes(name)) && (!text || entry.text.includes(text)));
-        status.textContent = `${matches.length} file(s) found`;
+        status.textContent = `${matches.length} item(s) found`;
         renderDetailsRows(body, matches, { singleClick: host.phone, open: entry => host.open(entry.key) });
       });
       form.addEventListener('reset', () => {

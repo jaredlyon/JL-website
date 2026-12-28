@@ -55,6 +55,7 @@ export const filmsApp: AppFactory = key => {
         frame = undefined;
         poster.hidden = play.hidden = false;
         stop.disabled = true;
+        watch.textContent = 'Watch on YouTube';
         if (restoreFocus) play.focus();
       };
       const moveTab = (index: number) => {
@@ -135,6 +136,7 @@ export const filmsApp: AppFactory = key => {
         poster.hidden = play.hidden = true;
         screen.append(frame);
         stop.disabled = false;
+        watch.textContent = 'Not playing? Watch on YouTube';
         stop.focus({ preventScroll: true });
         host.setRoute(`/films/${film.slug}`);
       });

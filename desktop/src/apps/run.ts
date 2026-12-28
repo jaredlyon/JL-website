@@ -45,6 +45,11 @@ export const runApp: AppFactory = key => {
         list.append(option);
       }
       input.addEventListener('input', () => { ok.disabled = !input.value.trim(); });
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        host.close();
+      });
       root.querySelector('.run-cancel')!.addEventListener('click', () => host.close());
       root.addEventListener('submit', event => {
         event.preventDefault();

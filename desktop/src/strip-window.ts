@@ -39,9 +39,11 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   statusBar.append(statusText, credit);
   root.append(titleBar, body, statusBar);
   const phone = document.documentElement.classList.contains('phone');
-  let collapsed = false;
-  try { collapsed = !phone && localStorage.getItem('waffle.stripCollapsed') === 'true'; }
-  catch { /* The strip still works without storage. */ }
+  let collapsed = !phone && window.innerHeight < 620;
+  try {
+    const saved = localStorage.getItem('waffle.stripCollapsed');
+    if (saved !== null) collapsed = !phone && saved === 'true';
+  } catch { /* The strip still works without storage. */ }
   const applyCollapsed = () => {
     body.hidden = collapsed;
     root.classList.toggle('collapsed', collapsed);
@@ -59,6 +61,7 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   let view: FeedView | undefined;
   const pacificTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', hour12: true });
   const updateStatus = () => {
+    if (document.hidden) return;
     if (opts.mode === 'demo') { statusText.textContent = 'Demo: scripted trains, not live'; return; }
     switch (view?.state) {
       case 'live': {
@@ -84,9 +87,11 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   updateStatus();
   const strip = mountStrip(body, { ...opts, slow: () => collapsed, onStatus(next) { view = next; updateStatus(); } });
   const clock = window.setInterval(updateStatus, 5000);
+  document.addEventListener('visibilitychange', updateStatus);
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     window.clearInterval(clock);
+    document.removeEventListener('visibilitychange', updateStatus);
     strip.destroy();
   });
 }

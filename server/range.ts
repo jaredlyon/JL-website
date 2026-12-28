@@ -10,7 +10,8 @@ export async function withRange(request: Request, asset: Response): Promise<Resp
   const headers = new Headers(asset.headers);
   headers.set('accept-ranges', 'bytes');
   headers.delete('content-encoding');
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
+  // No validator check is made here, so a conditional range gets the full representation.
+  const range = request.headers.has('if-range') ? null : /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
   if (!range || (range[1] === '' && range[2] === '')) return new Response(asset.body, { headers });
   // The asset server sends no content-length, so the size comes from the body itself (under 20 MB).
   const body = await asset.arrayBuffer();

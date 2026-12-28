@@ -6,8 +6,10 @@ import './contact.css';
 
 const ENDPOINT = 'https://feed.jaredalyon.dev/v1/contact';
 const RECIPIENT = 'jaredalyon@gmail.com';
+const DRAFT_KEY = 'waffle.contactDraft';
+const SEND_AFTER = 3200;
 const LIMITS = { name: 80, email: 200, subject: 150, message: 5000 };
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL = /^[^\s@<>,;:"\\]+@[^\s@<>,;:"\\]+\.[^\s@<>,;:"\\]+$/;
 
 export const contactApp: AppFactory = (key, content) => {
   if (key !== 'contact') return null;
@@ -66,6 +68,22 @@ export const contactApp: AppFactory = (key, content) => {
       const website = root.querySelector<HTMLInputElement>('[name="website"]')!;
       const fields = { name, email, subject, message };
       type Field = keyof typeof fields;
+      const fieldNames = Object.keys(fields) as Field[];
+
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<Record<Field, unknown>> | null;
+        for (const key of fieldNames) {
+          const value = draft?.[key];
+          if (typeof value === 'string') fields[key].value = value;
+        }
+      } catch { /* The form still works without storage. */ }
+      const saveDraft = () => {
+        const draft = { name: name.value, email: email.value, subject: subject.value, message: message.value };
+        try {
+          if (Object.values(draft).some(Boolean)) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+          else sessionStorage.removeItem(DRAFT_KEY);
+        } catch { /* The form still works without storage. */ }
+      };
 
       const setError = (key: Field, text: string) => {
         const hint = root.querySelector<HTMLElement>(`#contact-${key}-error`)!;
@@ -74,8 +92,8 @@ export const contactApp: AppFactory = (key, content) => {
         if (text) fields[key].setAttribute('aria-invalid', 'true');
         else fields[key].removeAttribute('aria-invalid');
       };
-      for (const key of Object.keys(fields) as Field[]) {
-        fields[key].addEventListener('input', () => setError(key, ''));
+      for (const key of fieldNames) {
+        fields[key].addEventListener('input', () => { setError(key, ''); saveDraft(); });
       }
 
       const copy = async (field: HTMLInputElement | HTMLTextAreaElement, copied: string) => {
@@ -96,13 +114,13 @@ export const contactApp: AppFactory = (key, content) => {
 
       form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (send.disabled) return;
+        if (send.disabled || lifetime.signal.aborted) return;
         const draft = {
           name: name.value.trim(), email: email.value.trim(), subject: subject.value.trim(), message: message.value.trim(),
-          website: website.value, elapsed: Math.round(performance.now() - openedAt),
+          website: website.value,
         };
         let firstInvalid: Field | undefined;
-        for (const key of Object.keys(fields) as Field[]) {
+        for (const key of fieldNames) {
           const error = fields[key].value.length > LIMITS[key] ? `Use at most ${LIMITS[key]} characters.`
             : key === 'email' && !EMAIL.test(draft.email) ? 'Enter a valid email address.'
             : key === 'message' && draft.message.length < 10 ? 'Write at least 10 characters.' : '';
@@ -118,12 +136,25 @@ export const contactApp: AppFactory = (key, content) => {
         send.disabled = true;
         for (const field of Object.values(fields)) field.readOnly = true;
         status.textContent = 'Sending…';
+        const remaining = SEND_AFTER - (performance.now() - openedAt);
+        if (remaining > 0) {
+          await new Promise<void>(resolve => {
+            const cancel = () => { window.clearTimeout(timer); resolve(); };
+            const timer = window.setTimeout(() => {
+              lifetime.signal.removeEventListener('abort', cancel);
+              resolve();
+            }, Math.ceil(remaining));
+            lifetime.signal.addEventListener('abort', cancel, { once: true });
+          });
+        }
+        if (lifetime.signal.aborted) return;
+
         let result = 0;
         try {
           const response = await fetch(ENDPOINT, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(draft),
+            body: JSON.stringify({ ...draft, elapsed: Math.round(performance.now() - openedAt) }),
             signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15_000)]),
           });
           result = response.status;
@@ -134,6 +165,7 @@ export const contactApp: AppFactory = (key, content) => {
 
         if (result === 204) {
           form.reset();
+          saveDraft();
           status.textContent = 'Sent';
           void messageBox({ title: 'Outlook Express', text: 'Your message has been sent.' });
         } else {

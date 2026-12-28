@@ -48,8 +48,9 @@ export function mountCalendar(clock: HTMLButtonElement): void {
     }
     const view = new Date();
     view.setDate(1);
-    const render = () => {
-      const today = new Date();
+    let renderedDay: string;
+    const render = (today = new Date()) => {
+      renderedDay = today.toDateString();
       const year = view.getFullYear();
       const month = view.getMonth();
       const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
@@ -69,8 +70,13 @@ export function mountCalendar(clock: HTMLButtonElement): void {
     render();
 
     const listeners = new AbortController();
+    const checkDay = window.setInterval(() => {
+      const today = new Date();
+      if (today.toDateString() !== renderedDay) render(today);
+    }, 30_000);
     const close = (restore = true) => {
       hide = undefined;
+      window.clearInterval(checkDay);
       listeners.abort();
       popup.remove();
       clock.setAttribute('aria-expanded', 'false');

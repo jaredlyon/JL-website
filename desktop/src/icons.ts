@@ -72,6 +72,7 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     { label: 'Recycle Bin', icon: 'recycle-full', key: 'recycle', home: ['br', 0, 0] },
     { label: 'Photos', icon: 'photos', key: 'photos', home: ['bl', 2, 1] },
     { label: 'Media Player', icon: 'mediaplayer', key: 'films', home: ['bl', 2, 0] },
+    { label: 'System Monitor', icon: 'sysmon', key: 'sysmon', home: ['bl', 3, 0] },
   ];
   let shortcuts = baseShortcuts;
   root.setAttribute('role', 'group');
@@ -166,8 +167,20 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
         if (wm.phone || event.button !== 0) return;
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: button.offsetLeft, top: button.offsetTop, moved: false };
       });
+      const end = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const moved = drag.moved;
+        drag = null;
+        button.classList.remove('dragging');
+        if (!moved) return;
+        if (event.type === 'pointerup') {
+          dragged = true; // swallow the click that ends a drag
+          savePlace(index, event.clientX, event.clientY);
+        } else arrange();
+      };
       button.addEventListener('pointermove', event => {
         if (!drag || event.pointerId !== drag.id) return;
+        if (event.buttons === 0) { end(event); return; }
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) < 5) return;
@@ -175,15 +188,6 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
         button.style.left = `${drag.left + dx}px`;
         button.style.top = `${drag.top + dy}px`;
       });
-      const end = (event: PointerEvent) => {
-        if (!drag || event.pointerId !== drag.id) return;
-        const moved = drag.moved;
-        drag = null;
-        button.classList.remove('dragging');
-        if (!moved) return;
-        dragged = true; // swallow the click that ends a drag
-        if (event.type === 'pointerup') savePlace(index, event.clientX, event.clientY); else arrange();
-      };
       button.addEventListener('pointerup', end);
       button.addEventListener('pointercancel', end);
       button.addEventListener('focus', () => select(index));

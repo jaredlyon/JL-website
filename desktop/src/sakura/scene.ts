@@ -30,12 +30,11 @@ const glyphs = (s: string) => Array.from(s, L);
 
 // ---- the cells on show: any window onto the panel's grid, beyond its edges too -------------
 export interface Tree { letters: Uint8Array; rgb: Uint8Array; col: number; row: number; cols: number; rows: number }
-const tree: Tree = { letters: new Uint8Array(0), rgb: new Uint8Array(0), col: 0, row: 0, cols: 0, rows: 0 };
-export function view(col: number, row: number, cols: number, rows: number) {
-  Object.assign(tree, { letters: new Uint8Array(cols * rows), rgb: new Uint8Array(cols * rows), col, row, cols, rows });
+export function view(col: number, row: number, cols: number, rows: number): Tree {
+  return { letters: new Uint8Array(cols * rows), rgb: new Uint8Array(cols * rows), col, row, cols, rows };
 }
 /** Writes a cell; `behind` leaves whatever is already there. */
-function put(col: number, row: number, letter: number, ink: number, behind = false) {
+function put(tree: Tree, col: number, row: number, letter: number, ink: number, behind = false) {
   const c = col - tree.col, r = row - tree.row;
   if (c < 0 || c >= tree.cols || r < 0 || r >= tree.rows) return;
   const i = r * tree.cols + c;
@@ -89,13 +88,13 @@ const KNOTS = glyphs('/\\/\\il]:');
 const TIP = glyphs('#8@%');
 const TIP_PX = 16; // the growing end is white-hot this far back
 
-function wood(col: number, row: number, letter: number, shade: number, stage: number, reach: number) {
+function wood(tree: Tree, col: number, row: number, letter: number, shade: number, stage: number, reach: number) {
   if (reach > stage) return;
-  if (stage - reach < TIP_PX) put(col, row, pick(TIP, rand(col, row)), GREY + 5 + (stage - reach < 10 ? 1 : 0));
-  else put(col, row, letter, WOOD + clip(Math.round(shade), 0, 5));
+  if (stage - reach < TIP_PX) put(tree, col, row, pick(TIP, rand(col, row)), GREY + 5 + (stage - reach < 10 ? 1 : 0));
+  else put(tree, col, row, letter, WOOD + clip(Math.round(shade), 0, 5));
 }
 
-function branches(_t: number, stage: number, wind: Wind): Tree {
+function branches(tree: Tree, stage: number, wind: Wind) {
   tree.letters.fill(0);
   for (const b of buds) {
     const from = b.parent < 0 ? { col: FORK_C + clip((b.col - FORK_C) * 0.3, -6, 5), row: FORK_R + 3 } : buds[b.parent];
@@ -108,7 +107,7 @@ function branches(_t: number, stage: number, wind: Wind): Tree {
       const reach = reachOf(c, r);
       if (reach > stage) break;
       const at = Math.round(c + wind(c, r));
-      for (let w = -half; w <= half; w++) wood(at + w, Math.round(r), slope, 0.6 + b.width * 0.7, stage, reach);
+      for (let w = -half; w <= half; w++) wood(tree, at + w, Math.round(r), slope, 0.6 + b.width * 0.7, stage, reach);
     }
   }
   for (let row = FORK_R; row < BASE_R; row++) {
@@ -123,16 +122,15 @@ function branches(_t: number, stage: number, wind: Wind): Tree {
       // the bark's grain: straight cords, broken by knots down the middle
       const letter = h < 0.34 - 0.3 * u * u ? pick(KNOTS, h * 2.9) : rand(col, 77) < 0.55 ? BAR : COLON;
       const shade = 3.2 - 1.7 * (u - 0.25) ** 2 + (h - 0.5) - 1.8 * smooth((row - 114) / 6);
-      wood(Math.round(col + wind(col, row)), row, letter, shade, stage, (BASE_R - row) * 6 + 14 * u * u);
+      wood(tree, Math.round(col + wind(col, row)), row, letter, shade, stage, (BASE_R - row) * 6 + 14 * u * u);
     }
   }
   // roots, spreading into the dark
   for (let d = -17; d <= 17; d++) {
     const far = Math.abs(d) / 17, h = rand(d, 991);
-    if (h > far * 0.4) wood(85 + d, BASE_R, h < 0.7 ? DASH : COLON, 2 - 2 * far, stage, 60 * far);
-    if (h < 0.75 && far > 0.25) wood(85 + Math.round(d * 1.15), BASE_R + 1, d < 0 ? SLASH : BACK, 1.6 - 1.6 * far, stage, 70 * far);
+    if (h > far * 0.4) wood(tree, 85 + d, BASE_R, h < 0.7 ? DASH : COLON, 2 - 2 * far, stage, 60 * far);
+    if (h < 0.75 && far > 0.25) wood(tree, 85 + Math.round(d * 1.15), BASE_R + 1, d < 0 ? SLASH : BACK, 1.6 - 1.6 * far, stage, 70 * far);
   }
-  return tree;
 }
 
 // ---- blossom -------------------------------------------------------------------------------
@@ -144,7 +142,7 @@ function unfold(stage: number) {
   return (b: Bud) => clip((stage - b.reach) / UNFOLD, 0, 1);
 }
 
-function flowers(_tree: Tree, bloom: (b: Bud) => number, wind: Wind) {
+function flowers(tree: Tree, bloom: (b: Bud) => number, wind: Wind) {
   buds.forEach((b, n) => {
     const open = bloom(b);
     if (open <= 0) return;
@@ -157,8 +155,8 @@ function flowers(_tree: Tree, bloom: (b: Bud) => number, wind: Wind) {
         const tone = clip(b.tone + (h - 0.5) * 3 - dy * 0.5 + 0.9 - 2.2 * ((dx / rx) ** 2 + (dy / ry) ** 2) ** 2, 0, 9);
         const letter = pick(tone > 6.8 ? PALE : tone > 2 ? ROSE : DEEP, g);
         // a bud is grey, whitens, then takes its colour
-        if (open < 0.55) put(at + dx, b.row + dy, letter, GREY + clip(Math.round(2.4 + 5 * open + h), 2, 6));
-        else put(at + dx, b.row + dy, letter, PINK + Math.round(tone));
+        if (open < 0.55) put(tree, at + dx, b.row + dy, letter, GREY + clip(Math.round(2.4 + 5 * open + h), 2, 6));
+        else put(tree, at + dx, b.row + dy, letter, PINK + Math.round(tone));
       }
     }
   });
@@ -200,7 +198,7 @@ export function petal(id: number, t: number) {
   return { col, row: from.row + speed * fall, start, age, fall, rest, seed };
 }
 
-function sparks(_tree: Tree, t: number) {
+function sparks(tree: Tree, t: number) {
   for (let id = 0; id < PETALS; id++) {
     const p = petal(id, t);
     if (!p) continue;
@@ -208,10 +206,10 @@ function sparks(_tree: Tree, t: number) {
     const tone = 3 + Math.floor(6 * rand(seed, 11));
     const ink = rest > 0.5 ? FALLEN + 3 - clip(Math.floor((rest - 0.5) / 0.48), 0, 3) : PINK + (age < 0.25 ? 1 : tone);
     const spin = Math.floor(fall * 5) + seed % 7; // it tumbles until it lands
-    put(col, row, pick(BODY, rand(seed, spin)), ink);
+    put(tree, col, row, pick(BODY, rand(seed, spin)), ink);
     const shape = rand(seed + 1, spin);
-    if (shape < 0.55) put(col + (shape < 0.28 ? -1 : 1), row, pick(EDGE, shape / 0.55), ink);
-    if (shape > 0.4 && shape < 0.7) put(col, row - 1, pick(BODY, (shape - 0.4) / 0.3), ink);
+    if (shape < 0.55) put(tree, col + (shape < 0.28 ? -1 : 1), row, pick(EDGE, shape / 0.55), ink);
+    if (shape > 0.4 && shape < 0.7) put(tree, col, row - 1, pick(BODY, (shape - 0.4) / 0.3), ink);
   }
 }
 
@@ -228,22 +226,22 @@ function twinkle(shown: Tree, t: number) {
       const glow = dawn * (k < 0.5 ? 0.35 + 0.65 * beat : 0.05 + 0.45 * rand(col, row) + 0.15 * beat);
       const ink = GREY + clip(Math.round(6 * glow), 0, 6);
       if (k < 0.07 && glow > 0.7) { // the brightest flare into a cross
-        put(col, row, PLUS, GREY + 6, true);
+        put(shown, col, row, PLUS, GREY + 6, true);
         for (const s of [-1, 1]) {
-          put(col + s, row, DASH, ink - 3, true);
-          put(col, row + s, BAR, ink - 3, true);
+          put(shown, col + s, row, DASH, ink - 3, true);
+          put(shown, col, row + s, BAR, ink - 3, true);
         }
-      } else put(col, row, glow > 0.6 ? STAR : DOT, ink, true);
+      } else put(shown, col, row, glow > 0.6 ? STAR : DOT, ink, true);
     }
   }
 }
 
 /** Everything at time t, in seconds since the piece appeared. The reel is cut at 20 s; here the
  *  tree grows once and then the wind, petals and stars carry on without a seam. */
-export function spring(t: number): Tree {
+export function spring(t: number, tree: Tree): Tree {
   const stage = growth(t);
   const wind = breeze(t);
-  const tree = branches(t, stage, wind);
+  branches(tree, stage, wind);
   const bloom = unfold(stage);
   flowers(tree, bloom, wind);
   sparks(tree, t);

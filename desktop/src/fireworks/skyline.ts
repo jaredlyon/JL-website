@@ -6,7 +6,7 @@
 import { hash, smooth } from '../jellyfish/scene';
 import { BEAT_MS, crown, nightOf } from '../sfmta/vendor/crown.js';
 import { sfClock } from '../sfmta/vendor/sftime.js';
-import { clamp, KIND, put, sheet, type RGB, type Sheet } from './marks';
+import { clamp, KIND, put, type RGB, type Sheet } from './marks';
 
 export const SHORE = 650; // y of the waterline, in the units of the reel's 720 x 732 panel
 const rnd = (a: number, b: number) => hash(a, b) / 4294967296;
@@ -14,12 +14,12 @@ const TAU = Math.PI * 2;
 const LEAF: RGB = [0.34, 0.56, 0.46], WARM: RGB = [1, 0.82, 0.55], COOL: RGB = [0.72, 0.86, 1], STEEL: RGB = [0.36, 0.5, 0.72], RED: RGB = [1, 0.2, 0.12], PALE: RGB = [0.95, 0.93, 0.86];
 export const ORANGE: RGB = [0.95, 0.33, 0.16]; // International Orange
 
-export const city: Sheet = sheet(4096);
-let hides: ((x: number, h: number) => boolean)[] = []; // what already stands in front, by x and height
+let drawing: Sheet | undefined; // scratch used only while raise() builds a skyline
+const hides: ((x: number, h: number) => boolean)[] = []; // what already stands in front, by x and height
 const inFront = (x: number, h: number) => hides.some(s => s(x, h));
 /** Heights are measured up from the water. */
 function mark(x: number, h: number, kind: number, size: number, angle: number, c: RGB, a: number) {
-  if (!inFront(x, h)) put(city, x, SHORE - h, kind, size, angle, c, a);
+  if (!inFront(x, h)) put(drawing!, x, SHORE - h, kind, size, angle, c, a);
 }
 function line(x0: number, h0: number, x1: number, h1: number, c: RGB, a: number, gap = 5.4) {
   const n = Math.max(1, Math.round(Math.hypot(x1 - x0, h1 - h0) / gap)), angle = Math.atan2(h0 - h1, x1 - x0);
@@ -40,10 +40,10 @@ function cable(x: number) {
   const slack = TOWERS.includes(l) && TOWERS.includes(r) ? top(x) - deck(x) - 5 : 9;
   return at(l) + (at(r) - at(l)) * u - slack * 4 * u * (1 - u);
 }
-let bayLights: { x: number; h: number }[] = [];
+export interface BayLight { x: number; h: number }
 function bayBridge(x0: number) {
   const from = Math.max(ENDS[2] + 0.01, x0 - 20);
-  bayLights = [];
+  const bayLights: BayLight[] = [];
   for (let x = from; x < ENDS[0]; x += 5.4) {
     line(x, cable(x), Math.min(ENDS[0], x + 5.4), cable(Math.min(ENDS[0], x + 5.4)), STEEL, 0.75);
     line(x, deck(x), x + 5.4, deck(x + 5.4), STEEL, 0.7);
@@ -60,6 +60,7 @@ function bayBridge(x0: number) {
   }
   if (ENDS[1] > x0) for (let h = 2; h < deck(ENDS[1]); h += 5) line(ENDS[1] - 9, h, ENDS[1] + 9, h, STEEL, 0.35, 5); // the anchorage
   if (x0 < ISLE) yerbaBuena(x0);
+  return bayLights;
 }
 
 export const ISLE = -598; // where Yerba Buena Island comes down to the water
@@ -170,8 +171,6 @@ function alcatraz() {
   hill(ROCK, 46, 19, 17, -1e4, 1e4, 0.12);
 }
 
-/** Red lights on high places: x, height, and how they blink (0 steady). */
-let beacons: [number, number, number][] = [];
 function sutroTower() {
   const x = 336, ground = 47, waist = 86, high = 112;
   for (const s of [-1, 0, 1]) {
@@ -182,13 +181,11 @@ function sutroTower() {
   hill(x + 14, 110, 50, 23, -1e4, 1e4, 0.2);
 }
 
-export let shores: [number, number] = [0, 0]; // the stretch of water that has a city behind it
 /** Raises the skyline between two x's. Nearest first: what is laid down hides what comes after. */
-export function raise(x0: number, x1: number) {
+export function raise(city: Sheet, x0: number, x1: number) {
+  drawing = city;
   city.count = 0;
-  hides = [];
-  shores = [x0, x1];
-  bayBridge(x0);
+  const bayLights = bayBridge(x0);
   ferryBuilding();
   salesforceTower();
   transamericaPyramid();
@@ -216,7 +213,9 @@ export function raise(x0: number, x1: number) {
     const k = rnd(Math.round(x * 5) + 9000, 5), town = x > 150 && x < 600 ? 1 : 0.4;
     if (k < 0.7 * town + 0.12) mark(x, 1.5 + 3 * rnd(Math.round(x), 6), KIND.dot, 2, 0, k < 0.2 ? COOL : k < 0.3 ? [1, 0.6, 0.25] : WARM, 0.75 * town + 0.1);
   }
-  beacons = [[CROWN.x, CROWN.high + 5, 0], [225, 110, 2.6], [368, 99, 3.1], [336, 113, 1.9], [330, 108, 2.3], [342, 108, 2.1], [640, 47, 2.8], [702, 47, 2.4], [191, 73, 3.4], ...TOWERS.map((x): [number, number, number] => [x, top(x) + 4, 0])];
+  drawing = undefined;
+  hides.length = 0;
+  return bayLights;
 }
 /** A crane at the Port of Oakland, off to the left. */
 function crane(x: number) {
@@ -226,8 +225,10 @@ function crane(x: number) {
   line(x - 5, 30, x + 3, 40, PALE, 0.42, 5);
 }
 
+/** Red lights on high places: x, height, and how they blink (0 steady). */
+const beacons = [[CROWN.x, CROWN.high + 5, 0], [225, 110, 2.6], [368, 99, 3.1], [336, 113, 1.9], [330, 108, 2.3], [342, 108, 2.1], [640, 47, 2.8], [702, 47, 2.4], [191, 73, 3.4], ...TOWERS.map(x => [x, top(x) + 4, 0])];
 /** The lights that never hold still: the Bay Lights, the crown of Salesforce Tower, beacons, Alcatraz's lamp. */
-export function lights(on: Sheet, t: number, ms: number) {
+export function lights(on: Sheet, t: number, ms: number, shores: [number, number], bayLights: BayLight[]) {
   for (const { x, h } of bayLights) { // slow shapes pass through 48,000 LEDs' worth of cable
     const v = Math.sin(x * 0.034 - t * 0.9) + Math.sin(x * 0.013 + h * 0.09 + t * 0.55) + 0.8 * Math.sin(h * 0.16 - t * 1.3 + x * 0.05);
     put(on, x, SHORE - h, KIND.dot, 2.1, 0, [0.93, 0.95, 1], 0.1 + 0.85 * smooth((v + 0.4) / 2.2));
@@ -245,8 +246,8 @@ export function lights(on: Sheet, t: number, ms: number) {
 
 const HULL: RGB = [0.5, 0.6, 0.75];
 /** A ferry crosses now and then, and small boats have come out to watch. */
-export function boats(on: Sheet, t: number) {
-  const [x0, x1] = shores, long = (x1 - x0 + 160) / 15, wait = t % (long + 45) - 6; // it is away for 45 s between crossings
+export function boats(on: Sheet, t: number, [x0, x1]: [number, number]) {
+  const long = (x1 - x0 + 160) / 15, wait = t % (long + 45) - 6; // it is away for 45 s between crossings
   if (wait > 0 && wait < long) {
     const x = x1 + 80 - 15 * wait, y = SHORE + 17 + 0.5 * Math.sin(t * 0.9);
     for (let i = -5; i <= 5; i++) put(on, x + i * 5.2, y + 3, KIND.bar, 4.8, 0, HULL, 0.9);

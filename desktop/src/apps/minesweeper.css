@@ -1,12 +1,13 @@
-.minesweeper-app { --mines-cell-size: 26px; --mine-ink: #000; --mine-shine: #fff; --flag-ink: #d00000; display: flex; flex-direction: column; align-items: center; color: var(--w-text); background: var(--w-face); }
+.minesweeper-app { --mines-cell-size: 26; --mines-cell: calc(var(--mines-cell-size) * 1px); --mines-scroll-min: calc(5 * var(--mines-cell) + 22px); --mine-ink: #000; --mine-shine: #fff; --flag-ink: #d00000; position: relative; display: flex; flex-direction: column; align-items: center; overflow: auto; color: var(--w-text); background: var(--w-face); }
 .minesweeper-app > .media-menu { align-self: stretch; }
 .minesweeper-app [role="menuitemradio"] { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 25px; padding: 4px 12px; text-align: left; border: 0; box-shadow: none; background: var(--w-face); color: var(--w-text); }
 .minesweeper-app [role="menuitemradio"]:hover, .minesweeper-app [role="menuitemradio"]:focus-visible { background: var(--w-select); color: var(--w-select-text); }
 .minesweeper-app [role="menuitemradio"]::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
 .minesweeper-app [aria-checked="true"]::before { background: currentColor; }
-.mines-frame { display: flex; flex-direction: column; min-height: 0; width: max-content; max-width: calc(100% - 12px); margin: 10px 6px 0; padding: 8px; border: 3px outset var(--w-highlight); }
+/* Keep the scroller's minimum plus the dashboard, gap, and frame bevel together. */
+.mines-frame { display: flex; flex-direction: column; min-height: calc(var(--mines-scroll-min) + 77px); width: max-content; max-width: calc(100% - 12px); margin: 10px 6px 0; padding: 8px; border: 3px outset var(--w-highlight); }
 .mines-dashboard { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 12px; padding: 5px; margin-bottom: 8px; border: 2px inset var(--w-highlight); }
-.mines-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.mines-scroll { min-height: var(--mines-scroll-min); overflow: auto; overscroll-behavior-x: contain; }
 .mines-led { min-width: 56px; padding: 2px 3px; border: 1px inset var(--w-shadow); background: #090000; color: #ff3b3b; font: bold 27px/1 "Courier New", monospace; font-variant-numeric: tabular-nums; text-align: center; }
 .mines-face { position: relative; display: grid; place-items: center; min-width: 31px; width: 31px; height: 31px; padding: 0; }
 .mines-face::before { content: ''; position: absolute; width: 21px; height: 21px; box-sizing: border-box; border: 1px solid #000; border-radius: 50%; background: #ffed00; }
@@ -17,8 +18,8 @@
 .mines-face[data-state="dead"] .face-eyes::after { content: ''; position: absolute; left: 8px; width: 5px; height: 5px; background: inherit; }
 .mines-face[data-state="dead"] .face-mouth { top: 18px; height: 2px; border-radius: 0; }
 .mines-face[data-state="cool"] .face-eyes { top: 9px; left: 8px; width: 15px; height: 5px; background: #000; box-shadow: none; }
-.mines-board { display: grid; width: max-content; grid-template-columns: repeat(var(--mines-columns), var(--mines-cell-size)); grid-auto-rows: var(--mines-cell-size); border: 3px inset var(--w-highlight); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.mines-cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--w-face); font: bold 20px/1 Arial, sans-serif; box-shadow: inset -1px -1px var(--w-dark), inset 1px 1px var(--w-highlight), inset -2px -2px var(--w-shadow), inset 2px 2px var(--w-light); }
+.mines-board { display: grid; width: max-content; grid-template-columns: repeat(var(--mines-columns), var(--mines-cell)); grid-auto-rows: var(--mines-cell); border: 3px inset var(--w-highlight); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mines-cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--w-face); font: bold calc(var(--mines-cell) * 20 / 26)/1 Arial, sans-serif; box-shadow: inset -1px -1px var(--w-dark), inset 1px 1px var(--w-highlight), inset -2px -2px var(--w-shadow), inset 2px 2px var(--w-light); }
 .mines-cell.is-revealed { box-shadow: none; border-right: 1px solid var(--w-shadow); border-bottom: 1px solid var(--w-shadow); }
 .mines-cell.is-exploded { background: #f33; }
 .mines-cell[data-number="1"] { color: #0000c6; }
@@ -29,6 +30,7 @@
 .mines-cell[data-number="6"] { color: #005454; }
 .mines-cell[data-number="7"] { color: var(--w-text); }
 .mines-cell[data-number="8"] { color: #444; }
+.mine-glyph, .flag-glyph { transform: scale(calc(var(--mines-cell-size) / 26)); }
 .mine-glyph { position: relative; display: block; width: 12px; height: 12px; border-radius: 50%; color: var(--mine-ink); background: currentColor; box-shadow: 0 -5px 0 -4px, 0 5px 0 -4px, -5px 0 0 -4px, 5px 0 0 -4px; }
 .mine-glyph::before { content: ''; position: absolute; width: 3px; height: 3px; left: 3px; top: 2px; background: var(--mine-shine); }
 .flag-glyph { position: relative; display: block; width: 14px; height: 17px; background: linear-gradient(var(--mine-ink), var(--mine-ink)) 6px 3px / 2px 13px no-repeat, linear-gradient(var(--mine-ink), var(--mine-ink)) 2px 14px / 12px 3px no-repeat; }
@@ -43,7 +45,7 @@
 .mines-best td { text-align: right; }
 .scheme-high-contrast .minesweeper-app { --mine-ink: var(--w-text); --mine-shine: var(--w-face); --flag-ink: var(--w-select); }
 .scheme-high-contrast .mines-cell[data-number] { color: var(--w-text); }
-html.phone .minesweeper-app { --mines-cell-size: 32px; }
+html.phone .minesweeper-app { --mines-cell-size: 32; }
 html.phone .minesweeper-app summary { display: flex; align-items: center; min-height: 40px; }
 html.phone .minesweeper-app [role="menu"] { max-height: min(260px, 55dvh); overflow-y: auto; }
 html.phone .minesweeper-app [role="menu"] button, html.phone .mines-best button { min-height: 40px; }

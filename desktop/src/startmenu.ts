@@ -17,8 +17,20 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
   panel.append(banner, menu);
   root.append(panel);
   const submenus: Array<{ menu: HTMLElement; owner: HTMLButtonElement }> = [];
+  let hoverTimer: number | undefined;
+  const cancelHover = () => window.clearTimeout(hoverTimer);
+  const hover = (depth: number, action: () => void) => {
+    cancelHover();
+    const shown = submenus[depth];
+    if (!shown) { action(); return; }
+    hoverTimer = window.setTimeout(() => {
+      if (shown.menu.contains(document.activeElement)) shown.owner.focus({ preventScroll: true });
+      action();
+    }, 250);
+  };
   const startButton = () => document.querySelector<HTMLButtonElement>('.start-button');
   const hideSubmenus = (depth = 0) => {
+    cancelHover();
     for (const entry of submenus.splice(depth)) {
       entry.menu.hidden = true;
       entry.owner.setAttribute('aria-expanded', 'false');
@@ -54,6 +66,7 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
     button.append(image, text);
     row.append(button);
     container.append(row);
+    if (!wm.phone) row.addEventListener('pointerleave', cancelHover);
     if (children) {
       button.setAttribute('aria-haspopup', 'menu');
       button.setAttribute('aria-expanded', 'false');
@@ -91,7 +104,13 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
         }
         if (focus) submenu.querySelector<HTMLButtonElement>('button')?.focus();
       };
-      if (!wm.phone) row.addEventListener('pointerenter', () => open(false));
+      if (!wm.phone) {
+        row.addEventListener('pointerenter', () => {
+          if (submenu.hidden) hover(depth, () => open(false));
+          else cancelHover();
+        });
+        submenu.addEventListener('pointerenter', cancelHover);
+      }
       button.addEventListener('click', () => open(true));
       button.addEventListener('keydown', event => {
         if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
@@ -99,7 +118,7 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
         }
       });
     } else {
-      if (!wm.phone) row.addEventListener('pointerenter', () => hideSubmenus(depth));
+      if (!wm.phone) row.addEventListener('pointerenter', () => hover(depth, () => hideSubmenus(depth)));
       button.addEventListener('click', () => { close(); run?.(); });
     }
   };

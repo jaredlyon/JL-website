@@ -1,6 +1,6 @@
-export function messageBox(opts: { title: string; text: string; icon?: 'info' | 'warning' | 'error' }): Promise<void> {
+export function messageBox(opts: { title: string; text: string; icon?: 'info' | 'warning' | 'error'; returnFocus?: HTMLElement }): Promise<void> {
   return new Promise(resolve => {
-    const previous = document.activeElement;
+    const previous = opts.returnFocus ?? document.activeElement;
     const dialog = document.createElement('dialog');
     dialog.className = 'window shell-dialog message-box';
     dialog.setAttribute('role', 'dialog');

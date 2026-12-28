@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FLOATS, KIND, sheet } from './marks';
-import { live, show, stage, TALL, WIDE } from './scene';
+import { show, stage, TALL, WIDE } from './scene';
 import { fire, layout, LIFE, OPENING_SIZE, PROGRAM, SHOW, type Kind } from './shells';
-import { city, deck, ISLE, isle, raise, SHORE } from './skyline';
+import { deck, ISLE, isle, raise, SHORE } from './skyline';
 
 const NIGHT = Date.UTC(2026, 11, 28, 5), PANEL: [number, number] = [0, WIDE];
+const city = sheet(4096), live = sheet(16384);
 const at = (t: number, edge = PANEL) => { const s = sheet(64); fire(s, t, edge); return s; };
 const each = (s: { data: Float32Array; count: number }, f: (x: number, y: number, kind: number, light: number) => void) => {
   for (let o = 0; o < s.count * FLOATS; o += FLOATS) f(s.data[o], s.data[o + 1], s.data[o + 7], s.data[o + 4] + s.data[o + 5] + s.data[o + 6]);
@@ -46,8 +47,8 @@ describe('the show', () => {
 
   it('ends in darkness and starts again without a seam', () => {
     for (let t = 85; t < SHOW; t += 0.25) expect(at(t).count, `at ${t} s`).toBe(0);
-    stage(0, WIDE, 0);
-    const night = (t: number) => { const { lit } = show(t, NIGHT); return Array.from(live.data.subarray(0, lit * FLOATS)); };
+    const view = stage(city, 0, WIDE, 0);
+    const night = (t: number) => { const { lit } = show(view, live, t, NIGHT); return Array.from(live.data.subarray(0, lit * FLOATS)); };
     expect(night(6 + SHOW)).toEqual(night(6));
     expect(night(72 + 3 * SHOW).length).toBe(night(72).length);
   });
@@ -93,7 +94,7 @@ describe('San Francisco', () => {
   const lightNear = (x: number, wide: number) => { let n = 0; each(city, mx => { if (Math.abs(mx - x) < wide) n++; }); return n; };
 
   it('stands complete in a square window, from the Bay Bridge to the Golden Gate', () => {
-    raise(0, WIDE);
+    raise(city, 0, WIDE);
     for (const [name, x] of [['the bridge tower', 70], ['Salesforce Tower', 253], ['the Ferry Building', 316], ['the pyramid', 414], ['Coit Tower', 508], ['the Golden Gate', 671]] as const) expect(lightNear(x, 12), name).toBeGreaterThan(12);
     let bridge = 0;
     each(city, x => { if (x > 598 && x < 744) bridge++; });
@@ -102,7 +103,7 @@ describe('San Francisco', () => {
 
   it('runs the Bay Bridge into the island, and the waterfall down to its shore', () => {
     expect(isle(-640)).toBeGreaterThan(deck(-640) + 12); // the road goes in below the treetops
-    raise(-1000, WIDE);
+    raise(city, -1000, WIDE);
     let trees = 0;
     each(city, (x, y) => {
       if (x < -645 && x > -760 && SHORE - y > deck(-640) + 12) trees++;
@@ -117,8 +118,8 @@ describe('San Francisco', () => {
 
   it('goes on past the panel in windows of any width, with water under all of it', () => {
     for (const [x0, x1] of [[-300, 1020], [-1300, 2000]]) {
-      stage(x0, x1, -200);
-      show(20, NIGHT);
+      const view = stage(city, x0, x1, -200);
+      show(view, live, 20, NIGHT);
       const cols = Math.ceil((x1 - x0) / 60), land = new Array(cols).fill(0), sea = new Array(cols).fill(0), sky = new Array(cols).fill(0);
       each(city, x => { const c = Math.floor((x - x0) / 60); if (c >= 0 && c < cols) land[c]++; });
       each(live, (x, y) => { const c = Math.floor((x - x0) / 60); if (c >= 0 && c < cols) { if (y > SHORE && y < TALL) sea[c]++; else if (y < 400) sky[c]++; } });
@@ -127,8 +128,20 @@ describe('San Francisco', () => {
   });
 
   it('lights the water in the colour of what is above it', () => {
-    stage(0, WIDE, 0);
-    const water = (t: number, x0: number, x1: number) => { show(t, NIGHT); let r = 0, b = 0; for (let o = 0; o < live.count * FLOATS; o += FLOATS) if (live.data[o + 1] > SHORE + 4 && live.data[o] > x0 && live.data[o] < x1) { r += live.data[o + 4]; b += live.data[o + 6]; } return r / b; };
+    const view = stage(city, 0, WIDE, 0);
+    const water = (t: number, x0: number, x1: number) => { show(view, live, t, NIGHT); let r = 0, b = 0; for (let o = 0; o < live.count * FLOATS; o += FLOATS) if (live.data[o + 1] > SHORE + 4 && live.data[o] > x0 && live.data[o] < x1) { r += live.data[o + 4]; b += live.data[o + 6]; } return r / b; };
     expect(water(20.2, 200, 340)).toBeGreaterThan(1.6 * water(18.5, 200, 340)); // under the red peony
+  });
+
+  it('keeps the gallery skyline and reflections when a wider saver draws', () => {
+    const gallery = stage(city, 0, WIDE, 0);
+    show(gallery, live, 20, NIGHT);
+    const expectedCity = city.data.slice(0, city.count * FLOATS);
+    const expectedLive = live.data.slice(0, live.count * FLOATS);
+    const saver = stage(sheet(4096), -300, 1020, -200);
+    show(saver, sheet(16384), 24, NIGHT);
+    show(gallery, live, 20, NIGHT);
+    expect(city.data.subarray(0, city.count * FLOATS)).toEqual(expectedCity);
+    expect(live.data.subarray(0, live.count * FLOATS)).toEqual(expectedLive);
   });
 });

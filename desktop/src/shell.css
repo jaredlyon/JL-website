@@ -152,10 +152,11 @@ html:not(.phone) .desktop-icon { position: absolute; touch-action: none; }
 }
 .shell-dialog::backdrop { background: #0000; }
 .shell-dialog .title-bar { background: linear-gradient(90deg, var(--w-title-a), var(--w-title-b)); color: var(--w-title-text); padding: 3px; }
+.message-box .title-bar-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dialog-buttons { display: flex; gap: 6px; justify-content: flex-end; padding: 8px; margin: 0; }
 .dialog-buttons button { min-width: 72px; }
 .message-body { display: flex; align-items: center; gap: 16px; padding: 16px 12px 8px; }
-.message-body p { margin: 0; white-space: pre-line; line-height: 1.4; }
+.message-body p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.4; }
 .message-symbol { position: relative; width: 32px; height: 32px; flex: 0 0 32px; font-family: Georgia, serif; font-size: 26px; font-weight: bold; text-align: center; line-height: 32px; }
 .message-info { background: #000080; color: #fff; border-radius: 50%; box-shadow: 1px 1px #000; }
 .message-info::after { content: 'i'; }
@@ -225,6 +226,10 @@ html:not(.phone) .desktop-icon { position: absolute; touch-action: none; }
 #display-background [aria-selected="true"] { background: var(--w-select); color: var(--w-select-text); }
 #display-background:focus-visible { outline: none; }
 #display-background:focus-visible [aria-selected="true"] { outline: 1px dotted var(--w-select-text); outline-offset: -1px; }
+@media (forced-colors: active) {
+  #display-background [aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  #display-background:focus-visible [aria-selected="true"] { outline-color: HighlightText; }
+}
 .display-saver-note { line-height: 1.35; margin-bottom: 0; }
 html.phone .taskbar { flex-basis: 44px; height: 44px; padding-block: 2px; }
 html.phone .taskbar > .start-button,
@@ -251,6 +256,7 @@ html.phone .start-submenu {
 html.phone .start-menu > [role="menu"] > .menu-row > button,
 html.phone .start-submenu button { height: auto; min-height: 40px; }
 html.phone .display-properties { max-height: 100%; }
+html.phone #display-background [role="option"] { min-height: 40px; line-height: 40px; }
 @media (max-width: 420px) { .bsod-screen { padding: 20px; font-size: 14px; } .shutdown-screen p { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .boot-progress span, .shutdown-screen { animation: none; } }
 html.phone :is(.properties-app, .display-properties, .run-app, .terminal-app, .shell-dialog) button { min-height: 40px; }

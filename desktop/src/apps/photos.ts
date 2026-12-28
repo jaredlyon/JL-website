@@ -5,8 +5,7 @@ import './photos.css';
 export const photosApp: AppFactory = key => {
   if (key !== 'photos') return null;
   let showPhoto: (slug: string) => void;
-  let timer = 0;
-  let fade: Animation | undefined;
+  let cleanup = () => {};
   return {
     key, route: '/photos', title: 'Photos', icon: 'photos', width: 760, height: 560, resizable: true, fill: { width: 0.55, height: 0.78 },
     render(host) {
@@ -31,7 +30,7 @@ export const photosApp: AppFactory = key => {
             <div class="photos-image" role="group" aria-label="Photograph" tabindex="0"><img alt=""></div>
             <figcaption class="photos-caption">
               <div aria-live="polite"><h2></h2><p></p></div>
-              <div><a target="_blank" rel="noopener noreferrer">View on Flickr</a><small>© Jared Lyon</small></div>
+              <div><span class="photos-error" role="status"></span><a target="_blank" rel="noopener noreferrer">View on Flickr</a><small>© Jared Lyon</small></div>
             </figcaption>
           </figure>
         </div>`;
@@ -42,11 +41,18 @@ export const photosApp: AppFactory = key => {
       const count = contact.querySelector('[role="status"]')!;
       const [back, previous, next, slides] = view.querySelectorAll('button');
       const print = view.querySelector('figure')!;
-      const image = print.querySelector('img')!;
+      const stage = print.querySelector<HTMLElement>('.photos-image')!;
+      const image = stage.querySelector('img')!;
       const heading = print.querySelector('h2')!;
       const details = print.querySelector('p')!;
       const link = print.querySelector('a')!;
+      const error = print.querySelector('.photos-error')!;
       const preload = new Image();
+      let timer = 0;
+      let fade: Animation | undefined;
+      let frame: HTMLElement | null = null;
+      let swipe: { pointerId: number; x: number; y: number } | undefined;
+      let suppressClick = false;
       let photos = PHOTOS;
       let tiles: HTMLButtonElement[] = [];
       let tabbable: HTMLButtonElement | undefined;
@@ -57,12 +63,22 @@ export const photosApp: AppFactory = key => {
 
       const queueSlide = () => {
         window.clearTimeout(timer);
-        if (playing && !hovered && !focused) {
+        if (playing && !frame?.hidden && !hovered && !focused && !swipe) {
           timer = window.setTimeout(() => show((index + 1) % photos.length, true), 5000);
         }
       };
+      const visibility = new MutationObserver(() => {
+        if (frame?.hidden) {
+          hovered = focused = false;
+          swipe = undefined;
+        }
+        queueSlide();
+      });
       const toggleSlides = (on: boolean) => {
         playing = on;
+        visibility.disconnect();
+        frame = on ? root.closest<HTMLElement>('.app-window') : null;
+        if (frame) visibility.observe(frame, { attributeFilter: ['hidden'] });
         slides.setAttribute('aria-pressed', String(on));
         heading.parentElement!.setAttribute('aria-live', on ? 'off' : 'polite');
         queueSlide();
@@ -101,6 +117,7 @@ export const photosApp: AppFactory = key => {
         toggleSlides(false);
         fade?.cancel();
         hovered = focused = false;
+        swipe = undefined;
         index = -1;
         view.hidden = true;
         contact.hidden = false;
@@ -111,6 +128,8 @@ export const photosApp: AppFactory = key => {
         const entering = view.hidden;
         const photo = photos[at];
         index = at;
+        swipe = undefined;
+        error.textContent = '';
         image.width = photo.width;
         image.height = photo.height;
         image.alt = photo.alt;
@@ -139,6 +158,45 @@ export const photosApp: AppFactory = key => {
         show(photos.indexOf(photo));
       };
       const step = (by: number) => show((index + by + photos.length) % photos.length);
+      image.addEventListener('error', () => {
+        if (index < 0 || !root.isConnected) return;
+        const fallback = tiles[index].querySelector('img')!.src;
+        if (image.src === fallback) return;
+        image.src = fallback;
+        error.textContent = 'This photo could not load. Try it on Flickr.';
+      });
+      stage.addEventListener('pointerdown', event => {
+        if (!event.isPrimary) return;
+        suppressClick = false;
+        if (event.pointerType !== 'touch') return;
+        swipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        queueSlide();
+      });
+      stage.addEventListener('pointerup', event => {
+        if (!swipe || event.pointerId !== swipe.pointerId) return;
+        const dx = event.clientX - swipe.x;
+        const dy = event.clientY - swipe.y;
+        swipe = undefined;
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+          suppressClick = true;
+          step(dx < 0 ? 1 : -1);
+        } else {
+          queueSlide();
+        }
+      });
+      for (const end of ['pointercancel', 'lostpointercapture'] as const) {
+        stage.addEventListener(end, event => {
+          if (event.pointerId !== swipe?.pointerId) return;
+          swipe = undefined;
+          queueSlide();
+        });
+      }
+      stage.addEventListener('click', event => {
+        if (!suppressClick || event.detail === 0) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
       filter.addEventListener('change', renderSheet);
       back.addEventListener('click', showSheet);
       previous.addEventListener('click', () => step(-1));
@@ -189,9 +247,15 @@ export const photosApp: AppFactory = key => {
         event.preventDefault();
       });
       renderSheet();
+      cleanup = () => {
+        toggleSlides(false);
+        fade?.cancel();
+        image.removeAttribute('src');
+        preload.removeAttribute('src');
+      };
       return root;
     },
     show(arg) { showPhoto(arg); },
-    destroy() { window.clearTimeout(timer); fade?.cancel(); },
+    destroy() { cleanup(); },
   };
 };

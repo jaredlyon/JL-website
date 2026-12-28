@@ -1,10 +1,67 @@
-import { iconUrl, type AppFactory, type AppHost } from '../types';
+import { iconUrl, type AppFactory, type AppHost, type Content } from '../types';
 import { messageBox } from '../dialog';
 import { keyForPath } from '../router';
 import { PROJECT_MEDIA } from '../data/project-media';
 import './docs.css';
 
 export const DOC_NAMES = { about: 'About Me', resume: 'Resume', work: 'Work History', school: 'Education' } as const;
+
+function appendDoc(page: HTMLElement, content: Content, slug: string) {
+  const doc = content.docs.get(slug);
+  if (!doc) return;
+  const article = doc.node.cloneNode(true) as HTMLElement;
+  page.append(article);
+  return article;
+}
+
+export function appendProfile(page: HTMLElement, content: Content, slug: 'about' | 'resume'): void {
+  if (slug === 'about') {
+    const h1 = content.sections.home.querySelector('h1');
+    if (h1) page.append(h1.cloneNode(true));
+    appendDoc(page, content, 'about');
+    return;
+  }
+  const heading = (text: string, level = 1) => {
+    const h = document.createElement(level === 1 ? 'h1' : 'h2');
+    h.textContent = text;
+    page.append(h);
+  };
+  heading('Jared Lyon');
+  const contact = document.createElement('p');
+  contact.className = 'resume-contact';
+  for (const label of ['Role', 'School', 'Location']) {
+    const fact = content.facts.find(([key]) => key === label);
+    if (fact) {
+      const line = document.createElement('span');
+      line.textContent = fact[1].textContent;
+      contact.append(line, document.createElement('br'));
+    }
+  }
+  for (const [label, href] of [
+    ['Email', 'mailto:jaredalyon@gmail.com'], ['GitHub', 'https://github.com/jaredlyon'],
+    ['LinkedIn', 'https://www.linkedin.com/in/jaredalyon/'],
+  ]) {
+    const link = document.createElement('a');
+    link.textContent = label;
+    link.href = href;
+    link.target = '_blank';
+    contact.append(link, document.createTextNode(' '));
+  }
+  page.append(contact);
+  heading('Experience', 2);
+  for (const doc of content.docs.values()) if (doc.slug.startsWith('work/')) appendDoc(page, content, doc.slug);
+  heading('Education', 2);
+  appendDoc(page, content, 'school/uci');
+  appendDoc(page, content, 'school/northeastern');
+  heading('Publications', 2);
+  appendDoc(page, content, 'school/paper')?.querySelector(':scope > h3')?.remove(); // the article's own "Publication" title would repeat the section heading
+  heading('Skills', 2);
+  appendDoc(page, content, 'skills');
+  heading('Projects', 2);
+  const projects = document.createElement('p');
+  projects.innerHTML = 'See <a href="/projects">My Projects</a> for current work and the archive.';
+  page.append(projects);
+}
 
 export function wireContent(root: HTMLElement, host: AppHost): void {
   root.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach(button => {
@@ -58,6 +115,7 @@ export const wordpadApp: AppFactory = (key, content) => {
         target.tabIndex = -1;
         const jump = () => {
           desk.scrollTop += target.getBoundingClientRect().top - desk.getBoundingClientRect().top - desk.clientTop;
+          if (root.scrollHeight > root.clientHeight) desk.scrollIntoView({ block: 'nearest' });
           target.focus({ preventScroll: true });
           if (route) host.setRoute(route);
         };
@@ -68,39 +126,23 @@ export const wordpadApp: AppFactory = (key, content) => {
         jumps.append(button);
         return jump;
       };
-      const appendDoc = (docSlug: string) => {
-        const doc = content.docs.get(docSlug);
-        if (!doc) return;
-        const article = doc.node.cloneNode(true) as HTMLElement;
-        page.append(article);
-        return article;
-      };
-      const heading = (text: string, level = 1) => {
-        const h = document.createElement(level === 1 ? 'h1' : 'h2');
-        h.textContent = text;
-        page.append(h);
-        if (slug === 'resume' && level === 2) addJump(text, h);
-      };
-      const appendGroup = (prefix: string) => {
-        for (const doc of content.docs.values()) if (doc.slug.startsWith(prefix)) appendDoc(doc.slug);
-      };
       const download = () => host.openExternal('/resume_jared_lyon.pdf');
       if (slug === 'about') {
-        const h1 = content.sections.home.querySelector('h1');
-        if (h1) page.append(h1.cloneNode(true));
+        appendProfile(page, content, slug);
         const portrait = document.createElement('img');
         portrait.src = '/portrait-photo.jpg';
         portrait.alt = 'Portrait of Jared Lyon';
         portrait.className = 'wordpad-portrait';
         portrait.width = 160;
-        page.append(portrait);
-        appendDoc('about');
+        page.insertBefore(portrait, page.querySelector('article'));
       } else if (slug === 'work' || slug === 'school') {
-        heading(name);
+        const heading = document.createElement('h1');
+        heading.textContent = name;
+        page.append(heading);
         const sections = new Map<string, () => void>();
         for (const doc of content.docs.values()) {
           if (!doc.slug.startsWith(`${slug}/`)) continue;
-          const h = appendDoc(doc.slug)?.querySelector<HTMLElement>('h3');
+          const h = appendDoc(page, content, doc.slug)?.querySelector<HTMLElement>('h3');
           if (h) sections.set(doc.slug.slice(slug.length + 1), addJump(doc.title.split('|', 1)[0].trim(), h, `/${doc.slug}`));
         }
         show = arg => sections.get(arg)?.();
@@ -113,43 +155,9 @@ export const wordpadApp: AppFactory = (key, content) => {
         button.addEventListener('click', download);
         bar.append(button);
         page.append(bar);
-        heading('Jared Lyon');
-        const contact = document.createElement('p');
-        contact.className = 'resume-contact';
-        for (const label of ['Role', 'School', 'Location']) {
-          const fact = content.facts.find(([key]) => key === label);
-          if (fact) {
-            const line = document.createElement('span');
-            line.textContent = fact[1].textContent;
-            contact.append(line, document.createElement('br'));
-          }
-        }
-        for (const [label, href] of [
-          ['Email', 'mailto:jaredalyon@gmail.com'], ['GitHub', 'https://github.com/jaredlyon'],
-          ['LinkedIn', 'https://www.linkedin.com/in/jaredalyon/'],
-        ]) {
-          const link = document.createElement('a');
-          link.textContent = label;
-          link.href = href;
-          link.target = '_blank';
-          contact.append(link, document.createTextNode(' '));
-        }
-        page.append(contact);
-        heading('Experience', 2);
-        appendGroup('work/');
-        heading('Education', 2);
-        appendDoc('school/uci');
-        appendDoc('school/northeastern');
-        heading('Publications', 2);
-        appendDoc('school/paper');
-        page.lastElementChild?.querySelector(':scope > h3')?.remove(); // the article's own "Publication" title would repeat the section heading
-        heading('Skills', 2);
-        appendDoc('skills');
-        heading('Projects', 2);
-        const projects = document.createElement('p');
-        projects.innerHTML = 'See <a href="/projects">My Projects</a> for current work and the archive.';
-        page.append(projects);
-      } else appendDoc(slug);
+        appendProfile(page, content, slug);
+        for (const heading of page.querySelectorAll<HTMLElement>(':scope > h2')) addJump(heading.textContent!, heading);
+      } else appendDoc(page, content, slug);
       wireContent(page, host);
       if (media) {
         const figure = document.createElement('figure');
@@ -213,8 +221,8 @@ export const wordpadApp: AppFactory = (key, content) => {
       };
       for (const [label, items] of [
         ['File', [...(slug === 'resume' ? [['Download PDF', download] as const] : []), ['Print', print], ['Close', () => host.close()]]],
-        ['Help', [['About WordPad', () => messageBox({ title: 'About WordPad', text: 'WordPad: now with fewer features than a text editor, and considerably more bevels.' })]]],
-      ] as Array<[string, Array<readonly [string, () => void]>]>) {
+        ['Help', [['About WordPad', (returnFocus: HTMLButtonElement) => messageBox({ title: 'About WordPad', text: 'WordPad: now with fewer features than a text editor, and considerably more bevels.', returnFocus })]]],
+      ] as Array<[string, Array<readonly [string, (trigger: HTMLButtonElement) => void]>]>) {
         const wrapper = document.createElement('div');
         wrapper.className = 'doc-menu-group';
         const toggle = document.createElement('button');
@@ -232,7 +240,7 @@ export const wordpadApp: AppFactory = (key, content) => {
           item.type = 'button';
           item.setAttribute('role', 'menuitem');
           item.textContent = text;
-          item.addEventListener('click', () => { closeMenus(); action(); });
+          item.addEventListener('click', () => { closeMenus(); action(toggle); });
           menu.append(item);
         }
         const open = () => {
@@ -258,12 +266,21 @@ export const wordpadApp: AppFactory = (key, content) => {
             event.preventDefault(); event.stopPropagation(); closeMenus(); toggle.focus();
           }
         });
+        wrapper.addEventListener('focusout', event => {
+          if (!menu.hidden && !wrapper.contains(event.relatedTarget as Node | null)) closeMenus();
+        });
         wrapper.append(toggle, menu);
         menuBar.append(wrapper);
       }
       const outside = (event: PointerEvent) => { if (!menuBar.contains(event.target as Node)) closeMenus(); };
       const help = (event: KeyboardEvent) => {
-        if (event.key === 'F1') { event.preventDefault(); void messageBox({ title: 'WordPad Help', text: 'File opens the PDF, prints this document, or closes the window. The rest is reading.' }); }
+        if (event.key !== 'F1') return;
+        event.preventDefault();
+        const group = event.target instanceof Element ? event.target.closest('.doc-menu-group') : null;
+        const returnFocus = group?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]') ?? undefined;
+        if (returnFocus) closeMenus();
+        const file = slug === 'resume' ? 'opens the PDF, prints this document, or' : 'prints this document or';
+        void messageBox({ title: 'WordPad Help', text: `File ${file} closes the window. The rest is reading.`, returnFocus });
       };
       root.addEventListener('keydown', help);
       document.addEventListener('pointerdown', outside);

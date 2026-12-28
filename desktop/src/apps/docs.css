@@ -59,7 +59,8 @@
   background-position: left bottom;
   background-repeat: no-repeat;
 }
-.wordpad-desk { flex: 1; min-height: 0; overflow: auto; padding: 18px; background: var(--w-shadow); border: 2px inset var(--w-face); }
+.wordpad-app { overflow: auto; container: wordpad / inline-size; }
+.wordpad-desk { flex: 1; min-height: 100px; overflow: auto; padding: 18px; background: var(--w-shadow); border: 2px inset var(--w-face); }
 .wordpad-page {
   box-sizing: border-box;
   max-width: 72ch;
@@ -97,6 +98,11 @@
 .resume-download { margin: -24px -32px 28px; }
 .resume-download button { font: 13px var(--w-font); }
 .resume-contact { font-size: 14px; }
+@container wordpad (max-width: 320px) {
+  html:not(.phone) .wordpad-desk { padding: 8px; }
+  html:not(.phone) .wordpad-page { padding: 24px 12px; }
+  html:not(.phone) .resume-download { margin: 0 0 22px; }
+}
 .details-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--w-window); border: 2px inset var(--w-face); }
 .doc-details { width: 100%; border-spacing: 0; border-collapse: separate; color: var(--w-window-text); background: var(--w-window); font: 13px var(--w-font); }
 .doc-details thead { position: sticky; top: 0; z-index: 1; }

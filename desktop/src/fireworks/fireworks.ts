@@ -1,6 +1,6 @@
 import { buildProgram } from '../currents/renderer';
-import { FLOATS, type Sheet } from './marks';
-import { flare, show, stage, TALL, WIDE } from './scene';
+import { FLOATS, sheet, type Sheet } from './marks';
+import { show, stage, TALL, WIDE, type Stage } from './scene';
 import '../apps/media.css';
 
 const STILL_T = 6.2; // the reel's shell in full bloom
@@ -54,18 +54,21 @@ export function mountFireworks(host: HTMLElement, opts: { still: boolean }): { d
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
   let frame = 0, last = -Infinity, destroyed = false;
   let program: WebGLProgram | undefined, cityMarks: WebGLBuffer | null = null, liveMarks: WebGLBuffer | null = null;
+  let view: Stage | undefined;
+  let city: Sheet, live: Sheet;
   const uniform = (name: string) => gl!.getUniformLocation(program!, name);
   const epoch = performance.now(), now = () => (opts.still ? STILL_T : (performance.now() - epoch) / 1000);
 
   function resize() {
     if (!gl || !program) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2), rect = root.getBoundingClientRect();
+    if (rect.width < 40 || rect.height < 40) { view = undefined; return; }
     const w = canvas.width = Math.max(1, Math.round(rect.width * dpr)), h = canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(w / 4);
     glow.height = Math.ceil(h / 4);
     // the water stays along the bottom edge; spare room is more city to either side, and more sky
     const scale = Math.min(w / WIDE, h / TALL), ox = (w - WIDE * scale) / 2, oy = h - TALL * scale;
-    stage(-ox / scale, (w - ox) / scale, -oy / scale);
+    view = stage(city, -ox / scale, (w - ox) / scale, -oy / scale);
     gl.viewport(0, 0, w, h);
     gl.uniform2f(uniform('uRes'), w, h);
     gl.uniform2f(uniform('uOrigin'), ox, oy);
@@ -80,8 +83,8 @@ export function mountFireworks(host: HTMLElement, opts: { still: boolean }): { d
     gl.drawArrays(gl.POINTS, 0, marks.count);
   }
   function draw(t: number) {
-    if (!gl || !program) return;
-    const { live, city } = show(t, Date.now());
+    if (!gl || !program || !view) return;
+    const { flare } = show(view, live, t, Date.now());
     gl.clearColor(0.003, 0.005, 0.013, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     write(city, cityMarks, 0.8 + 0.5 * flare); // each burst lights up the buildings
@@ -106,6 +109,8 @@ export function mountFireworks(host: HTMLElement, opts: { still: boolean }): { d
     gl.blendFunc(gl.ONE, gl.ONE); // light adds to light
     gl.enableVertexAttribArray(0);
     gl.enableVertexAttribArray(1);
+    city = sheet(4096);
+    live = sheet(16384); // everything that moves, this frame
     [cityMarks, liveMarks] = [gl.createBuffer(), gl.createBuffer()];
   } catch {
     program = undefined;

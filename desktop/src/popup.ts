@@ -18,8 +18,10 @@ export function menuPoint(event: MouseEvent | KeyboardEvent, anchor: HTMLElement
 
 let closeMenu: ((restore?: boolean) => void) | undefined;
 
+export function closeContextMenu(): void { closeMenu?.(false); }
+
 export function openMenu(items: readonly MenuItem[], opts: { x: number; y: number; label: string; returnFocus: HTMLElement | null }): void {
-  closeMenu?.(false);
+  closeContextMenu();
   const menu = document.createElement('div');
   menu.className = 'context-menu shell-menu';
   menu.setAttribute('role', 'menu');
@@ -99,9 +101,15 @@ export function openMenu(items: readonly MenuItem[], opts: { x: number; y: numbe
     }
   };
   items.forEach(item => add(menu, item));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  }, { capture: true, signal: listeners.signal });
   menu.addEventListener('keydown', event => {
-    if (event.key === 'Escape' || event.key === 'Tab') {
-      if (event.key === 'Escape') event.preventDefault();
+    if (event.key === 'Tab') {
       event.stopPropagation();
       close();
       return;

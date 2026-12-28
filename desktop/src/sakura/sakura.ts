@@ -1,4 +1,4 @@
-import { spring, view, COLS, ROWS, GLYPHS, INKS } from './scene';
+import { spring, view, COLS, ROWS, GLYPHS, INKS, type Tree } from './scene';
 import '../apps/media.css';
 
 const CELL_W = 4; // the reel's 720 x 756 panel
@@ -25,11 +25,13 @@ export function mountSakura(host: HTMLElement, opts: { still: boolean }): { dest
   // shortcut: reads the letters back from a canvas, so a browser that scrambles readback (Tor) shows noise; use WebGL if that matters
   let type = new Uint32Array(0), sheetW = 0, image = new ImageData(1, 1), pixels = new Uint32Array(1);
   let cw = 1, ch = 1, ox = 0, oy = 0, slotW = 1, slotH = 1, frame = 0, last = -Infinity, destroyed = false;
+  let tree: Tree | undefined;
   const epoch = performance.now();
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = root.getBoundingClientRect();
+    if (rect.width < 40 || rect.height < 40) { tree = undefined; return; }
     canvas.width = Math.max(1, Math.round(rect.width * dpr));
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(canvas.width / 4);
@@ -41,7 +43,7 @@ export function mountSakura(host: HTMLElement, opts: { still: boolean }): { dest
     ox = (canvas.width - COLS * cw) / 2;
     oy = canvas.height - ROWS * ch;
     const c0 = Math.floor(-ox / cw), r0 = Math.floor(-oy / ch);
-    view(c0, r0, Math.ceil((canvas.width - ox) / cw) - c0, ROWS - r0);
+    tree = view(c0, r0, Math.ceil((canvas.width - ox) / cw) - c0, ROWS - r0);
     image = new ImageData(canvas.width, canvas.height);
     pixels = new Uint32Array(image.data.buffer);
     setType();
@@ -66,7 +68,8 @@ export function mountSakura(host: HTMLElement, opts: { still: boolean }): { dest
   }
 
   function draw(t: number) {
-    const { letters, rgb, col, row, cols, rows } = spring(t);
+    if (!tree) return;
+    const { letters, rgb, col, row, cols, rows } = spring(t, tree);
     const W = canvas.width, H = canvas.height;
     pixels.fill(BLACK);
     for (let r = 0, i = 0; r < rows; r++) {

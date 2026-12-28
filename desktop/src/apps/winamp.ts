@@ -40,11 +40,11 @@ export const winampApp: AppFactory = key => {
         <div class="winamp-marquee"><span></span></div>
         <label class="winamp-seek-label">Seek <input class="winamp-seek" type="range" min="0" max="100" value="0" aria-label="Seek position"></label>
         <div class="winamp-controls">
-          <button type="button" data-action="previous" aria-label="Previous track"><span class="transport previous"></span></button>
-          <button type="button" data-action="play" aria-label="Play"><span class="transport play"></span></button>
-          <button type="button" data-action="pause" aria-label="Pause"><span class="transport pause"></span></button>
-          <button type="button" data-action="stop" aria-label="Stop"><span class="transport stop"></span></button>
-          <button type="button" data-action="next" aria-label="Next track"><span class="transport next"></span></button>
+          <button type="button" data-action="previous" aria-label="Previous track"><svg class="transport" viewBox="0 0 16 14" aria-hidden="true"><path d="M0 1h3v12H0z M13 1 4 7l9 6z"/></svg></button>
+          <button type="button" data-action="play" aria-label="Play"><svg class="transport" viewBox="0 0 16 14" aria-hidden="true"><path d="M3 1l9 6-9 6z"/></svg></button>
+          <button type="button" data-action="pause" aria-label="Pause"><svg class="transport" viewBox="0 0 16 14" aria-hidden="true"><path d="M3 1h3v12H3z M10 1h3v12h-3z"/></svg></button>
+          <button type="button" data-action="stop" aria-label="Stop"><svg class="transport" viewBox="0 0 16 14" aria-hidden="true"><path d="M3 2h10v10H3z"/></svg></button>
+          <button type="button" data-action="next" aria-label="Next track"><svg class="transport" viewBox="0 0 16 14" aria-hidden="true"><path d="M3 1l9 6-9 6z M13 1h3v12h-3z"/></svg></button>
         </div>
       </div>
       <div class="winamp-playlist-label">PLAYLIST
@@ -137,7 +137,6 @@ export const winampApp: AppFactory = key => {
           playback = IDLE;
           armed = scrubbing = false;
           loading = true;
-          unavailable = false;
           spotify.load(TRACKS[index].id);
           selectTrack();
         } else if (playing()) {
@@ -244,8 +243,8 @@ export const winampApp: AppFactory = key => {
         seek.setAttribute('aria-valuetext', `${formatTime(Number(seek.value))} of ${formatTime(playback.duration)}`);
         preview.hidden = !(playback.duration > 0 && playback.duration < TRACKS[trackIndex].seconds / 2);
         const status = unavailable ? 'The Spotify player could not load.'
-          : playHint ? 'Press play on the Spotify bar below to start.'
           : loading ? 'Loading Spotify…'
+          : playHint ? 'Press play on the Spotify bar below to start.'
           : ended ? 'End of playlist.'
           : `${trackIndex + 1} of ${TRACKS.length} · ${playing() ? 'Playing' : playback.buffering ? 'Buffering' : 'Ready'}`;
         if (message.textContent !== status) message.textContent = status;

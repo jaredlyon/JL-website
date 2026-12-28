@@ -16,6 +16,7 @@ import { attachRouter, keyForPath } from './router';
 import { resolveApp } from './apps';
 import { mountStripWindow } from './strip-window';
 import { messageBox } from './dialog';
+import { closeContextMenu } from './popup';
 import type { ShellActions, WindowKey, WindowManager } from './types';
 
 /** Scale both 480x324 wallpapers by whole device pixels per art pixel. */
@@ -49,7 +50,7 @@ function openLanding(wm: WindowManager, area: HTMLElement): void {
 
 async function main(): Promise<void> {
   const html = document.documentElement;
-  const phoneLayout = matchMedia('(max-width: 719px)');
+  const phoneLayout = matchMedia('(max-width: 719px), (max-height: 499px) and (pointer: coarse)');
   const phone = phoneLayout.matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   html.classList.toggle('phone', phone);
@@ -110,8 +111,10 @@ async function main(): Promise<void> {
     mode: (import.meta.env.VITE_SFMTA_MODE ?? 'live') === 'demo' ? 'demo' : 'live',
     reducedMotion,
   });
+  const onMissing = (missingPath: string) =>
+    messageBox({ title: 'Waffle 98', icon: 'error', text: `Cannot find '${missingPath}'. It may have been moved or never existed.` });
   if (!landingKey) openLanding(wm, area); // Open before the router so these windows keep the landing address.
-  phoneBack = attachRouter(wm, content);
+  phoneBack = attachRouter(wm, content, onMissing);
   phoneLayout.addEventListener('change', () => {
     const active = wm.list().find(item => item.focused);
     const addressKey = keyForPath(location.pathname, content)?.split('#', 1)[0];
@@ -121,29 +124,34 @@ async function main(): Promise<void> {
   watchKonami(showBsod);
   startScreensaverWatch({ phone, reducedMotion });
   let metaAlone = false;
+  const modalOpen = () => document.querySelector('dialog[open]');
+  const toggleStart = () => {
+    closeContextMenu();
+    start.toggle();
+  };
   document.addEventListener('keydown', event => {
     if (event.key === 'Meta') {
-      if (!event.repeat) metaAlone = !event.ctrlKey && !event.altKey && !event.shiftKey;
+      if (!event.repeat) metaAlone = !event.ctrlKey && !event.altKey && !event.shiftKey && !modalOpen();
     } else {
       metaAlone = false;
     }
-    if (event.ctrlKey && event.key === 'Escape' && !event.repeat) {
+    if (event.ctrlKey && event.key === 'Escape') {
+      event.stopPropagation();
       event.preventDefault();
-      start.toggle();
+      if (event.repeat || modalOpen()) return;
+      toggleStart();
     }
   }, { capture: true });
   document.addEventListener('keyup', event => {
     if (event.key !== 'Meta') return;
-    if (metaAlone) { event.preventDefault(); start.toggle(); }
+    if (metaAlone && !modalOpen()) { event.preventDefault(); toggleStart(); }
     metaAlone = false;
   });
   window.addEventListener('blur', () => { metaAlone = false; });
   html.classList.remove('no-js');
   html.classList.add('js');
   html.dataset.waffle = 'ready';
-  if (!landingKey && path !== '/') {
-    await messageBox({ title: 'Waffle 98', icon: 'error', text: `Cannot find '${path}'. It may have been moved or never existed.` });
-  }
+  if (!landingKey && path !== '/') await onMissing(path);
 }
 
 void main().catch(error => {

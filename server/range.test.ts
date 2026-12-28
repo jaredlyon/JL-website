@@ -32,6 +32,15 @@ describe('withRange', () => {
     expect((await r.arrayBuffer()).byteLength).toBe(1000);
   });
 
+  it('serves the whole file when an If-Range condition is present', async () => {
+    const request = get('bytes=0-99');
+    request.headers.set('if-range', '"old-version"');
+    const r = await withRange(request, asset());
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-range')).toBeNull();
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(bytes);
+  });
+
   it('turns the single-page fallback for a missing file into a 404', async () => {
     const r = await withRange(get('bytes=0-1'), new Response('<!doctype html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }));
     expect(r.status).toBe(404);

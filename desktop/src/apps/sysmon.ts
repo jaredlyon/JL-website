@@ -74,7 +74,7 @@ export const sysmonApp: AppFactory = key => {
         if (!lab) return;
         gpu.textContent = `${lab.gpu}%`;
         temp.textContent = `${lab.gpuTemp} °C`;
-        memory.textContent = `${lab.ramUsed.toFixed(1)} of ${lab.ramTotal.toFixed(1)} GB`;
+        memory.textContent = `${lab.ramUsed.toFixed(1)} of ${lab.ramTotal.toFixed(1)} GiB`;
         uptime.textContent = `${lab.uptimeDays} ${lab.uptimeDays === 1 ? 'day' : 'days'}`;
         requestLabel.hidden = requests.hidden = lab.requestsToday === null;
         if (lab.requestsToday !== null) requests.textContent = `about ${number.format(lab.requestsToday)}`;

@@ -18,14 +18,7 @@
 .winamp-app input[type="range"]:disabled { opacity: .45; }
 .winamp-controls { display: flex; gap: 4px; margin-top: 8px; }
 .winamp-controls button { display: grid; place-items: center; flex: 1; min-width: 0; height: 28px; padding: 4px; color: var(--w-text); }
-.transport { position: relative; display: block; width: 16px; height: 14px; }
-.transport::before, .transport::after { content: ''; position: absolute; box-sizing: border-box; }
-.transport.play::before, .transport.next::before { top: 1px; left: 3px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; }
-.transport.previous::before { top: 1px; left: 4px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 9px solid currentColor; }
-.transport.next::after { top: 1px; right: 0; width: 3px; height: 12px; background: currentColor; }
-.transport.previous::after { top: 1px; left: 0; width: 3px; height: 12px; background: currentColor; }
-.transport.pause::before { inset: 1px 3px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
-.transport.stop::before { top: 2px; left: 3px; width: 10px; height: 10px; background: currentColor; }
+.transport { display: block; width: 16px; height: 14px; fill: currentColor; }
 .winamp-playlist-label { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 8px; margin-top: 9px; padding: 3px 5px 3px 8px; letter-spacing: 2px; border: 1px solid #737589; color: #f5f5db; }
 .winamp-playlist-label button { min-width: 0; padding: 2px 9px; }
 .winamp-playlist-label button[aria-pressed="true"] { background: var(--w-select); color: var(--w-select-text); box-shadow: inset 1px 1px var(--w-dark), inset -1px -1px var(--w-highlight); }
@@ -47,7 +40,9 @@
 @media (prefers-reduced-motion: reduce) {
   .winamp-playing:not(.winamp-still) .winamp-marquee span { animation: none; }
 }
-@media (max-width: 719px) {
-  .winamp-playlist button, .winamp-playlist-label button, .winamp-footer a { min-height: 40px; }
-  .winamp-controls button { height: 40px; }
+@media (forced-colors: active) {
+  .winamp-playlist-label button[aria-pressed="true"],
+  .winamp-playlist button[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+html.phone .winamp-playlist button, html.phone .winamp-playlist-label button, html.phone .winamp-footer a { min-height: 40px; }
+html.phone .winamp-controls button { height: 40px; }

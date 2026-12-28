@@ -25,11 +25,13 @@
 .photos-sheet span { display: block; padding: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .photos-view { overflow: auto; }
+.photos-view .photos-tools button { touch-action: manipulation; }
 .photos-print { display: flex; flex: 1; flex-direction: column; margin: 4px 4px 0; }
 .photos-image {
   position: relative;
   flex: 1;
   min-height: 120px;
+  touch-action: pan-y pinch-zoom;
   background: #000;
   border: 2px solid;
   border-color: var(--w-shadow) var(--w-highlight) var(--w-highlight) var(--w-shadow);
@@ -39,6 +41,7 @@
 .photos-caption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 12px; padding: 6px 4px; }
 .photos-caption h2 { margin: 0; font-size: 16px; }
 .photos-caption p { margin: 2px 0 0; }
+.photos-error:not(:empty) { display: block; margin-bottom: 2px; }
 .photos-caption a { display: inline-flex; align-items: center; color: inherit; }
 .photos-caption small { padding-inline-start: 10px; font-size: inherit; }
 

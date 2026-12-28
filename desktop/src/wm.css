@@ -42,6 +42,7 @@
 .app-window > .title-bar {
   cursor: default;
   touch-action: none;
+  padding-inline-start: calc(3px + var(--title-left-clip, 0px));
 }
 
 .app-window > .title-bar.inactive {

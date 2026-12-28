@@ -57,7 +57,7 @@ export function mountCurrents(host: HTMLElement, opts: { sound: 'off' | 'button'
           soundOff();
           sound.title = 'Audio could not load. Click to retry.';
         }, { signal: events.signal });
-      }
+      } else if (audio.error) audio.load();
       try {
         await audio.play();
         if (destroyed || currentRequest !== request) return;

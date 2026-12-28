@@ -142,6 +142,9 @@ input[type='checkbox']:focus-visible + label, input[type='radio']:focus-visible 
 }
 input, textarea { caret-color: var(--w-window-text); }
 input, select, textarea, table, .sunken-panel { color: var(--w-window-text); }
+@media (pointer: coarse) {
+  input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea { font-size: 16px !important; }
+}
 .title-bar-text { color: var(--w-title-text); }
 .title-bar.inactive .title-bar-text { color: var(--w-title-inactive-text); }
 html.scheme-high-contrast .title-bar-controls button { background-color: var(--w-select); }

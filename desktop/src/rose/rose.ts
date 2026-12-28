@@ -255,7 +255,8 @@ export function mountRose(host: HTMLElement, opts: { still: boolean; say?(line: 
   const bloom = glow.getContext('2d')!;
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true });
   let frame = 0, last = -Infinity, destroyed = false, cleanup = () => {};
-  let render: ((t: number, rose: number) => void) | undefined, scale = 1;
+  let render: ((t: number, rose: number) => void) | undefined, scale = 1, drawable = false;
+  const events = new AbortController();
   const epoch = performance.now(), now = () => (opts.still ? STILL_T : (performance.now() - epoch) / 1000);
   const brushes = Array.from({ length: BRUSHES }, () => ({ x: 0, y: 0, at: -99, dx: 0, dy: 0 }));
   const held = { yaw: 0, pitch: 0, dragging: false, free: -99 };
@@ -395,14 +396,17 @@ export function mountRose(host: HTMLElement, opts: { still: boolean; say?(line: 
   }
 
   function resize() {
+    if (!render) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2), rect = root.getBoundingClientRect();
+    drawable = rect.width >= 40 && rect.height >= 40;
+    if (!drawable) return;
     const w = canvas.width = Math.max(1, Math.round(rect.width * dpr)), h = canvas.height = Math.max(1, Math.round(rect.height * dpr));
     glow.width = Math.ceil(w / 4);
     glow.height = Math.ceil(h / 4);
     scale = Math.min(w / ACROSS, h / TALL);
   }
   function draw(at: number) {
-    if (!render) return;
+    if (!render || !drawable) return;
     render(at % PERIOD, Math.floor(at / PERIOD));
     bloom.clearRect(0, 0, glow.width, glow.height);
     bloom.drawImage(canvas, 0, 0, glow.width, glow.height);
@@ -420,12 +424,13 @@ export function mountRose(host: HTMLElement, opts: { still: boolean; say?(line: 
 
   let from: { x: number; y: number; id: number } | undefined, touched: { x: number; y: number } | undefined;
   const down = (event: PointerEvent) => {
-    if (event.button) return;
+    if (event.button || from || !drawable) return;
+    canvas.setPointerCapture(event.pointerId);
     from = { x: event.clientX, y: event.clientY, id: event.pointerId };
     held.dragging = true;
-    canvas.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent) => {
+    if (!drawable) return;
     if (from) {
       if (event.pointerId !== from.id) return;
       held.yaw = Math.max(-Math.PI, Math.min(Math.PI, held.yaw - (event.clientX - from.x) * 0.008));
@@ -442,19 +447,26 @@ export function mountRose(host: HTMLElement, opts: { still: boolean; say?(line: 
     brushes.unshift({ ...brushes.pop()!, x: (event.clientX - rect.left - rect.width / 2) / unit, y: -(event.clientY - rect.top - rect.height / 2) / unit, at: now(), dx: touched ? (event.clientX - touched.x) * k : 0, dy: touched ? -(event.clientY - touched.y) * k : 0 });
     touched = { x: event.clientX, y: event.clientY };
   };
-  const lift = () => { from = undefined; held.dragging = false; held.free = now(); };
-  const leave = () => { touched = undefined; };
+  const lift = (event: PointerEvent) => {
+    if (event.pointerId !== from?.id) return;
+    from = undefined;
+    held.dragging = false;
+    held.free = now();
+  };
+  const leave = (event: PointerEvent) => {
+    if (!from || event.pointerId === from.id) touched = undefined;
+  };
 
   try {
     if (!gl) throw new Error('WebGL 2 is unavailable');
     start(gl);
     if (!opts.still) {
       canvas.classList.add('rose-open');
-      canvas.addEventListener('pointerdown', down);
-      canvas.addEventListener('pointermove', move);
-      canvas.addEventListener('pointerup', lift);
-      canvas.addEventListener('pointercancel', lift);
-      canvas.addEventListener('pointerleave', leave);
+      const options = { signal: events.signal };
+      canvas.addEventListener('pointerdown', down, options);
+      canvas.addEventListener('pointermove', move, options);
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(end, lift, options);
+      canvas.addEventListener('pointerleave', leave, options);
     }
   } catch {
     render = undefined;
@@ -478,6 +490,7 @@ export function mountRose(host: HTMLElement, opts: { still: boolean; say?(line: 
       destroyed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      events.abort();
       cleanup();
       gl?.getExtension('WEBGL_lose_context')?.loseContext(); // frees the rest with it
       canvas.width = canvas.height = glow.width = glow.height = 0;
