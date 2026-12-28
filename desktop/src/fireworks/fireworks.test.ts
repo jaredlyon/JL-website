@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOATS, KIND, sheet } from './marks';
 import { live, show, stage, TALL, WIDE } from './scene';
-import { fire, layout, LIFE, PROGRAM, SHOW, type Kind } from './shells';
+import { fire, layout, LIFE, OPENING_SIZE, PROGRAM, SHOW, type Kind } from './shells';
 import { city, deck, ISLE, isle, raise, SHORE } from './skyline';
 
 const NIGHT = Date.UTC(2026, 11, 28, 5), PANEL: [number, number] = [0, WIDE];
@@ -9,8 +9,8 @@ const at = (t: number, edge = PANEL) => { const s = sheet(64); fire(s, t, edge);
 const each = (s: { data: Float32Array; count: number }, f: (x: number, y: number, kind: number, light: number) => void) => {
   for (let o = 0; o < s.count * FLOATS; o += FLOATS) f(s.data[o], s.data[o + 1], s.data[o + 7], s.data[o + 4] + s.data[o + 5] + s.data[o + 6]);
 };
-/** How far the bright marks reach from the reel's centre. */
-const reach = (t: number) => { const d: number[] = []; each(at(t), (x, y, k) => { if (k === KIND.star) d.push(Math.hypot(x - 360, y - 343)); }); return d.sort((a, b) => a - b)[Math.floor(d.length * 0.95)]; };
+/** How far the bright marks reach from the shell's centre, at the reel's size. */
+const reach = (t: number) => { const d: number[] = []; each(at(t), (x, y, k) => { if (k === KIND.star) d.push(Math.hypot(x - 360, y - PROGRAM[0].y) / OPENING_SIZE); }); return d.sort((a, b) => a - b)[Math.floor(d.length * 0.95)]; };
 
 describe("the reel's shell", () => {
   it('climbs until BREAK at 3.5 s, then opens as fast as in the video', () => {
@@ -20,6 +20,11 @@ describe("the reel's shell", () => {
     expect(low).toBeGreaterThan(480);
     expect(high).toBeLessThan(350);
     for (const [t, r] of [[3.8, 127], [4.3, 179], [4.8, 212]]) expect(Math.abs(reach(t) - r) / r, `at ${t} s`).toBeLessThan(0.16);
+  });
+  it('stays above the Transamerica Pyramid from first to last', () => {
+    for (let t = 3.5; t < 17.85; t += 0.1) each(at(t), (_x, y, _k, light) => {
+      if (light > 0.05 && y > SHORE - 128) throw new Error(`a spark at ${y} at ${t} s`); // the tip's star is at 123
+    });
   });
   it('sinks as a willow and is gone by the end of the reel', () => {
     const middle = (t: number) => { let sum = 0, all = 0; each(at(t), (_x, y, _k, l) => { sum += y * l; all += l; }); return sum / all; };

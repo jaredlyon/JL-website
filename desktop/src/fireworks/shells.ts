@@ -3,7 +3,7 @@
  * moment without having played what came before.
  */
 import { hash, smooth } from '../jellyfish/scene';
-import { clamp, KIND, mix, put, type RGB, type Sheet } from './marks';
+import { clamp, FLOATS, KIND, mix, put, type RGB, type Sheet } from './marks';
 import { deck, ISLE, SHORE } from './skyline';
 
 const rnd = (a: number, b: number) => hash(a, b) / 4294967296;
@@ -26,7 +26,7 @@ const GROUND = new Set<Kind>(['waterfall', 'comets', 'mine']); // these start fr
 export const SHOW = 90;
 const s = (at: number, kind: Kind, u: number, y: number, r: number, hue: Hue, tip?: Hue): Omit<Shell, 'seed'> => ({ at, kind, u, y, r, hue, tip });
 export const PROGRAM: Shell[] = [
-  s(3.5, 'opening', 0, 343, 260, 'white'),
+  s(3.5, 'opening', 0, 255, 203, 'white'),
   // peonies and rings, one or two at a time
   s(19.4, 'peony', -0.35, 300, 118, 'red'), s(21.4, 'peony', 0.4, 270, 128, 'blue', 'white'), s(23.4, 'ring', 0, 330, 112, 'teal'), s(25.2, 'peony', -0.5, 250, 122, 'green', 'gold'),
   s(26.4, 'ring', 0.45, 310, 104, 'pink'), s(28.2, 'peony', 0.05, 235, 142, 'violet', 'pink'), s(30, 'ring', -0.45, 330, 100, 'gold'), s(30.4, 'ring', 0.5, 250, 100, 'lime'), s(32.4, 'peony', 0.15, 290, 136, 'orange', 'white'), s(34, 'peony', -0.4, 260, 118, 'magenta', 'blue'),
@@ -93,7 +93,8 @@ function climb(on: Sheet, x: number, y: number, k: number, seed: number, long: n
   }
 }
 
-/** The reel's shell, as its fireworks(t) runs it: `age` is t - BREAK. */
+export const OPENING_SIZE = 0.78; // so that all of it clears the Transamerica Pyramid
+/** The reel's shell at the reel's size, as its fireworks(t) runs it: `age` is t - BREAK. */
 function opening(on: Sheet, x: number, y: number, age: number) {
   flash(on, x, y, age, 58, HUE.white);
   // spread = age * (1 - .27*exp(-age)): the chrysanthemum opens at once, then hangs, still growing
@@ -161,7 +162,17 @@ function ring(on: Sheet, x: number, y: number, age: number, life: number, r: num
 }
 
 const burst: Record<Kind, (on: Sheet, f: Shell, x: number, age: number, edge: [number, number]) => void> = {
-  opening: (on, f, x, age) => opening(on, x, f.y, age),
+  opening: (on, f, x, age) => {
+    let o = on.count * FLOATS;
+    opening(on, x, f.y, age);
+    for (const d = on.data; o < on.count * FLOATS; o += FLOATS) { // brought down from the reel's size, and burnt out before it reaches the city
+      d[o] = x + (d[o] - x) * OPENING_SIZE;
+      d[o + 1] = f.y + (d[o + 1] - f.y) * OPENING_SIZE;
+      d[o + 2] *= 0.85; // or the colours would run together into white
+      const left = 1 - smooth((d[o + 1] - 462 - 18 * rnd(Math.round(d[o] / 6) + 900, 71)) / 36);
+      for (let h = 4; h < 7; h++) d[o + h] *= left;
+    }
+  },
   peony: (on, f, x, age) => ball(on, x, f.y, age / LIFE.peony, f.r, Math.round(f.r * 1.15), HUE[f.hue], f.seed, HUE[f.tip ?? f.hue]),
   ring: (on, f, x, age) => {
     ring(on, x, f.y, age, LIFE.ring, f.r, HUE[f.hue], f.seed);
