@@ -2,7 +2,10 @@ import { mountBeach } from './beach/beach';
 import { mountCurrents } from './currents/currents';
 import { readDisplay } from './display';
 import { mountFireworks } from './fireworks/fireworks';
+import { mountJellyfish } from './jellyfish/jellyfish';
 import { mountPond } from './pond/pond';
+import { mountRose } from './rose/rose';
+import { mountSakura } from './sakura/sakura';
 import type { SaverId } from './types';
 
 let active = false;
@@ -17,7 +20,7 @@ export function runScreensaver(saver: Exclude<SaverId, 'off'>): void {
   overlay.setAttribute('role', 'presentation');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.append(overlay);
-  const piece = saver === 'currents' ? mountCurrents(overlay, { sound: 'off', still: false }) : { pond: mountPond, fireworks: mountFireworks, beach: mountBeach }[saver](overlay, { still: false });
+  const piece = saver === 'currents' ? mountCurrents(overlay, { sound: 'off', still: false }) : { pond: mountPond, fireworks: mountFireworks, beach: mountBeach, rose: mountRose, jellyfish: mountJellyfish, sakura: mountSakura }[saver](overlay, { still: false });
   const started = performance.now();
   const dismiss = (event: Event) => {
     event.preventDefault();

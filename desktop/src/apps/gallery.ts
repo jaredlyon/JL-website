@@ -5,9 +5,10 @@ import { mountSakura } from '../sakura/sakura';
 import { mountPond } from '../pond/pond';
 import { mountFireworks } from '../fireworks/fireworks';
 import { mountBeach } from '../beach/beach';
+import { mountRose } from '../rose/rose';
 import './media.css';
 
-interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean): { destroy(): void } }
+interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean, say: (line: string) => void): { destroy(): void } }
 const PIECES: Piece[] = [
   {
     title: 'Koi Pond',
@@ -23,6 +24,11 @@ const PIECES: Piece[] = [
     title: 'Baker Beach',
     hint: 'Drag to draw in the sand.',
     mount: (host, still) => mountBeach(host, { still }),
+  },
+  {
+    title: 'Rose',
+    hint: 'Drag to turn the rose.',
+    mount: (host, still, say) => mountRose(host, { still, say }),
   },
   {
     title: 'Jellyfish',
@@ -62,11 +68,14 @@ export const galleryApp: AppFactory = key => {
         root.querySelector('.gallery-toolbar span')!.textContent = `${i + 1} of ${PIECES.length}`;
         root.querySelector('strong')!.textContent = current.title;
         const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
-        credit.innerHTML = [current.credit, !host.reducedMotion && current.hint].filter(Boolean).join(' ');
-        credit.hidden = !credit.innerHTML;
+        const say = (line?: string) => {
+          credit.innerHTML = [current.credit, !host.reducedMotion && current.hint, line].filter(Boolean).join(' ');
+          credit.hidden = !credit.innerHTML;
+        };
+        say();
         prev.disabled = i === 0;
         next.disabled = i === PIECES.length - 1;
-        piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion);
+        piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion, say);
       };
       prev.addEventListener('click', () => show(index - 1));
       next.addEventListener('click', () => show(index + 1));
