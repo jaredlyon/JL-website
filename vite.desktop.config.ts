@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { waffleContent } from './desktop/vite-content-plugin';
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
+  appType: isPreview ? 'mpa' : 'spa',
   root: 'desktop',
   publicDir: '../public',
   plugins: [waffleContent()],
@@ -15,4 +16,4 @@ export default defineConfig({
   },
   server: { port: 5174 },
   build: { outDir: '../dist', emptyOutDir: true },
-});
+}));

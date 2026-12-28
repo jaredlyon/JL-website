@@ -1,63 +1,19 @@
+import { PLAYLIST_URL, TRACKS } from '../data/playlist';
+import { createSpotifyPlayer, type PlaybackUpdate } from '../spotify';
 import type { AppFactory } from '../types';
-import './media.css';
+import { nextTrack } from './winamp-order';
+import './winamp.css';
 
-const TRACKS = [
-  'Andras, Oscar Key Sung - What They Say.mp3',
-  'Intr0beatz - Fly Like Love.mp3',
-  'Jesse Bru - Psychedelic Brain Paint.mp3',
-  'Loure - Smooth Talk.mp3',
-  "Magic In Threes, Fouk - Beatin' Tha Breaks - Fouk Remix.mp3",
-  'Philip Budny - Eclipses.mp3',
-  'Rhode & Brown - St. Hippolyte.mp3',
-  'Sandboards - Nothing But A Freak.mp3',
-  'Tell - I Remember.mp3',
-].map(file => {
-  const split = file.indexOf(' - ');
-  return { url: encodeURI('/music/' + file), artist: file.slice(0, split), title: file.slice(split + 3, -4) };
-});
+const SETTINGS_KEY = 'waffle.winamp';
+const IDLE: PlaybackUpdate = { position: 0, duration: 0, paused: true, buffering: false };
 
-let audio: HTMLAudioElement | undefined;
-let trackIndex = 0;
-let playbackError = '';
-let playRequest = 0;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach(update => update());
-
-function player() {
-  if (!audio) {
-    audio = new Audio(TRACKS[trackIndex].url);
-    audio.preload = 'metadata';
-    audio.volume = 0.65;
-    for (const event of ['timeupdate', 'durationchange', 'play', 'pause', 'volumechange', 'loadedmetadata']) {
-      audio.addEventListener(event, notify);
-    }
-    audio.addEventListener('ended', () => { void playTrack(trackIndex + 1); });
-    audio.addEventListener('error', () => {
-      playbackError = 'This track could not load. Try Play again or choose another track.';
-      notify();
-    });
-  }
-  return audio;
-}
-
-async function playTrack(index = trackIndex) {
-  const currentRequest = ++playRequest;
-  const next = (index + TRACKS.length) % TRACKS.length;
-  const music = player();
-  if (next !== trackIndex) {
-    trackIndex = next;
-    music.src = TRACKS[trackIndex].url;
-  } else if (music.error) {
-    music.load();
-  }
-  playbackError = '';
-  notify();
+function readSettings() {
   try {
-    await music.play();
+    const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
+    return { shuffle: settings?.shuffle === true, repeat: settings?.repeat === true };
   } catch {
-    if (currentRequest === playRequest) playbackError = 'Playback could not start. Press Play to retry.';
+    return { shuffle: false, repeat: false };
   }
-  notify();
 }
 
 function formatTime(seconds: number) {
@@ -69,15 +25,20 @@ export const winampApp: AppFactory = key => {
   if (key !== 'winamp') return null;
   let cleanup = () => {};
   return {
-    key, route: '/winamp', title: 'Winamp', icon: 'winamp', width: 380, height: 420, resizable: false,
+    key, route: '/winamp', title: 'Winamp', icon: 'winamp', width: 380, height: 560, resizable: false,
     render(host) {
-      const music = player();
       const root = document.createElement('div');
       root.className = `winamp-app${host.reducedMotion ? ' winamp-still' : ''}`;
       root.innerHTML = `<div class="winamp-panel">
-        <div class="winamp-lcd"><span class="winamp-play-state" aria-label="Stopped"></span><output class="winamp-time">00:00</output><span class="winamp-format">STEREO<br>MP3</span></div>
+        <div class="winamp-lcd">
+          <span class="winamp-play-state" role="img" aria-label="Stopped"></span><span class="winamp-time">00:00</span>
+          <div class="winamp-visual" title="Decoration: Spotify does not share the sound with this page.">
+            <span>VISUAL</span><pre aria-hidden="true"></pre>
+          </div>
+          <span class="winamp-format">STEREO<br>SPOTIFY</span>
+        </div>
         <div class="winamp-marquee"><span></span></div>
-        <label class="winamp-seek-label">Seek <input class="winamp-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek position"></label>
+        <label class="winamp-seek-label">Seek <input class="winamp-seek" type="range" min="0" max="100" value="0" aria-label="Seek position"></label>
         <div class="winamp-controls">
           <button type="button" data-action="previous" aria-label="Previous track"><span class="transport previous"></span></button>
           <button type="button" data-action="play" aria-label="Play"><span class="transport play"></span></button>
@@ -85,65 +46,227 @@ export const winampApp: AppFactory = key => {
           <button type="button" data-action="stop" aria-label="Stop"><span class="transport stop"></span></button>
           <button type="button" data-action="next" aria-label="Next track"><span class="transport next"></span></button>
         </div>
-        <label class="winamp-volume-label">Volume <input class="winamp-volume" type="range" min="0" max="1" step="0.01" aria-label="Volume"></label>
-      </div><div class="winamp-playlist-label">PLAYLIST</div><ol class="winamp-playlist" aria-label="Playlist"></ol><p class="winamp-status" role="status"></p>`;
-      const time = root.querySelector<HTMLOutputElement>('.winamp-time')!;
+      </div>
+      <div class="winamp-playlist-label">PLAYLIST
+        <div><button type="button" data-setting="shuffle">Shuffle</button>
+        <button type="button" data-setting="repeat">Repeat</button></div>
+      </div>
+      <ol class="winamp-playlist" aria-label="Playlist"></ol>
+      <p class="winamp-preview" hidden>Preview (sign in to Spotify for full songs)</p>
+      <p class="winamp-status" role="status"></p>
+      <div class="winamp-embed"><div></div></div>
+      <footer class="winamp-footer">
+        <a href="${PLAYLIST_URL}" target="_blank" rel="noopener noreferrer">Open the playlist on Spotify</a>
+      </footer>`;
+
+      const time = root.querySelector<HTMLElement>('.winamp-time')!;
       const state = root.querySelector<HTMLElement>('.winamp-play-state')!;
+      const visual = root.querySelector<HTMLElement>('.winamp-visual pre')!;
       const marquee = root.querySelector<HTMLElement>('.winamp-marquee span')!;
       const seek = root.querySelector<HTMLInputElement>('.winamp-seek')!;
-      const volume = root.querySelector<HTMLInputElement>('.winamp-volume')!;
       const list = root.querySelector<HTMLOListElement>('.winamp-playlist')!;
+      const preview = root.querySelector<HTMLElement>('.winamp-preview')!;
       const message = root.querySelector<HTMLElement>('.winamp-status')!;
+      const settings = readSettings();
+      const seen = new Set([0]);
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let trackIndex = 0;
+      let playback = IDLE;
+      let playbackAt = 0;
+      let visualTimer = 0;
+      let playTimer = 0;
+      let loading = true;
+      let unavailable = false;
+      let playHint = false;
+      let armed = false;
+      let ended = false;
+      let scrubbing = false;
+
+      const spotify = createSpotifyPlayer(root.querySelector<HTMLElement>('.winamp-embed > div')!, TRACKS[0].id, () => {
+        loading = unavailable = false;
+        update();
+      }, () => {
+        unavailable = true;
+        update();
+      });
+
       const tracks = TRACKS.map((track, index) => {
         const row = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = `${track.artist} - ${track.title}`;
-        button.addEventListener('dblclick', () => { void playTrack(index); });
-        button.addEventListener('keydown', event => {
-          if (event.key === 'Enter') { event.preventDefault(); void playTrack(index); }
+        button.textContent = button.title = `${track.artist} - ${track.title}`;
+        button.addEventListener('click', event => {
+          if (host.phone || event.detail === 0 || (event instanceof PointerEvent && event.pointerType === 'touch')) playTrack(index);
         });
-        if (host.phone) button.addEventListener('click', () => { void playTrack(index); });
+        button.addEventListener('dblclick', () => playTrack(index));
         row.append(button);
         list.append(row);
         return button;
       });
-      root.querySelector('[data-action="previous"]')!.addEventListener('click', () => { void playTrack(trackIndex - 1); });
-      root.querySelector('[data-action="next"]')!.addEventListener('click', () => { void playTrack(trackIndex + 1); });
-      root.querySelector('[data-action="play"]')!.addEventListener('click', () => { void playTrack(); });
-      root.querySelector('[data-action="pause"]')!.addEventListener('click', () => { playRequest++; music.pause(); });
-      root.querySelector('[data-action="stop"]')!.addEventListener('click', () => {
-        playRequest++;
-        music.pause();
-        music.currentTime = 0;
-        notify();
-      });
-      seek.addEventListener('input', () => {
-        if (Number.isFinite(music.duration) && music.duration > 0) music.currentTime = Number(seek.value);
-      });
-      volume.addEventListener('input', () => { music.volume = Number(volume.value); });
-      function update() {
-        time.textContent = formatTime(music.currentTime);
-        const playing = !music.paused;
-        state.className = `winamp-play-state ${playing ? 'is-playing' : 'is-paused'}`;
-        state.setAttribute('aria-label', playing ? 'Playing' : 'Paused or stopped');
-        const label = `${TRACKS[trackIndex].artist} - ${TRACKS[trackIndex].title}`;
-        if (marquee.textContent !== label) marquee.textContent = label;
-        seek.disabled = !Number.isFinite(music.duration) || music.duration <= 0;
-        seek.max = seek.disabled ? '100' : String(music.duration);
-        seek.value = String(music.currentTime);
-        seek.setAttribute('aria-valuetext', `${formatTime(music.currentTime)} of ${formatTime(music.duration)}`);
-        volume.value = String(music.volume);
+
+      for (const name of ['shuffle', 'repeat'] as const) {
+        const button = root.querySelector<HTMLButtonElement>(`[data-setting="${name}"]`)!;
+        button.setAttribute('aria-pressed', String(settings[name]));
+        button.addEventListener('click', () => {
+          settings[name] = !settings[name];
+          button.setAttribute('aria-pressed', String(settings[name]));
+          if (name === 'shuffle') { seen.clear(); seen.add(trackIndex); }
+          try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* Storage may be blocked. */ }
+        });
+      }
+
+      const playing = () => !playback.paused && !playback.buffering;
+      function clearPlayHint() {
+        window.clearTimeout(playTimer);
+        playHint = false;
+      }
+
+      function selectTrack() {
+        const label = tracks[trackIndex].textContent;
+        marquee.textContent = marquee.title = label ?? '';
         tracks.forEach((button, index) => {
-          button.classList.toggle('is-current', index === trackIndex);
           if (index === trackIndex) button.setAttribute('aria-current', 'true');
           else button.removeAttribute('aria-current');
         });
-        message.textContent = playbackError || `${trackIndex + 1} of ${TRACKS.length} · ${playing ? 'Playing' : 'Ready'}`;
+        drawVisual(0);
       }
-      listeners.add(update);
+
+      function playTrack(index = trackIndex) {
+        if (trackIndex !== index) {
+          trackIndex = index;
+          playback = IDLE;
+          armed = scrubbing = false;
+          loading = true;
+          unavailable = false;
+          spotify.load(TRACKS[index].id);
+          selectTrack();
+        } else if (playing()) {
+          return;
+        } else if (ended) {
+          spotify.seek(0);
+          playback = { ...playback, position: 0 };
+        }
+        ended = false;
+        seen.add(index);
+        clearPlayHint();
+        playTimer = window.setTimeout(() => { playHint = true; update(); }, 3_000);
+        if (playback.position > 0) spotify.resume();
+        else spotify.play();
+        update();
+      }
+
+      function advance(automatic: boolean) {
+        const index = nextTrack(TRACKS.length, trackIndex, settings.shuffle ? seen : null, settings.repeat, Math.random());
+        if (index !== null) {
+          if (seen.size === TRACKS.length) seen.clear();
+          playTrack(index);
+        } else if (automatic) {
+          ended = true;
+          playback = { ...playback, paused: true };
+          spotify.pause();
+          update();
+        }
+      }
+
+      spotify.onUpdate(next => {
+        // Some embeds reset the cursor to zero as they pause at the end.
+        const finished = armed && !next.buffering && (
+          next.duration > 0 && next.position >= next.duration - (next.paused ? 0.15 : 0) ||
+          next.paused && next.position < 0.25 && playback.duration > 0 && playback.position >= playback.duration - 1
+        );
+        playback = next;
+        playbackAt = performance.now();
+        if (finished) {
+          armed = false;
+          advance(true);
+          return;
+        }
+        if (playing()) {
+          armed = true;
+          ended = false;
+          clearPlayHint();
+        } else if (next.paused && !next.buffering) {
+          armed = false;
+        }
+        update();
+      });
+
+      root.querySelector('[data-action="previous"]')!.addEventListener('click', () => playTrack((trackIndex + TRACKS.length - 1) % TRACKS.length));
+      root.querySelector('[data-action="next"]')!.addEventListener('click', () => advance(false));
+      root.querySelector('[data-action="play"]')!.addEventListener('click', () => {
+        if (!ended) { playTrack(); return; }
+        const first = settings.shuffle
+          ? nextTrack(TRACKS.length, trackIndex, seen, true, Math.random()) ?? 0
+          : 0;
+        seen.clear();
+        playTrack(first);
+      });
+      root.querySelector('[data-action="pause"]')!.addEventListener('click', () => pause(false));
+      root.querySelector('[data-action="stop"]')!.addEventListener('click', () => pause(true));
+
+      function pause(stop: boolean) {
+        clearPlayHint();
+        armed = false;
+        spotify.pause();
+        if (stop) {
+          spotify.seek(0);
+          ended = false;
+        }
+        playback = { ...playback, paused: true, buffering: false, position: stop ? 0 : playback.position };
+        update();
+      }
+
+      seek.addEventListener('input', () => { scrubbing = true; });
+      seek.addEventListener('change', () => {
+        scrubbing = false;
+        spotify.seek(Number(seek.value));
+      });
+      seek.addEventListener('blur', () => { scrubbing = false; update(); });
+      seek.addEventListener('pointercancel', () => { scrubbing = false; update(); });
+
+      function drawVisual(position: number) {
+        const ramp = '.:+#';
+        const levels = Array.from({ length: 12 }, (_, column) => {
+          const phase = position * 6 + column * 1.6 + trackIndex * 2.3;
+          return Math.round(2 + Math.sin(phase) + Math.cos(phase * 0.53));
+        });
+        visual.textContent = [4, 3, 2, 1].map(row => levels.map(level => level >= row ? ramp[row - 1] : ' ').join('')).join('\n');
+      }
+
+      function update() {
+        time.textContent = formatTime(playback.position);
+        root.classList.toggle('winamp-playing', playing());
+        state.className = `winamp-play-state ${playing() ? 'is-playing' : 'is-paused'}`;
+        state.setAttribute('aria-label', playing() ? 'Playing' : 'Paused or stopped');
+        seek.disabled = playback.duration <= 0;
+        seek.max = String(playback.duration || 100);
+        if (!scrubbing) seek.value = String(playback.position);
+        seek.setAttribute('aria-valuetext', `${formatTime(Number(seek.value))} of ${formatTime(playback.duration)}`);
+        preview.hidden = !(playback.duration > 0 && playback.duration < TRACKS[trackIndex].seconds / 2);
+        const status = unavailable ? 'The Spotify player could not load.'
+          : playHint ? 'Press play on the Spotify bar below to start.'
+          : loading ? 'Loading Spotify…'
+          : ended ? 'End of playlist.'
+          : `${trackIndex + 1} of ${TRACKS.length} · ${playing() ? 'Playing' : playback.buffering ? 'Buffering' : 'Ready'}`;
+        if (message.textContent !== status) message.textContent = status;
+
+        if (playing() && !host.reducedMotion && !motion.matches) {
+          if (!visualTimer) visualTimer = window.setInterval(() => {
+            if (!motion.matches) drawVisual(Math.min(playback.duration, playback.position + (performance.now() - playbackAt) / 1000));
+          }, 84);
+        } else {
+          window.clearInterval(visualTimer);
+          visualTimer = 0;
+        }
+      }
+
+      selectTrack();
       update();
-      cleanup = () => { listeners.delete(update); };
+      cleanup = () => {
+        window.clearInterval(visualTimer);
+        clearPlayHint();
+        spotify.destroy();
+      };
       return root;
     },
     destroy() { cleanup(); },

@@ -1,0 +1,29 @@
+.gallery-app { height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--w-face); }
+.gallery-toolbar { flex: none; display: flex; align-items: center; gap: 9px; padding: 7px; flex-wrap: wrap; }
+.gallery-navigation { display: flex; align-items: center; gap: inherit; min-width: 0; }
+.gallery-navigation select { min-width: 0; font-family: var(--w-font); }
+.gallery-toolbar button { min-width: 65px; white-space: nowrap; }
+.gallery-stage { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; background: #000; }
+.gallery-piece { width: 100%; height: 100%; min-height: 0; }
+.gallery-credit { flex: none; padding: 9px 10px; margin: 0; color: var(--w-text); line-height: 1.4; }
+.gallery-credit a { color: var(--w-text); text-decoration: underline; text-underline-offset: 2px; }
+
+.gallery-fallback { display: flex; flex-direction: column; }
+.gallery-fallback > img { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
+.gallery-fallback > .currents-error { position: static; margin: 0; padding: 6px 10px; }
+.gallery-fallback > .currents-sound { position: static; align-self: flex-end; margin: 0 8px 8px; }
+
+.gallery-full { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: #000; overflow: hidden; }
+.gallery-full-view { position: relative; height: 100%; }
+.gallery-full-view:focus { outline: none; }
+.gallery-exit { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 2; transition: opacity 200ms; }
+.gallery-exit-idle:not(:focus):not(:hover) { opacity: 0; }
+.gallery-saver-hint { position: absolute; z-index: 2; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 10px; box-sizing: border-box; background: var(--w-face); color: var(--w-text); font: 14px var(--w-font); text-align: center; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { .gallery-exit { transition: none; } }
+@media (max-width: 719px) {
+  .gallery-toolbar { gap: 6px; }
+  .gallery-toolbar button, .gallery-toolbar select, .gallery-app .media-menu [role="menuitem"], .gallery-exit, .gallery-piece .currents-sound { min-height: 40px; }
+  .gallery-app .media-menu summary { display: grid; align-items: center; min-height: 40px; box-sizing: border-box; }
+  .gallery-credit { font-size: 12px; }
+}

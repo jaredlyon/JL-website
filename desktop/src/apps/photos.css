@@ -1,0 +1,46 @@
+.photos-app, .photos-index, .photos-view { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.photos-index, .photos-view { flex: 1; }
+.photos-app [hidden] { display: none; }
+.photos-tools { display: flex; flex-wrap: wrap; flex: none; align-items: center; gap: 4px; padding: 4px; border-bottom: 1px solid var(--w-shadow); }
+.photos-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.photos-tools select { min-width: 75px; }
+.photos-tools [role="status"] { margin-inline-start: auto; padding: 0 4px; }
+.photos-tools button[aria-pressed="true"] { color: var(--w-select-text); background: var(--w-select); text-shadow: none; outline-color: var(--w-select-text) !important; }
+
+.photos-sheet {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+  padding: 8px;
+  color: var(--w-window-text);
+  background: var(--w-window);
+}
+.photos-sheet button { display: block; min-width: 0; height: auto; padding: 3px; }
+.photos-sheet button:focus-visible { outline: 2px solid var(--w-window-text) !important; outline-offset: 2px; }
+.photos-sheet img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--w-shadow); }
+.photos-sheet span { display: block; padding: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.photos-view { overflow: auto; }
+.photos-print { display: flex; flex: 1; flex-direction: column; margin: 4px 4px 0; }
+.photos-image {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  background: #000;
+  border: 2px solid;
+  border-color: var(--w-shadow) var(--w-highlight) var(--w-highlight) var(--w-shadow);
+}
+.photos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; color: #fff; }
+.photos-image:focus-visible { outline-color: var(--w-highlight) !important; outline-offset: -4px; }
+.photos-caption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 12px; padding: 6px 4px; }
+.photos-caption h2 { margin: 0; font-size: 16px; }
+.photos-caption p { margin: 2px 0 0; }
+.photos-caption a { display: inline-flex; align-items: center; color: inherit; }
+.photos-caption small { padding-inline-start: 10px; font-size: inherit; }
+
+html.phone .photos-tools :is(button, select), html.phone .photos-caption a { min-height: 40px; }
+html.phone .photos-tools select { font-size: 16px; }

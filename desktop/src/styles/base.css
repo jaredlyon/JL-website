@@ -23,7 +23,7 @@
   --w-title-text: #ffffff;
   --w-title-inactive-a: #808080;
   --w-title-inactive-b: #b5b5b5;
-  --w-title-inactive-text: #c0c0c0;
+  --w-title-inactive-text: #000000;
   --w-select: #000080;
   --w-select-text: #ffffff;
   --w-desktop: #008080;
@@ -44,8 +44,8 @@ html.scheme-high-contrast {
   --w-title-a: #ffff00;
   --w-title-b: #ffff00;
   --w-title-text: #000000;
-  --w-title-inactive-a: #000000;
-  --w-title-inactive-b: #000000;
+  --w-title-inactive-a: #202020;
+  --w-title-inactive-b: #383838;
   --w-title-inactive-text: #ffffff;
   --w-select: #ffff00;
   --w-select-text: #000000;
@@ -65,9 +65,9 @@ html.scheme-eggplant {
   --w-title-a: #400040;
   --w-title-b: #805080;
   --w-title-text: #ffffff;
-  --w-title-inactive-a: #807088;
+  --w-title-inactive-a: #8e8293;
   --w-title-inactive-b: #b8a8c0;
-  --w-title-inactive-text: #f0e8f4;
+  --w-title-inactive-text: var(--w-text);
   --w-select: #400040;
   --w-select-text: #ffffff;
   --w-desktop: #400040;
@@ -86,9 +86,9 @@ html.scheme-rainy-day {
   --w-title-a: #294454;
   --w-title-b: #708fa3;
   --w-title-text: #ffffff;
-  --w-title-inactive-a: #77848d;
+  --w-title-inactive-a: #87939b;
   --w-title-inactive-b: #b4c0c7;
-  --w-title-inactive-text: #ffffff;
+  --w-title-inactive-text: var(--w-text);
   --w-select: #294454;
   --w-select-text: #ffffff;
   --w-desktop: #536b78;
@@ -115,6 +115,10 @@ html.bg-baker .desktop-area {
   image-rendering: pixelated;
 }
 html.phone.bg-baker .desktop-area { background-position: 72% var(--wallpaper-y, 62%); }
+html.bg-neowise .desktop-area {
+  background: #05070d url('/backgrounds/neowise.png') 50% var(--wallpaper-y, 62%) / var(--wallpaper-size, cover) no-repeat;
+  image-rendering: pixelated;
+}
 html.bg-teal .desktop-area { background: var(--w-desktop); }
 html.bg-clouds .desktop-area {
   background: var(--w-desktop) url('/backgrounds/clouds.svg') center / cover no-repeat;

@@ -1,6 +1,6 @@
 // Cloudflare Pages' asset server ignores Range requests, and Safari will not play or seek audio
-// without them. These Functions serve the site's audio with byte ranges; only /music/* and
-// /currents/* run through them, so the rest of the site never touches the Worker request budget.
+// without them. These Functions serve the site's audio with byte ranges; only
+// /currents/* runs through them, so the rest of the site never touches the Worker request budget.
 
 /** Answers `request` from the static `asset`: 206 for a satisfiable byte range, 416 if not. */
 export async function withRange(request: Request, asset: Response): Promise<Response> {

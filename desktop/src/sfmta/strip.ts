@@ -1,6 +1,7 @@
-import type { StripHandle, StripStatus } from '../types';
+import type { StripHandle } from '../types';
+import { watchFeed, type FeedView } from '../feed';
 import { div, render, setReducedMotion } from './gpui-kit';
-import { createWorld, step, type Agent, type AgentStatus, type WorldView } from './vendor/world.js';
+import { createWorld, step, wait, type Agent, type WorldView } from './vendor/world.js';
 import { scene, type SceneUI } from './vendor/draw.js';
 import { lightAt, normalizeReading, fresh, CLEAR, type Reading } from './vendor/sky.js';
 import { sfClock } from './vendor/sftime.js';
@@ -15,45 +16,11 @@ import './strip.css';
 const PLACES = 'herdr-sfmta.places';
 const WEATHER = 'herdr-sfmta.weather';
 const NWS = 'https://api.weather.gov/stations/KSFO/observations?limit=12';
-const MAX_AGE = 120_000;
-interface Snapshot { levels: Rule; pins: unknown[]; agents: Agent[] }
-interface Feed { receivedAt: number | null; snapshot: Snapshot | null }
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 function finite(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value); }
-function rule(value: unknown): value is Rule { return value === 'spread' || value === 'tab' || value === 'space' || value === 'program'; }
-
-function parseFeed(value: unknown): Feed {
-  if (!object(value) || !(value.receivedAt === null || finite(value.receivedAt))) throw new Error('Invalid feed timestamp');
-  if (value.snapshot === null) return { receivedAt: value.receivedAt, snapshot: null };
-  const snap = value.snapshot;
-  if (!object(snap) || snap.v !== 1 || !finite(snap.at) || !rule(snap.levels)
-    || !Array.isArray(snap.pins) || !Array.isArray(snap.agents) || value.receivedAt === null) throw new Error('Invalid feed snapshot');
-  const addresses = new Set<string>();
-  const agents = snap.agents.map((a: unknown): Agent => {
-    if (!object(a) || typeof a.address !== 'string' || !a.address || addresses.has(a.address)
-      || !finite(a.seat) || !Number.isInteger(a.seat) || a.seat < 0
-      || !finite(a.tabIndex) || !Number.isInteger(a.tabIndex) || a.tabIndex < 1
-      || !finite(a.spaceIndex) || !Number.isInteger(a.spaceIndex) || a.spaceIndex < 0
-      || typeof a.tabName !== 'string' || typeof a.spaceName !== 'string'
-      || typeof a.program !== 'string' || typeof a.programName !== 'string'
-      || typeof a.name !== 'string' || typeof a.title !== 'string'
-      || !(a.branch === null || typeof a.branch === 'string') || typeof a.seed !== 'string'
-      || !finite(a.helpers) || !Number.isInteger(a.helpers) || a.helpers < 0
-      || !(a.since === null || finite(a.since))) throw new Error('Invalid feed agent');
-    addresses.add(a.address);
-    const status: AgentStatus = a.status === 'working' || a.status === 'blocked' || a.status === 'done' ? a.status : 'idle';
-    return {
-      address: a.address, status, since: a.since, seat: a.seat, tabIndex: a.tabIndex,
-      tabName: a.tabName, spaceIndex: a.spaceIndex, spaceName: a.spaceName,
-      program: a.program, programName: a.programName, name: a.name, title: a.title,
-      branch: a.branch, seed: a.seed, helpers: a.helpers, agent: null, pane: null, focused: false,
-    };
-  });
-  return { receivedAt: value.receivedAt, snapshot: { levels: snap.levels, pins: snap.pins, agents } };
-}
 
 function readStorage(key: string): unknown {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') as unknown; }
@@ -87,7 +54,7 @@ function savedWeather(): Reading | null {
 }
 
 export function mountStrip(host: HTMLElement, opts: {
-  mode: 'demo' | 'live'; feedUrl: string; reducedMotion: boolean; onStatus(s: StripStatus): void;
+  mode: 'demo' | 'live'; reducedMotion: boolean; slow(): boolean; onStatus(view: FeedView): void;
 }): StripHandle {
   const demo = opts.mode === 'demo';
   const t0 = Date.now();
@@ -97,9 +64,7 @@ export function mountStrip(host: HTMLElement, opts: {
   let places = savedPlaces();
   let placesText = JSON.stringify(places);
   let weather = savedWeather();
-  let latest: Feed = { receivedAt: null, snapshot: null };
-  let responded = false;
-  let lastStatus = '';
+  let latest: FeedView | undefined;
   let view: WorldView | null = null;
   let hover: string | null = null;
   let tapped: string | null = null;
@@ -107,19 +72,30 @@ export function mountStrip(host: HTMLElement, opts: {
   let wakeAt: number | null = null;
   let wakeTimer: number | undefined;
   let enteringTimer: number | undefined;
-  let pollTimer: number | undefined;
-  let feedTimeout: number | undefined;
   let weatherTimeout: number | undefined;
-  let feedRequest: AbortController | null = null;
   let weatherRequest: AbortController | null = null;
   let weatherFetchedAt = -Infinity;
   let P = 1;
   let width = 0;
+  let compact = false;
+  let offset = 0;
   let frozenAt = t0;
   let reducedWidth = -1;
   let reducedInput = '';
-  let currentStatus: StripStatus = { state: demo ? 'demo' : 'connecting', lastSeen: null };
   const previousHeight = host.style.height;
+  const clip = document.createElement('div');
+  clip.className = 'sfmta-clip';
+  const card = document.createElement('div');
+  card.className = 'sfmta-card';
+  card.id = 'waffle-train-card';
+  card.setAttribute('role', 'tooltip');
+  card.hidden = true;
+  const cardName = document.createElement('div');
+  const cardTitle = document.createElement('div');
+  const cardBranch = document.createElement('div');
+  card.append(cardName, cardTitle, cardBranch);
+  let cardTrain: HTMLElement | null = null;
+  host.append(clip, card);
   host.classList.add('sfmta-strip');
   setReducedMotion(opts.reducedMotion);
 
@@ -135,25 +111,23 @@ export function mountStrip(host: HTMLElement, opts: {
       notify();
     },
     onCoconut() {
-      const id = view?.trains.find(train => train.address === view?.needs[0])?.id;
+      const address = compact ? view?.needs.find(id => view?.trains.some(t => t.line === 1 && t.address === id)) : view?.needs[0];
+      const id = view?.trains.find(train => train.address === address)?.id;
       if (id) { hover = id; tapped = id; notify(); }
     },
   };
 
-  function status(now: number): StripStatus {
-    if (demo) return { state: 'demo', lastSeen: null };
-    if (!responded) return { state: 'connecting', lastSeen: null };
-    if (!latest.snapshot || latest.receivedAt === null) return { state: 'offline', lastSeen: null };
-    return { state: now - latest.receivedAt > MAX_AGE ? 'stale' : 'live', lastSeen: latest.receivedAt };
-  }
-
   function notify(): void {
     if (destroyed) return;
     const now = Date.now();
-    currentStatus = status(now);
-    const statusText = JSON.stringify(currentStatus);
-    if (statusText !== lastStatus) { lastStatus = statusText; opts.onStatus(currentStatus); }
-    if (!width) { drawn.clear(); render(host, []); return; }
+    if (!width) {
+      hover = tapped = null;
+      card.hidden = true;
+      cardTrain = null;
+      drawn.clear();
+      if (clip.hasChildNodes()) render(clip, []);
+      return;
+    }
     let levels: Rule = 'spread';
     let agents: Agent[];
     const snap = demo ? demoSnapshot(now - t0, t0, true) : null;
@@ -161,9 +135,9 @@ export function mountStrip(host: HTMLElement, opts: {
       const { placed, memory } = assign(snap.agents, { levels: 'spread', pins: [] }, demoPlaces);
       demoPlaces = memory;
       agents = snap.agents.map((agent, i) => ({ ...agent, ...placed[i], livery: agent.livery }));
-    } else if (latest.snapshot) {
+    } else if (latest?.snapshot) {
       levels = latest.snapshot.levels;
-      const list = currentStatus.state === 'stale'
+      const list = latest.state !== 'live'
         ? latest.snapshot.agents.map(agent => ({ ...agent, status: 'idle' as const, since: null }))
         : latest.snapshot.agents;
       const alive = new Set(list.map(agent => agent.address));
@@ -187,11 +161,12 @@ export function mountStrip(host: HTMLElement, opts: {
     }
     const viewNow = opts.reducedMotion ? frozenAt : now;
     view = step(world, { width: W, levels, agents }, viewNow);
-    const entering = new Set(view.trains.filter(train => (opts.reducedMotion || !drawn.has(train.id))
+    const trains = compact ? view.trains.filter(train => train.line === 1) : view.trains;
+    const entering = new Set(trains.filter(train => (opts.reducedMotion || !drawn.has(train.id))
       && train.seg.from !== train.seg.to && viewNow < train.seg.t0 + train.seg.dur).map(train => train.id));
-    drawn = new Set(view.trains.map(train => train.id));
-    if (hover && !drawn.has(hover)) hover = null;
-    if (tapped && !drawn.has(tapped)) tapped = null;
+    drawn = new Set(trains.map(train => train.id));
+    if (hover && !view.trains.some(t => t.id === hover)) hover = null;
+    if (tapped && !view.trains.some(t => t.id === tapped)) tapped = null;
     if (entering.size && !opts.reducedMotion) {
       clearTimeout(enteringTimer);
       enteringTimer = window.setTimeout(notify, 16);
@@ -200,22 +175,44 @@ export function mountStrip(host: HTMLElement, opts: {
     const light = lightAt(clock);
     const phase = snap?.phase ?? light.phase;
     const sky = snap?.weather ?? fresh(weather, now) ?? CLEAR;
-    const root = div().id('sfmta').size_full().relative().overflow_hidden().bg(SCENE.sky.bands[phase][0]);
-    root.children(scene(view, {
-      P, W, H: 125, now, phase, light, weather: sky, season: season(clock), night: nightOf(clock),
-      clock: { h: clock.hours, m: clock.minutes }, hover, ui, entering,
+    const root = div().id('sfmta').absolute().left(0).top(-offset).w_full().h(SCENE.h * P)
+      .overflow_hidden().bg(SCENE.sky.bands[phase][0]);
+    root.children(scene(compact ? { ...view, trains } : view, {
+      P, W, H: SCENE.h, now, phase, light, weather: sky, season: season(clock), night: nightOf(clock),
+      clock: { h: clock.hours, m: clock.minutes }, hover: null, ui, entering,
     }));
-    if (currentStatus.state === 'offline' || currentStatus.state === 'stale') {
+    if (latest && latest.state !== 'connecting' && latest.state !== 'live') {
       const mid = Math.floor(W / 2);
       root.children(SCENE.center.boards.map((board, i) => div().id(`no-service:${i}`).absolute()
         .left((mid + board.x) * P).top(board.y * P).w(board.w * P).h(board.h * P)
-        .bg('#0d0f14').text_color('#6b7280').text_size(9).flex().items_center().justify_center().child('NO SERVICE')));
+        .flex().items_center().justify_center().child('NO SERVICE')));
     }
-    render(host, [root]);
+    render(clip, [root]);
+    const train = hover === null ? undefined : view.trains.find(t => t.id === hover);
+    let trigger = train ? clip.querySelector<HTMLElement>(`[data-sfmta-id="${CSS.escape(train.id)}"]`) : null;
+    if (train && compact && !trigger) {
+      const west = view.board.west.findIndex(cell => cell?.focus === train.address);
+      const east = view.board.east.findIndex(cell => cell?.focus === train.address);
+      trigger = clip.querySelector<HTMLElement>(`[data-sfmta-id="row:${west >= 0 ? `0:${west}` : `1:${east}`}"]`);
+    }
+    if (cardTrain !== trigger) {
+      cardTrain?.removeAttribute('aria-describedby');
+      trigger?.setAttribute('aria-describedby', card.id);
+      cardTrain = trigger;
+    }
+    card.hidden = !train || !trigger;
+    if (train && trigger) {
+      const { name, status, since, title, branch } = train.info;
+      cardName.textContent = `${name} · ${status}${since === null ? '' : ` ${wait(now - since)}`}`;
+      cardTitle.textContent = title;
+      cardBranch.textContent = branch ? `⎇ ${branch}` : '';
+      const x = trigger.getBoundingClientRect().left - clip.getBoundingClientRect().left;
+      card.style.left = `${Math.max(0, Math.min(x, width - card.offsetWidth))}px`;
+      card.style.top = `${(compact ? host.clientHeight : trigger.offsetTop + trigger.offsetHeight) + 3}px`;
+    }
     const wake = Math.min(
       opts.reducedMotion ? Infinity : view.nextWake ?? Infinity,
       demo ? t0 + demoNextChange(now - t0) : Infinity,
-      currentStatus.state === 'live' && latest.receivedAt !== null ? latest.receivedAt + MAX_AGE + 1 : Infinity,
     );
     if (wake !== wakeAt) {
       clearTimeout(wakeTimer);
@@ -226,40 +223,18 @@ export function mountStrip(host: HTMLElement, opts: {
 
   function resize(): void {
     const ds = window.devicePixelRatio || 1;
+    const short = window.innerHeight < 520;
+    compact = short || document.documentElement.classList.contains('phone');
     const target = Math.min(250, Math.max(125, 0.26 * window.innerHeight));
-    // Boards rows are 6 art px and their text is 9 css px: below 1.5 css px per art px the rows overlap.
-    const k = Math.max(Math.ceil(1.5 * ds), Math.round(target * ds / 125));
-    P = k / ds;
-    const height = `${125 * P}px`;
-    if (host.style.height !== height) host.style.height = height;
     width = host.getBoundingClientRect().width;
+    const normal = Math.max(Math.ceil(1.5 * ds), Math.round(target * ds / SCENE.h)) / ds;
+    // Both boards fit inside 270 art px; y44–87 spans the boards and the street rail.
+    P = compact && width ? Math.min(1.5, width / 270) : normal;
+    offset = compact ? 44 * P : 0;
+    const height = `${compact ? Math.min(short ? 64 : 96, 43 * P) : SCENE.h * P}px`;
+    if (host.style.height !== height) host.style.height = height;
+    host.style.setProperty('--sfmta-board-font', `${Math.min(9, 6 * P)}px`);
     notify();
-  }
-
-  async function poll(): Promise<void> {
-    if (destroyed || demo || document.hidden || feedRequest) return;
-    clearTimeout(pollTimer);
-    pollTimer = window.setTimeout(() => { pollTimer = undefined; void poll(); }, 10_000);
-    const request = new AbortController();
-    feedRequest = request;
-    feedTimeout = window.setTimeout(() => request.abort(), 9000);
-    try {
-      // no-store: Cloudflare's zone Browser Cache TTL rewrote max-age=5 to 14400, freezing the strip for hours.
-      const response = await fetch(opts.feedUrl, { cache: 'no-store', signal: request.signal, headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error(`Feed HTTP ${response.status}`);
-      const data = parseFeed(await response.json());
-      if (!destroyed && !request.signal.aborted) { latest = data; responded = true; }
-    } catch {
-      if (!destroyed) responded = true;
-    } finally {
-      clearTimeout(feedTimeout);
-      feedTimeout = undefined;
-      if (feedRequest === request) feedRequest = null;
-      if (!destroyed) {
-        notify();
-        if (!document.hidden && pollTimer === undefined) void poll();
-      }
-    }
   }
 
   async function refreshWeather(): Promise<void> {
@@ -288,19 +263,22 @@ export function mountStrip(host: HTMLElement, opts: {
 
   function visibility(): void {
     if (document.hidden) {
-      clearTimeout(pollTimer);
-      pollTimer = undefined;
-      feedRequest?.abort();
       weatherRequest?.abort();
       if (weatherRequest) weatherFetchedAt = -Infinity;
-    } else { notify(); void poll(); void refreshWeather(); }
+    } else { notify(); void refreshWeather(); }
   }
-  function clearHover(event: Event): void {
-    if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Escape') return;
+  function clearHover(): void {
     if (hover !== null || tapped !== null) { hover = null; tapped = null; notify(); }
   }
+  function escape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || card.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cardTrain?.focus({ preventScroll: true });
+    clearHover();
+  }
   function outside(event: PointerEvent): void {
-    if (event.target instanceof Node && !host.contains(event.target)) clearHover(event);
+    if (event.target instanceof Node && !host.contains(event.target)) clearHover();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -308,29 +286,31 @@ export function mountStrip(host: HTMLElement, opts: {
   document.addEventListener('visibilitychange', visibility);
   document.addEventListener('pointerdown', outside);
   host.addEventListener('click', clearHover);
-  host.addEventListener('keydown', clearHover);
-  host.addEventListener('sfmta:notify', notify);
+  document.addEventListener('keydown', escape, true);
+  clip.addEventListener('sfmta:notify', notify);
   const periodic = window.setInterval(notify, 30_000);
   const weatherTimer = demo ? undefined : window.setInterval(() => { void refreshWeather(); }, 600_000);
   resize();
-  if (!demo) { void poll(); void refreshWeather(); }
+  const unwatch = demo ? undefined : watchFeed(next => { latest = next; opts.onStatus(next); notify(); }, { slow: opts.slow });
+  if (!demo) void refreshWeather();
 
   return {
     destroy() {
       destroyed = true;
-      clearTimeout(wakeTimer); clearTimeout(enteringTimer); clearTimeout(pollTimer);
-      clearTimeout(feedTimeout); clearTimeout(weatherTimeout);
+      clearTimeout(wakeTimer); clearTimeout(enteringTimer); clearTimeout(weatherTimeout);
       clearInterval(periodic); clearInterval(weatherTimer);
-      feedRequest?.abort(); weatherRequest?.abort();
+      unwatch?.(); weatherRequest?.abort();
       observer.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', visibility);
       document.removeEventListener('pointerdown', outside);
       host.removeEventListener('click', clearHover);
-      host.removeEventListener('keydown', clearHover);
-      host.removeEventListener('sfmta:notify', notify);
-      render(host, []);
+      document.removeEventListener('keydown', escape, true);
+      clip.removeEventListener('sfmta:notify', notify);
+      render(clip, []);
+      clip.remove(); card.remove();
       host.classList.remove('sfmta-strip');
+      host.style.removeProperty('--sfmta-board-font');
       host.style.height = previousHeight;
     },
   };

@@ -7,7 +7,7 @@
 web
 
 ## Stack
-delegated: plain HTML and CSS plus TypeScript, bundled by Vite, no UI framework. Jared left the choice to the implementer; a terminal screen is text in a box and needs no component framework, and content authored as HTML reads without JavaScript. Cloudflare Pages builds `main` as two projects: the Waffle 98 desktop (`desktop/`, `vite.desktop.config.ts`, `npm run build:desktop` → `dist`) at `jaredalyon.dev`, and the terminal (`index.html`, `src/`, `vite.terminal.config.ts`, `npm run build:terminal` → `dist-terminal`) at `terminal.jaredalyon.dev`. Both rely on Pages' single-page fallback for deep links.
+delegated: plain HTML and CSS plus TypeScript, bundled by Vite, no UI framework. Jared left the choice to the implementer; a terminal screen is text in a box and needs no component framework, and content authored as HTML reads without JavaScript. Cloudflare Pages builds `main` as two projects: the Waffle 98 desktop (`desktop/`, `vite.desktop.config.ts`, `npm run build:desktop` → `dist`) at `jaredalyon.dev`, and the terminal (`index.html`, `src/`, `vite.terminal.config.ts`, `npm run build:terminal` → `dist-terminal`) at `terminal.jaredalyon.dev`. The desktop build writes one HTML page per address (`desktop/pages.ts`), each with its own title and link preview, plus `404.html`, `sitemap.xml` and `robots.txt`; the terminal relies on Pages' single-page fallback.
 
 ## Waffle 98 desktop
 Since December 2026 the site opens as "Waffle 98", a Windows 98-style desktop. Jared on the terminal: "the terminal makes it too hard to read anything", so the desktop prioritizes readable documents and visual fun. Spec: `/home/jlyon/work/WAFFLE98_DESIGN.md`.
@@ -16,10 +16,11 @@ Since December 2026 the site opens as "Waffle 98", a Windows 98-style desktop. J
 - The default wallpaper is Baker Beach: pixel art of Jared's own film photo, drawn by `tools/wallpaper/draw.py`, shown at whole device pixels per art pixel.
 - Icons sit in groups (resume top left, work tools top right, fun bottom left, Recycle Bin bottom right); visitors can drag them, and Arrange Icons restores the groups.
 - Seven best projects get their own `.exe` icons with custom pixel art, in a loose cluster in the sky over the Marin headland (`desktop/src/projects.ts`); each opens its write-up, which has a View on GitHub button. The landing windows cover the cluster until moved.
-- The Start menu follows Windows 98: Programs (Projects, Games, Accessories, Internet), Favorites, Documents, Hobbies, Find, Help (no credits) and Run…, which opens apps by name and has a few joke commands.
+- The Start menu follows Windows 98: Programs (Projects, Games, Accessories with System Tools, Internet), Favorites, Documents, Hobbies, Find, Help (no credits) and Run…, which opens apps by name and has a few joke commands.
 - The terminal's `index.html` stays the only content source; the desktop copies its `#content` at build time (`desktop/vite-content-plugin.ts`) and reads the `data-path` articles into windows.
-- Every section is an app: WordPad documents, Explorer folders, System Properties, Add/Remove Programs (skills), Outlook Express (contact), an Internet Explorer links page, Winamp, Minesweeper, an ASCII Art Gallery (Koi Pond, which is also the default screen saver, Fireworks over the Bay, Baker Beach, Rose, Jellyfish, Currents, built for Chris Zazueta's site, and Cherry Blossom; each one can be the screen saver), Recycle Bin and the Terminal.
-- The top strip is herdr-sfmta running in the browser (vendored by `scripts/sync-sfmta.sh`, drawn through a DOM `gpui-kit` shim). It shows Jared's live coding agents at full fidelity (titles, branches and space names are public by his choice), fed by `feed/publisher` on waffle-spark pushing to the `feed/worker` Cloudflare Worker at `feed.jaredalyon.dev`. That Worker is the site's only backend; it holds one snapshot and tracks nobody.
+- Every section is an app: WordPad documents, Explorer folders, System Properties, Add/Remove Programs (skills), Outlook Express (contact), Internet Explorer (a few 1998-style pages), Winamp (his Spotify playlist "bumper to bumper" through Spotify's own player; the site hosts no songs), Minesweeper, Photos (his 32 public Flickr photos), Media Player (films he worked on, roles from his LinkedIn), Disk Defragmenter (a year of his public GitHub contributions; refresh with `tools/commits/update.py`), System Monitor (live readings from waffle), Notepad, an ASCII Art Gallery (Koi Pond, which is also the default screen saver, Fireworks over the Bay, Baker Beach, Rose, Jellyfish, Currents, built for Chris Zazueta's site, and Cherry Blossom; each one can be the screen saver and has its own address), Recycle Bin and the Terminal.
+- Finding all six secrets unlocks the Neowise wallpaper, pixel art of his own photo (`tools/wallpaper/neowise.py`).
+- The top strip is herdr-sfmta running in the browser (vendored by `scripts/sync-sfmta.sh`, drawn through a DOM `gpui-kit` shim). It shows Jared's live coding agents at full fidelity (titles, branches and space names are public by his choice), fed by `feed/publisher` on waffle-spark pushing to the `feed/worker` Cloudflare Worker at `feed.jaredalyon.dev`. The same snapshot carries the System Monitor readings (GPU, memory, uptime, a rounded count of agent requests). The Worker also delivers the contact form to his inbox. It is the site's only backend; it keeps one snapshot, and for the form's limits a salted hash of a sender's IP for one hour.
 - Original pixel icons and art, the W95FA font (OFL) and 98.css (MIT); no Microsoft assets.
 
 ## Users
@@ -37,7 +38,7 @@ Visitors arrive on desktop and phone browsers from links in applications and pro
 ## Capabilities and Constraints
 - Sections: home, work, projects, skills, school, fun, contact; a resume PDF; hidden easter-egg commands.
 - The availability statement is deliberately quiet: "always happy to talk about interesting ML/AI work". No job-hunting claim.
-- No analytics or tracking.
+- No tracking. Cloudflare Web Analytics (no cookies, no personal profiles) is on, by Jared's choice in December 2026. Nothing else third-party loads until a visitor opens the program that needs it.
 - A website cannot read a visitor's browser profile or account name.
 - Experience, skills, education and resume-listed projects use the resume's wording verbatim.
 

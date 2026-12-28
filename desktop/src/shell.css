@@ -9,24 +9,44 @@
   background: var(--w-face);
   box-shadow: inset 0 1px var(--w-highlight), inset 0 2px var(--w-light);
 }
-.taskbar button { min-width: 0; height: 24px; padding: 2px 6px; }
+.taskbar > button, .task-buttons > button, .tray > button { min-width: 0; height: 24px; padding: 2px 6px; }
 .start-button { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-.start-button img, .task-button img { width: 16px; height: 16px; image-rendering: pixelated; flex-shrink: 0; }
-.task-buttons { display: flex; flex: 1; gap: 3px; min-width: 0; }
-.task-button { display: flex; align-items: center; gap: 4px; flex: 0 1 170px; text-align: left; }
+.start-button img, .task-button img, .show-desktop img { width: 16px; height: 16px; image-rendering: pixelated; flex-shrink: 0; }
+.taskbar .show-desktop { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; }
+.task-buttons { --task-min: 90px; --task-more: 22px; display: flex; flex: 1; gap: 3px; min-width: 0; }
+.task-buttons > .task-button { display: flex; align-items: center; gap: 4px; flex: 0 1 170px; min-width: var(--task-min); text-align: left; }
+.task-buttons > .task-overflow { flex: 0 0 var(--task-more); margin-left: auto; padding: 0; }
 .task-button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .task-button[aria-pressed="true"], .start-button[aria-expanded="true"] {
   box-shadow: inset -1px -1px var(--w-highlight), inset 1px 1px var(--w-dark), inset -2px -2px var(--w-light), inset 2px 2px var(--w-shadow);
   background: var(--w-light);
   font-weight: bold;
 }
-.tray { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 6px; box-shadow: inset -1px -1px var(--w-highlight), inset 1px 1px var(--w-shadow); }
-.tray-clock { padding: 4px 6px 4px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.scheme-high-contrast :is(.task-button[aria-pressed="true"], .start-button[aria-expanded="true"]) {
+  background: var(--w-select);
+  color: var(--w-select-text);
+}
+.tray { position: relative; flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 6px; box-shadow: inset -1px -1px var(--w-highlight), inset 1px 1px var(--w-shadow); }
+.tray > .tray-clock { padding: 2px 6px; background: transparent; box-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tray > .tray-clock:is([aria-expanded="true"], :hover, :focus-visible) { color: var(--w-select-text); background: var(--w-select); }
+.tray-clock:focus-visible { outline-color: var(--w-select-text) !important; }
 .tray-credit { display: flex; align-items: center; gap: 4px; color: var(--w-text); text-decoration: none; white-space: nowrap; }
-.tray-credit[hidden] { display: none; }
 .tray-credit img { width: 16px; height: 16px; image-rendering: pixelated; }
 .tray-credit:hover span { text-decoration: underline; }
-html.phone .tray-credit span { display: none; }
+.tray-calendar {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  width: min(264px, calc(100vw - 8px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  color: var(--w-text);
+}
+.calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 4px; text-align: center; }
+.calendar-nav button { min-width: 30px; min-height: 24px; padding: 0; }
+.tray-calendar table { width: 100%; table-layout: fixed; border-spacing: 2px; text-align: center; background: var(--w-window); }
+.tray-calendar :is(th, td) { height: 22px; padding: 1px; overflow-wrap: anywhere; }
+.tray-calendar [aria-current="date"] { color: var(--w-select-text); background: var(--w-select); font-weight: bold; }
 .shell-menu {
   background: var(--w-face);
   color: var(--w-text);
@@ -58,8 +78,8 @@ html.phone .tray-credit span { display: none; }
   font: inherit;
 }
 .start-menu > [role="menu"] > .menu-row > button { box-sizing: border-box; height: clamp(22px, calc((100dvh - 54px) / 11), 36px); min-height: 22px; padding: 2px 8px; }
-.shell-menu button:focus, .shell-menu button:hover, .shell-menu button[aria-expanded="true"] { background: var(--w-select); color: var(--w-select-text); outline: 0; box-shadow: none; }
-.shell-menu button:focus-visible { outline: 1px dotted var(--w-select-text); outline-offset: -3px; }
+.shell-menu button:not(:disabled):is(:focus, :hover, [aria-expanded="true"]) { background: var(--w-select); color: var(--w-select-text); outline: 0; box-shadow: none; }
+.shell-menu button:focus-visible { outline: 1px dotted var(--w-select-text) !important; outline-offset: -3px; }
 .shell-menu button img { width: 32px; height: 32px; max-height: 100%; flex-shrink: 0; object-fit: contain; image-rendering: pixelated; }
 .start-submenu { position: absolute; left: calc(100% - 2px); top: -3px; min-width: 204px; max-width: calc(100vw - 10px); z-index: 1; }
 .start-submenu.open-left { left: auto; right: calc(100% - 2px); }
@@ -68,8 +88,14 @@ html.phone .tray-credit span { display: none; }
 .start-submenu button span { overflow: hidden; text-overflow: ellipsis; }
 .start-submenu > .menu-row > button[aria-haspopup="menu"] span { flex: 1; }
 .menu-separator { height: 0; border-top: 1px solid var(--w-shadow); border-bottom: 1px solid var(--w-highlight); margin: 4px 3px; }
-.context-menu { position: fixed; z-index: 31000; min-width: 166px; }
-.context-menu .start-submenu { min-width: 130px; }
+.context-menu { position: fixed; z-index: 31000; width: max-content; min-width: min(166px, 100vw); max-width: 100vw; max-height: 100dvh; overflow: auto; }
+.context-menu button { white-space: normal; overflow-wrap: anywhere; }
+.context-menu button:disabled { color: var(--w-shadow); }
+.context-menu [role="menuitemcheckbox"]::before { content: ''; flex: 0 0 12px; }
+.context-menu [aria-checked="true"]::before { content: '✓'; }
+.context-submenu { min-width: min(130px, 100vw); }
+.context-arrow { margin-left: auto; }
+.app-window > .title-bar button:disabled { pointer-events: none; }
 .icon-layer {
   display: grid;
   grid-auto-flow: column;
@@ -172,6 +198,7 @@ html:not(.phone) .desktop-icon { position: absolute; touch-action: none; }
 .display-preview-screen { height: 100%; padding: 16px 12px; box-sizing: border-box; background-color: #008080; border: 2px solid #222; }
 .display-preview-screen.bg-clouds { background-image: url('/backgrounds/clouds.svg'); background-size: cover; }
 .display-preview-screen.bg-baker { background-image: url('/backgrounds/baker-beach.png'); background-size: cover; background-position: 60% 62%; image-rendering: pixelated; }
+.display-preview-screen.bg-neowise { background: #05070d url('/backgrounds/neowise.png') center / cover; image-rendering: pixelated; }
 .display-preview-screen.bg-waffle { background-image: url('/backgrounds/waffle.svg'); background-size: 32px; }
 .display-preview-screen.bg-fog { background-image: url('/backgrounds/fog.svg'); background-size: 32px; }
 .display-sample { height: 48px; border: 2px outset #eee; background: #c0c0c0; color: #000; font: 10px var(--w-font); }
@@ -198,12 +225,32 @@ html:not(.phone) .desktop-icon { position: absolute; touch-action: none; }
 #display-background:focus-visible { outline: none; }
 #display-background:focus-visible [aria-selected="true"] { outline: 1px dotted var(--w-select-text); outline-offset: -1px; }
 .display-saver-note { line-height: 1.35; margin-bottom: 0; }
-html.phone .task-buttons { display: none; }
+html.phone .taskbar { flex-basis: 44px; height: 44px; padding-block: 2px; }
+html.phone .taskbar > .start-button,
+html.phone .tray > :is(button, a) { height: 40px; }
+html.phone .tray-credit { min-width: 40px; justify-content: center; }
+html.phone .tray-credit span, html.phone .task-buttons { display: none; }
+html.phone .tray-calendar button { min-width: 40px; min-height: 40px; }
 html.phone .icon-layer { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 80px; align-content: start; overflow-y: auto; }
 html.phone .desktop-icon { width: 100%; height: 80px; }
-html.phone .start-menu { width: 175px; }
+html.phone .start-menu { width: 175px; bottom: 44px; max-height: calc(100dvh - 48px); }
+html.phone .start-menu > [role="menu"] { overflow: auto; }
 html.phone .start-menu > [role="menu"] > .menu-row > button { gap: 5px; padding: 2px 4px; }
-html.phone .start-submenu { min-width: 185px; }
+html.phone .start-submenu {
+  --submenu-left: min(175px, 49vw);
+  position: fixed;
+  top: auto;
+  bottom: 44px;
+  left: var(--submenu-left);
+  width: min(210px, calc(100vw - var(--submenu-left) - 2px));
+  min-width: 0;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+}
+html.phone .start-menu > [role="menu"] > .menu-row > button,
+html.phone .start-submenu button { height: auto; min-height: 40px; }
 html.phone .display-properties { max-height: 100%; }
 @media (max-width: 420px) { .bsod-screen { padding: 20px; font-size: 14px; } .shutdown-screen p { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .boot-progress span, .shutdown-screen { animation: none; } }
+html.phone :is(.properties-app, .display-properties, .run-app, .terminal-app, .shell-dialog) button { min-height: 40px; }
+html.phone .run-app input { min-height: 40px; }

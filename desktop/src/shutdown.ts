@@ -41,6 +41,7 @@ export function showShutdown(onDone: () => void): void {
     if (!accepted) { onDone(); return; }
     if (restart) {
       try { localStorage.removeItem('waffle.booted'); } catch { /* Reload still restarts the desktop. */ }
+      try { sessionStorage.setItem('waffle.restart', '1'); } catch { /* Reload still restarts the desktop. */ }
       location.reload();
       return;
     }

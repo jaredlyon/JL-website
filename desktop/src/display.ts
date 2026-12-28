@@ -1,16 +1,19 @@
 import { DEFAULT_DISPLAY, type DisplaySettings, type SchemeId, type BackgroundId, type SaverId, type AppFactory } from './types';
 import { runScreensaver } from './screensaver';
+import { eggs } from './eggs';
 
 const schemes: Array<[SchemeId, string]> = [['standard', 'Waffle Standard'], ['high-contrast', 'High Contrast Black'], ['eggplant', 'Eggplant'], ['rainy-day', 'Rainy Day']];
-const backgrounds: Array<[BackgroundId, string]> = [['baker', 'Baker Beach'], ['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
+const backgrounds: Array<[BackgroundId, string]> = [['baker', 'Baker Beach'], ['neowise', 'Neowise'], ['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
 const savers: Array<[SaverId, string]> = [['off', '(None)'], ['pond', 'Koi Pond'], ['fireworks', 'Fireworks over the Bay'], ['beach', 'Baker Beach'], ['rose', 'Rose'], ['jellyfish', 'Jellyfish'], ['currents', 'Currents'], ['sakura', 'Cherry Blossom']];
 const waits = [1, 2, 5, 10] as const;
+/** Neowise is the reward for finding every secret, so it stays out of the list until then. */
+const unlocked = () => backgrounds.filter(([id]) => id !== 'neowise' || eggs.count() === eggs.total);
 
 export function readDisplay(): DisplaySettings {
   const settings = { ...DEFAULT_DISPLAY };
   try {
     const scheme = schemes.find(([id]) => id === localStorage.getItem('waffle.scheme'));
-    const background = backgrounds.find(([id]) => id === localStorage.getItem('waffle.wallpaper'));
+    const background = unlocked().find(([id]) => id === localStorage.getItem('waffle.wallpaper'));
     // every visitor used to have 'on' stored for them, so it means the default, not a choice of Currents
     const saver = savers.find(([id]) => id === localStorage.getItem('waffle.saver'));
     const minutes = waits.find(value => String(value) === localStorage.getItem('waffle.saverMinutes'));
@@ -41,6 +44,7 @@ export const displayApp: AppFactory = key => {
     key, route: '/display', title: 'Display Properties', icon: 'display', width: 400, height: 360, resizable: false,
     render(host) {
       let draft = readDisplay();
+      const choices = unlocked();
       const body = document.createElement('div');
       body.className = 'display-properties';
       body.setAttribute('role', 'dialog');
@@ -113,12 +117,12 @@ export const displayApp: AppFactory = key => {
       backgroundList.setAttribute('aria-labelledby', backgroundLabel.id);
       const backgroundOptions: HTMLElement[] = [];
       const chooseBackground = (index: number) => {
-        draft.background = backgrounds[index]![0];
+        draft.background = choices[index]![0];
         backgroundOptions.forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
         backgroundList.setAttribute('aria-activedescendant', backgroundOptions[index]!.id);
         updatePreview();
       };
-      backgrounds.forEach(([id, label], index) => {
+      choices.forEach(([id, label], index) => {
         const option = document.createElement('div');
         option.id = `display-background-${id}`;
         option.setAttribute('role', 'option');
@@ -128,17 +132,17 @@ export const displayApp: AppFactory = key => {
         backgroundList.append(option);
       });
       backgroundList.addEventListener('keydown', event => {
-        const index = backgrounds.findIndex(([id]) => id === draft.background);
+        const index = choices.findIndex(([id]) => id === draft.background);
         let next = index;
         if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = Math.max(0, index - 1);
-        else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = Math.min(backgrounds.length - 1, index + 1);
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = Math.min(choices.length - 1, index + 1);
         else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = backgrounds.length - 1;
+        else if (event.key === 'End') next = choices.length - 1;
         else return;
         event.preventDefault();
         chooseBackground(next);
       });
-      chooseBackground(backgrounds.findIndex(([id]) => id === draft.background));
+      chooseBackground(choices.findIndex(([id]) => id === draft.background));
       backgroundRow.append(backgroundLabel, backgroundList);
       panels[0]!.append(backgroundRow);
       const appearance = makeSelect('Color scheme:', 'display-scheme', schemes, draft.scheme);
@@ -171,7 +175,7 @@ export const displayApp: AppFactory = key => {
         buttons.append(button);
       }
       body.addEventListener('keydown', event => {
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); host.close(); }
+        if (event.key === 'Escape' && !event.ctrlKey) { event.preventDefault(); event.stopPropagation(); host.close(); }
         if (event.key !== 'Tab') return;
         const focusable = [...body.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), [role="listbox"]')].filter(element => element.tabIndex >= 0 && !element.closest('[hidden]'));
         const first = focusable[0]; const last = focusable[focusable.length - 1];

@@ -1,7 +1,11 @@
 import { iconUrl, type AppHost, type AppWindowSpec, type Bounds, type Content, type ShellActions, type WindowInfo, type WindowKey, type WindowManager } from './types';
 
+const resizeEdges = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+type ResizeEdge = typeof resizeEdges[number];
+
 type ManagedWindow = {
   spec: AppWindowSpec;
+  route: string;
   frame: HTMLDivElement;
   titleBar: HTMLDivElement;
   title: HTMLDivElement;
@@ -21,17 +25,21 @@ export function createWindowManager(opts: {
   reducedMotion: boolean;
   resolve: (key: WindowKey) => AppWindowSpec | null;
   actions: ShellActions;
+  phoneBack?: (key: WindowKey) => void;
 }): WindowManager {
   const windows = new Map<WindowKey, ManagedWindow>();
   const listeners = new Set<() => void>();
+  const icons = opts.phone ? opts.area.querySelector<HTMLElement>('.icon-layer') : null;
   let focused: WindowKey | null = null;
+  const desktopHidden: WindowKey[] = [];
   let z = 0;
-  let cascade = 0;
+  let openOffset = 0;
   const emit = () => { for (const listener of listeners) listener(); };
   const areaSize = () => ({ width: opts.area.clientWidth, height: opts.area.clientHeight });
   const firstFocus = (entry: ManagedWindow) => {
     const target = entry.frame.querySelector<HTMLElement>('.app-body :is(button, a[href], input, select, textarea, [tabindex]):not([disabled]):not([tabindex="-1"]):not([hidden])');
-    (target ?? entry.frame).focus({ preventScroll: true });
+    target?.focus({ preventScroll: true });
+    if (!entry.frame.contains(document.activeElement)) entry.frame.focus({ preventScroll: true });
   };
   const paint = (entry: ManagedWindow) => {
     const { width, height } = areaSize();
@@ -54,13 +62,43 @@ export function createWindowManager(opts: {
     paint(entry);
   };
   const refreshFocus = () => {
-    for (const [key, entry] of windows) entry.titleBar.classList.toggle('inactive', key !== focused);
+    if (icons) icons.inert = focused !== null;
+    for (const [key, entry] of windows) {
+      entry.titleBar.classList.toggle('inactive', key !== focused);
+      if (opts.phone) entry.frame.inert = key !== focused;
+    }
   };
-  const nextFocus = () => {
-    const next = [...windows.entries()].filter(([, entry]) => !entry.minimized).sort((a, b) => b[1].z - a[1].z)[0];
-    focused = next?.[0] ?? null;
+  const nextFocus = (preferred?: HTMLElement | null) => {
+    let next: ManagedWindow | undefined;
+    focused = null;
+    for (const [key, entry] of windows) {
+      if (entry.minimized) continue;
+      if (preferred && entry.frame.contains(preferred)) {
+        focused = key;
+        next = entry;
+        entry.z = ++z;
+        entry.frame.style.zIndex = String(entry.z);
+        break;
+      }
+      if (!next || entry.z > next.z) { focused = key; next = entry; }
+    }
     refreshFocus();
-    return next?.[1];
+    return next;
+  };
+  const activate = (key: WindowKey, entry: ManagedWindow, moveFocus: boolean) => {
+    desktopHidden.length = 0;
+    if (entry.minimized || focused !== key) {
+      entry.minimized = false;
+      entry.frame.hidden = false;
+      focused = key;
+      entry.z = ++z;
+      entry.frame.style.zIndex = String(entry.z);
+      refreshFocus();
+      if (moveFocus) firstFocus(entry);
+      emit();
+    } else if (moveFocus && !entry.frame.contains(document.activeElement)) {
+      firstFocus(entry);
+    }
   };
   const button = (label: string, action: () => void) => {
     const element = document.createElement('button');
@@ -73,8 +111,17 @@ export function createWindowManager(opts: {
 
   const wm: WindowManager = {
     phone: opts.phone,
-    open(key, place) {
-      if (windows.has(key)) { wm.focus(key); return; }
+    open(request, place) {
+      desktopHidden.length = 0;
+      const separator = request.indexOf('#');
+      const key = separator === -1 ? request : request.slice(0, separator);
+      const arg = separator === -1 ? undefined : request.slice(separator + 1);
+      const existing = windows.get(key);
+      if (existing) {
+        activate(key, existing, true);
+        if (arg !== undefined) existing.spec.show?.(arg);
+        return;
+      }
       const spec = opts.resolve(key);
       if (!spec) return;
       const frame = document.createElement('div');
@@ -96,12 +143,13 @@ export function createWindowManager(opts: {
       controls.className = 'title-bar-controls';
       let maximize: HTMLButtonElement | null = null;
       if (opts.phone) {
-        const back = button('Back', () => wm.close(key));
+        const back = button('Back', () => (opts.phoneBack ?? wm.close)(key));
         back.className = 'back-button';
         back.textContent = 'Back';
         controls.append(back);
       } else {
         maximize = button('Maximize', () => wm.toggleMaximize(key));
+        maximize.disabled = !spec.resizable;
         controls.append(button('Minimize', () => wm.minimize(key)), maximize, button('Close', () => wm.close(key)));
       }
       titleBar.append(icon, title, controls);
@@ -129,15 +177,15 @@ export function createWindowManager(opts: {
         }
         if (right && right + 16 + width <= area.width) originX = right + 16;
       }
-      const offset = 24 * cascade;
-      if (originX + offset + width > area.width || 24 + offset + height > area.height) cascade = 0;
+      const offset = 24 * openOffset;
+      if (originX + offset + width > area.width || 24 + offset + height > area.height) openOffset = 0;
       const entry: ManagedWindow = {
-        spec, frame, titleBar, title, maximize,
-        bounds: place && !opts.phone ? { ...place } : { x: Math.min(originX + 24 * cascade, Math.max(0, area.width - width - 8)), y: Math.min(24 * (cascade + 1), Math.max(0, area.height - height - 8)), width, height },
+        spec, route: spec.route, frame, titleBar, title, maximize,
+        bounds: place && !opts.phone ? { ...place } : { x: Math.min(originX + 24 * openOffset, Math.max(0, area.width - width - 8)), y: Math.min(24 * (openOffset + 1), Math.max(0, area.height - height - 8)), width, height },
         maximized: false, minimized: false, z: 0,
         opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       };
-      if (!place) cascade += 1;
+      if (!place) openOffset += 1;
       const host: AppHost = {
         key, content: opts.content, phone: opts.phone, reducedMotion: opts.reducedMotion,
         open: next => wm.open(next),
@@ -146,7 +194,18 @@ export function createWindowManager(opts: {
         setTitle(text) {
           entry.title.textContent = text;
           entry.frame.setAttribute('aria-label', text);
-          if (windows.has(key)) emit();
+          if (windows.get(key) === entry) emit();
+        },
+        setRoute(route) {
+          if (entry.route === route) return;
+          entry.route = route;
+          if (windows.get(key) === entry) emit();
+        },
+        resize(width, height) {
+          if (opts.phone) return;
+          entry.bounds.width = width + 8;
+          entry.bounds.height = height + 32;
+          clamp(entry, true);
         },
         egg: id => opts.actions.egg(id),
       };
@@ -155,13 +214,16 @@ export function createWindowManager(opts: {
       opts.layer.append(frame);
       if (place && !opts.phone) clamp(entry, true); else paint(entry);
       frame.addEventListener('pointerdown', () => {
-        if (focused !== key) wm.focus(key);
+        if (focused !== key) activate(key, entry, true);
+      });
+      frame.addEventListener('focusin', () => {
+        if (focused !== key) activate(key, entry, false);
       });
       if (!opts.phone) {
         titleBar.addEventListener('dblclick', event => {
           if (!(event.target instanceof Element && event.target.closest('button'))) wm.toggleMaximize(key);
         });
-        const gesture = (handle: HTMLElement, resize: boolean) => {
+        const gesture = (handle: HTMLElement, edge?: ResizeEdge) => {
           handle.addEventListener('pointerdown', event => {
             if (event.button !== 0 || entry.maximized || (event.target instanceof Element && event.target.closest('button'))) return;
             event.preventDefault();
@@ -172,14 +234,27 @@ export function createWindowManager(opts: {
               if (next.pointerId !== event.pointerId) return;
               const dx = next.clientX - event.clientX;
               const dy = next.clientY - event.clientY;
-              if (resize) {
-                entry.bounds.width = Math.max(240, start.width + dx);
-                entry.bounds.height = Math.max(160, start.height + dy);
-              } else {
+              if (!edge) {
                 entry.bounds.x = start.x + dx;
                 entry.bounds.y = start.y + dy;
+                clamp(entry);
+                return;
               }
-              clamp(entry);
+              const area = areaSize();
+              const west = edge.includes('w'), north = edge.includes('n');
+              if (west || edge.includes('e')) {
+                const min = Math.min(240, area.width);
+                const room = west ? start.x + start.width : area.width - start.x;
+                entry.bounds.width = Math.min(Math.max(min, room, start.width), Math.max(min, start.width + (west ? -dx : dx)));
+                if (west) entry.bounds.x = start.x + start.width - entry.bounds.width;
+              }
+              if (north || edge.includes('s')) {
+                const min = Math.min(140, area.height);
+                const room = north ? start.y + start.height : area.height - start.y;
+                entry.bounds.height = Math.min(Math.max(min, room, start.height), Math.max(min, start.height + (north ? -dy : dy)));
+                if (north) entry.bounds.y = start.y + start.height - entry.bounds.height;
+              }
+              paint(entry);
             };
             const end = (next: PointerEvent) => {
               if (next.pointerId !== event.pointerId) return;
@@ -195,44 +270,45 @@ export function createWindowManager(opts: {
             handle.addEventListener('lostpointercapture', end);
           });
         };
-        gesture(titleBar, false);
+        gesture(titleBar);
         if (spec.resizable) {
-          const grip = document.createElement('div');
-          grip.className = 'resize-grip';
-          grip.setAttribute('aria-hidden', 'true');
-          frame.append(grip);
-          gesture(grip, true);
+          for (const edge of resizeEdges) {
+            const handle = document.createElement('div');
+            handle.className = `resize-handle resize-${edge}`;
+            if (edge === 'se') handle.classList.add('resize-grip');
+            handle.setAttribute('aria-hidden', 'true');
+            frame.append(handle);
+            gesture(handle, edge);
+          }
         }
       }
-      wm.focus(key);
+      activate(key, entry, true);
+      if (arg !== undefined) spec.show?.(arg);
     },
     close(key) {
       const entry = windows.get(key);
       if (!entry) return;
       windows.delete(key);
+      const hidden = desktopHidden.indexOf(key);
+      if (hidden !== -1) desktopHidden.splice(hidden, 1);
       entry.frame.remove();
       try { entry.spec.destroy?.(); }
       finally {
         if (focused === key) {
-          const next = nextFocus();
-          if (next) firstFocus(next);
-          else if (entry.opener?.isConnected) entry.opener.focus({ preventScroll: true });
+          const opener = entry.opener?.isConnected ? entry.opener : null;
+          const next = nextFocus(opts.phone ? opener : null);
+          if (opener && (opts.phone || !next)) opener.focus({ preventScroll: true });
+          if (!opener || document.activeElement !== opener) {
+            if (next) firstFocus(next);
+            else opts.area.focus({ preventScroll: true });
+          }
         }
         emit();
       }
     },
     focus(key) {
       const entry = windows.get(key);
-      if (!entry) return;
-      const restore = entry.minimized || focused !== key;
-      entry.minimized = false;
-      entry.frame.hidden = false;
-      focused = key;
-      entry.z = ++z;
-      entry.frame.style.zIndex = String(entry.z);
-      refreshFocus();
-      if (restore || !entry.frame.contains(document.activeElement)) firstFocus(entry);
-      emit();
+      if (entry) activate(key, entry, true);
     },
     minimize(key) {
       const entry = windows.get(key);
@@ -248,20 +324,81 @@ export function createWindowManager(opts: {
     },
     toggleMaximize(key) {
       const entry = windows.get(key);
-      if (!entry || opts.phone) return;
+      if (!entry?.spec.resizable || opts.phone) return;
       entry.maximized = !entry.maximized;
       paint(entry);
+      if (focused === key) emit();
       wm.focus(key);
     },
+    toggleDesktop() {
+      if (opts.phone) return;
+      if (desktopHidden.length) {
+        for (const key of desktopHidden) {
+          const entry = windows.get(key)!;
+          entry.frame.hidden = entry.minimized = false;
+        }
+        desktopHidden.length = 0;
+        const next = nextFocus();
+        if (next) firstFocus(next);
+        emit();
+        return;
+      }
+      for (const [key, entry] of windows) {
+        if (entry.minimized) continue;
+        desktopHidden.push(key);
+        entry.frame.hidden = entry.minimized = true;
+      }
+      if (!desktopHidden.length) return;
+      nextFocus();
+      opts.area.focus({ preventScroll: true });
+      emit();
+    },
+    cascade() {
+      if (opts.phone) return;
+      const visible = [...windows.values()].filter(entry => !entry.minimized).sort((a, b) => a.z - b.z);
+      const { width, height } = areaSize();
+      visible.forEach((entry, i) => {
+        const offset = Math.min(24 * i, Math.max(0, width - 240), Math.max(0, height - 140));
+        entry.bounds = { x: offset, y: offset, width: Math.min(entry.bounds.width, width - offset), height: Math.min(entry.bounds.height, height - offset) };
+        entry.maximized = false;
+        paint(entry);
+      });
+      if (visible.length) emit();
+    },
+    tile(direction) {
+      if (opts.phone) return;
+      const visible = [...windows.values()].filter(entry => !entry.minimized);
+      const { width, height } = areaSize();
+      const vertical = direction === 'vertical';
+      const length = vertical ? width : height;
+      visible.forEach((entry, i) => {
+        const start = Math.round(i * length / visible.length);
+        const size = Math.round((i + 1) * length / visible.length) - start;
+        entry.bounds = vertical ? { x: start, y: 0, width: size, height } : { x: 0, y: start, width, height: size };
+        entry.maximized = false;
+        paint(entry);
+      });
+      if (visible.length) emit();
+    },
     list(): readonly WindowInfo[] {
-      return [...windows].map(([key, entry]) => ({ key, title: entry.title.textContent ?? entry.spec.title, icon: entry.spec.icon, minimized: entry.minimized, focused: focused === key }));
+      return [...windows].map(([key, entry]) => ({ key, route: entry.route, title: entry.title.textContent ?? entry.spec.title, icon: entry.spec.icon, minimized: entry.minimized, focused: focused === key }));
     },
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   };
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !focused) return;
     if (document.querySelector('[aria-modal="true"]')) return;
-    if (event.target instanceof Element && event.target.closest('[role="menu"], input:not([readonly]), textarea:not([readonly]), select, [contenteditable="true"]')) return;
+    if (event.target instanceof Element) {
+      if (event.target.closest('.train-strip, [role="menu"]')) return;
+      const details = event.target.closest<HTMLDetailsElement>('.media-menu details[open]');
+      if (details) {
+        event.preventDefault();
+        details.open = false;
+        details.querySelector<HTMLElement>('summary')?.focus();
+        return;
+      }
+      if (event.target.closest('input:not([readonly]), textarea:not([readonly]), select, [contenteditable="true"]')) return;
+    }
     event.preventDefault();
     wm.close(focused);
   });

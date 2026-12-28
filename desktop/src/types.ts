@@ -5,6 +5,7 @@ export type IconName =
   | 'doc' | 'computer' | 'folder' | 'folder-open' | 'control-panel' | 'pdf' | 'winamp' | 'outlook' | 'ie'
   | 'terminal' | 'minesweeper' | 'notepad' | 'recycle' | 'recycle-full' | 'display' | 'waffle' | 'shutdown'
   | 'programs' | 'documents' | 'settings' | 'image' | 'link' | 'train'
+  | 'photos' | 'mediaplayer' | 'defrag' | 'sysmon' | 'website'
   | 'calfog' | 'sfmta' | 'copd' | 'dynmap' | 'brain' | 'svi' | 'gracetop' | 'run' | 'find' | 'help' | 'favorites';
 
 export const iconUrl = (name: IconName): string => `/icons/${name}.svg`;
@@ -42,9 +43,12 @@ export const EGG_IDS: readonly EggId[] = ['konami', 'shutdown', 'context-menu', 
  *   'doc:resume'   Resume.doc (composite)        'doc:work'   Work History.doc (all work/* docs)
  *   'doc:school'   Education.doc (all school/* docs)
  *   'folder:projects' | 'folder:projects/archive' | 'folder:fun'
+ *   'photos' | 'films' | 'defrag' | 'sysmon' | 'notepad' (accessories)
  *   'computer' | 'skills' | 'contact' | 'ie' | 'recycle' | 'terminal' | 'winamp' | 'minesweeper' | 'gallery'
  *   'display'      Display Properties
- *   'image:<name>' image viewer on /recycle/<name>
+ *   'image:<name>' image viewer on /pictures/<name>
+ * A key passed to open() may end in '#<arg>' ('gallery#rose', 'photos#neowise', 'doc:work#mit-biomicro'): the part
+ * before '#' names the window, and the arg goes to that window's show().
  */
 export type WindowKey = string;
 
@@ -57,6 +61,8 @@ export interface AppHost {
   openExternal(url: string): void;    // window.open(url, '_blank', 'noopener')
   close(): void;                      // close this window
   setTitle(title: string): void;
+  resize(width: number, height: number): void; // new body size in CSS px, for programs whose content changes size
+  setRoute(route: string): void;      // change this window's address, e.g. '/gallery/rose' while that piece shows
   egg(id: EggId): void;               // record a discovered egg
 }
 
@@ -72,6 +78,8 @@ export interface AppWindowSpec {
   fill?: { width?: number; height?: number; aspect?: number };
   /** Builds the window body. Called once per open; the element is placed inside the window frame. */
   render(host: AppHost): HTMLElement;
+  /** Called after render, and again when the open window is asked for with another '#arg'. */
+  show?(arg: string): void;
   /** Called when the window closes (stop timers, keep audio alive if the app wants). */
   destroy?(): void;
 }
@@ -79,7 +87,7 @@ export interface AppWindowSpec {
 /** Every app module exports one factory of this shape. Returns null for an unknown key. */
 export type AppFactory = (key: WindowKey, content: Content) => AppWindowSpec | null;
 
-export interface WindowInfo { key: WindowKey; title: string; icon: IconName; minimized: boolean; focused: boolean }
+export interface WindowInfo { key: WindowKey; route: string; title: string; icon: IconName; minimized: boolean; focused: boolean }
 
 export interface Bounds { x: number; y: number; width: number; height: number }
 
@@ -90,6 +98,9 @@ export interface WindowManager {
   focus(key: WindowKey): void;      // also restores a minimized window
   minimize(key: WindowKey): void;
   toggleMaximize(key: WindowKey): void;
+  toggleDesktop(): void;            // Show Desktop: minimize everything, or put back what it minimized
+  cascade(): void;
+  tile(direction: 'horizontal' | 'vertical'): void;
   list(): readonly WindowInfo[];    // in opening order
   onChange(fn: () => void): () => void; // open/close/focus/minimize/title; returns unsubscribe
 }
@@ -119,7 +130,7 @@ export interface StripHandle { destroy(): void }
 /** Display Properties values, persisted in localStorage under the listed keys. */
 export type SchemeId = 'standard' | 'high-contrast' | 'eggplant' | 'rainy-day';          // 'waffle.scheme'
 // 'waffle.wallpaper' replaced 'waffle.background' when Baker Beach became the default (every earlier visitor had stored 'teal').
-export type BackgroundId = 'baker' | 'teal' | 'clouds' | 'waffle' | 'fog';               // 'waffle.wallpaper'
+export type BackgroundId = 'baker' | 'neowise' | 'teal' | 'clouds' | 'waffle' | 'fog';               // 'waffle.wallpaper'
 export type SaverId = 'pond' | 'fireworks' | 'beach' | 'rose' | 'jellyfish' | 'currents' | 'sakura' | 'off';
 export interface DisplaySettings { scheme: SchemeId; background: BackgroundId; saver: SaverId; saverMinutes: 1 | 2 | 5 | 10 } // 'waffle.saver' (a SaverId; 'on' from before there was a choice), 'waffle.saverMinutes'
 export const DEFAULT_DISPLAY: DisplaySettings = { scheme: 'standard', background: 'baker', saver: 'pond', saverMinutes: 2 };

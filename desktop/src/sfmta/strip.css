@@ -3,14 +3,37 @@
   width: 100%;
   min-width: 0;
   flex: none;
-  overflow: hidden;
-  isolation: isolate;
   font: 11px var(--w-font);
   line-height: 1.2;
   color: #fff;
   background: #101827;
   touch-action: pan-y;
 }
+
+.train-strip .strip-body.sfmta-strip { overflow: visible; }
+
+.sfmta-clip {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.sfmta-card {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: min(36ch, 100%);
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--w-text);
+  background: var(--w-face);
+  border: 1px solid var(--w-dark);
+}
+
+html.phone .train-strip .strip-credit { display: none; }
 
 .sfmta-strip *,
 .sfmta-strip *::before,
@@ -42,14 +65,13 @@
   line-height: 1.2;
 }
 
-.sfmta-strip [data-sfmta-id^="t:"] > div:last-child {
-  max-width: none;
-  text-align: left;
+.sfmta-strip [data-sfmta-id^="row:"] div {
+  font-size: var(--sfmta-board-font) !important;
 }
 
 .sfmta-strip [data-sfmta-id^="no-service:"] {
-  font: 9px var(--w-font);
-  color: #6b7280;
+  font: var(--sfmta-board-font) var(--w-font);
+  color: #a1aab8;
   background: #0d0f14;
   white-space: nowrap;
   user-select: none;

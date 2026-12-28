@@ -1,0 +1,17 @@
+.ie-address { display: flex; flex-shrink: 0; align-items: center; gap: 7px; padding: 7px 5px; }
+.ie-address input { flex: 1; min-width: 0; height: 24px; color: var(--w-window-text); background: var(--w-window); }
+.ie-address button { min-width: 44px; }
+.ie-page h2 { font: bold 20px/1.25 'Times New Roman', Times, serif; }
+.ie-page h1:focus { outline: 0; }
+/* The barrier: slanted hazard stripes that slide, with two lamps. */
+.ie-barrier { position: relative; height: 34px; margin: 34px auto 22px; max-width: 360px; border: 2px solid #000; background: repeating-linear-gradient(-45deg, #ffcc00 0 16px, #000 16px 32px); }
+.ie-barrier::before, .ie-barrier::after { content: ''; position: absolute; top: -18px; width: 14px; height: 14px; border: 2px solid #000; border-radius: 50%; background: #ff3300; animation: ie-lamp 1.2s step-end infinite; }
+.ie-barrier::before { left: 18px; }
+.ie-barrier::after { right: 18px; animation-delay: -0.6s; }
+@keyframes ie-lamp { 50% { background: #661400; } }
+html.phone .ie-app .doc-toolbar { flex-wrap: wrap; }
+html.phone .ie-app .doc-toolbar button, html.phone .ie-address button, html.phone .ie-address input { min-width: 0; min-height: 40px; }
+html.phone .ie-address input { font-size: 16px; }
+html.phone .ie-page { padding: 12px 16px; }
+html.phone .ie-page li { margin: 0; }
+html.phone .ie-page li > a { display: inline-block; padding: 10px 0; }

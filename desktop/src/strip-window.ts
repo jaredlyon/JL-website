@@ -1,7 +1,8 @@
 import { mountStrip } from './sfmta/strip';
-import { iconUrl, type StripStatus } from './types';
+import type { FeedView } from './feed';
+import { iconUrl } from './types';
 
-export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live'; feedUrl: string; reducedMotion: boolean }): void {
+export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live'; reducedMotion: boolean }): void {
   root.classList.add('train-strip', 'window');
   const titleBar = document.createElement('div');
   titleBar.className = 'title-bar';
@@ -38,7 +39,9 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   statusBar.append(statusText, credit);
   root.append(titleBar, body, statusBar);
   const phone = document.documentElement.classList.contains('phone');
-  let collapsed = !phone && localStorage.getItem('waffle.stripCollapsed') === 'true';
+  let collapsed = false;
+  try { collapsed = !phone && localStorage.getItem('waffle.stripCollapsed') === 'true'; }
+  catch { /* The strip still works without storage. */ }
   const applyCollapsed = () => {
     body.hidden = collapsed;
     root.classList.toggle('collapsed', collapsed);
@@ -48,23 +51,38 @@ export function mountStripWindow(root: HTMLElement, opts: { mode: 'demo' | 'live
   };
   toggle.addEventListener('click', () => {
     collapsed = !collapsed;
-    localStorage.setItem('waffle.stripCollapsed', String(collapsed));
+    try { localStorage.setItem('waffle.stripCollapsed', String(collapsed)); }
+    catch { /* The strip still works without storage. */ }
     applyCollapsed();
   });
   applyCollapsed();
-  let status: StripStatus = { state: opts.mode === 'demo' ? 'demo' : 'connecting', lastSeen: null };
+  let view: FeedView | undefined;
   const pacificTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', hour12: true });
   const updateStatus = () => {
-    switch (status.state) {
-      case 'demo': statusText.textContent = 'Demo: scripted trains, not live'; break;
-      case 'connecting': statusText.textContent = 'Connecting to waffle-spark…'; break;
-      case 'live': statusText.textContent = `Live · updated ${Math.max(0, Math.floor((Date.now() - (status.lastSeen ?? Date.now())) / 1000))}s ago`; break;
-      case 'stale': statusText.textContent = status.lastSeen === null ? "No service. Jared's agents are asleep." : `No service · last seen ${pacificTime.format(status.lastSeen)} PT`; break;
-      case 'offline': statusText.textContent = "No service. Jared's agents are asleep."; break;
+    if (opts.mode === 'demo') { statusText.textContent = 'Demo: scripted trains, not live'; return; }
+    switch (view?.state) {
+      case 'live': {
+        let working = 0, waiting = 0, parked = 0;
+        for (const agent of view.agents) {
+          if (agent.status === 'working') working++;
+          else if (agent.status === 'blocked') waiting++;
+          else parked++;
+        }
+        const counts = [working && `${working} working`, waiting && `${waiting} waiting`, parked && `${parked} parked`].filter(Boolean).join(', ');
+        const seconds = Math.max(0, Math.floor((Date.now() - (view.receivedAt ?? Date.now())) / 1000));
+        const summary = counts || 'No agents running right now';
+        statusText.textContent = phone ? summary
+          : `${counts ? `Each train is one of my AI coding agents · ${counts}` : summary} · updated ${seconds}s ago`;
+        break;
+      }
+      case 'stale': statusText.textContent = `Last update ${pacificTime.format(view.receivedAt ?? undefined)} PT · trains may be out of date`; break;
+      case 'empty': statusText.textContent = 'No agents have reported yet'; break;
+      case 'unreachable': statusText.textContent = 'The live feed is unreachable right now'; break;
+      default: statusText.textContent = 'Connecting to waffle-spark…'; break;
     }
   };
   updateStatus();
-  const strip = mountStrip(body, { ...opts, onStatus(next) { status = next; updateStatus(); } });
+  const strip = mountStrip(body, { ...opts, slow: () => collapsed, onStatus(next) { view = next; updateStatus(); } });
   const clock = window.setInterval(updateStatus, 5000);
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;

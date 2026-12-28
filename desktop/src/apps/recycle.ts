@@ -1,6 +1,10 @@
-import { iconUrl, type AppFactory, type IconName } from '../types';
+import type { AppFactory } from '../types';
 import { messageBox } from '../dialog';
+import { renderDetailsRows, type DetailsRow } from './explorer';
 import './docs.css';
+
+const SITE = 'jared-website-2025.png';
+const RESTORED = 'waffle.restored';
 
 export const recycleApp: AppFactory = key => {
   if (key !== 'recycle') return null;
@@ -10,51 +14,59 @@ export const recycleApp: AppFactory = key => {
       host.egg('recycle');
       const root = document.createElement('div');
       root.className = 'doc-app recycle-app';
-      root.innerHTML = '<div class="doc-toolbar"><span>Recycle Bin</span></div><div class="details-scroll"><table class="doc-details" role="grid" aria-label="Deleted files"><thead><tr><th scope="col">Name</th><th scope="col">Original Location</th><th scope="col">Date Deleted</th></tr></thead><tbody></tbody></table></div><div class="status-bar"><p class="status-bar-field">5 object(s)</p></div>';
-      const rows: Array<{ name: string; location: string; date: string; icon: IconName; joke?: string }> = [
-        { name: 'jared-website-2025.png', location: 'C:\\My Documents\\Old Website', date: '2025', icon: 'image' },
-        { name: 'tabs-vs-spaces.txt', location: 'C:\\Arguments', date: 'Not recently enough', icon: 'doc', joke: 'The debate has been moved to cold storage. The formatter won.' },
-        { name: 'node_modules', location: 'C:\\', date: 'After npm install', icon: 'folder', joke: 'The bin is now heavier than the computer.' },
-        { name: 'jquery-1.4.2.min.js', location: 'C:\\Definitely Not Production', date: 'A while ago', icon: 'doc', joke: 'It has been replaced by a slightly larger dependency tree.' },
-        { name: 'final_final_v2.css', location: 'C:\\My Documents\\Actually Final', date: 'One revision ago', icon: 'doc', joke: 'Superseded by final_final_v2_REAL.css, naturally.' },
+      root.innerHTML = '<div class="doc-toolbar"><button type="button" disabled>Open</button><button type="button" disabled>Restore</button><button type="button" hidden>Undo Restore</button></div><div class="details-scroll"><table class="doc-details" role="grid" aria-label="Deleted files"><thead role="rowgroup"><tr><th scope="col">Name</th><th scope="col">Original Location</th><th scope="col">Date Deleted</th></tr></thead><tbody role="rowgroup"></tbody></table></div><div class="status-bar"><p class="status-bar-field"></p><p class="status-bar-field" role="status"></p></div>';
+      const rows: Array<DetailsRow & { joke?: string; refusal?: string }> = [
+        { name: SITE, detail: 'C:\\My Documents\\Old Website', date: '2025', icon: 'image' },
+        { name: 'tabs-vs-spaces.txt', detail: 'C:\\Arguments', date: 'Not recently enough', icon: 'doc', joke: 'The debate has been moved to cold storage. The formatter won.', refusal: 'Restore refused. The formatter closed the case.' },
+        { name: 'node_modules', detail: 'C:\\', date: 'After npm install', icon: 'folder', joke: 'The bin is now heavier than the computer.', refusal: 'Restore refused. Use npm install if you insist.' },
+        { name: 'jquery-1.4.2.min.js', detail: 'C:\\Definitely Not Production', date: 'A while ago', icon: 'doc', joke: 'It has been replaced by a slightly larger dependency tree.', refusal: 'Restore refused. This version has retired.' },
+        { name: 'final_final_v2.css', detail: 'C:\\My Documents\\Actually Final', date: 'One revision ago', icon: 'doc', joke: 'Superseded by final_final_v2_REAL.css, naturally.', refusal: 'Restore refused. It was not final.' },
       ];
+      let restored = false;
+      try { restored = localStorage.getItem(RESTORED) === '1'; } catch { /* The bin can still be browsed. */ }
+      const [openButton, restoreButton, undoButton] = root.querySelectorAll('button');
+      const [count, status] = root.querySelectorAll('.status-bar-field');
       const body = root.querySelector('tbody')!;
-      rows.forEach((entry, index) => {
-        const row = document.createElement('tr');
-        row.tabIndex = index === 0 ? 0 : -1;
-        row.setAttribute('aria-selected', 'false');
-        const name = document.createElement('td');
-        const icon = document.createElement('img');
-        icon.src = iconUrl(entry.icon);
-        icon.alt = '';
-        icon.width = icon.height = 16;
-        name.append(icon, document.createTextNode(entry.name));
-        row.append(name);
-        for (const text of [entry.location, entry.date]) {
-          const cell = document.createElement('td');
-          cell.textContent = text;
-          row.append(cell);
+      let selected: typeof rows[number] | undefined;
+      const open = (entry: typeof rows[number]) => {
+        if (entry.joke) void messageBox({ title: entry.name, text: entry.joke });
+        else host.open(`image:${SITE}`);
+      };
+      const draw = () => {
+        selected = undefined;
+        openButton.disabled = restoreButton.disabled = true;
+        undoButton.hidden = !restored;
+        const visible = restored ? rows.slice(1) : rows;
+        count.textContent = `${visible.length} object(s)`;
+        renderDetailsRows(body, visible, { open, select: entry => {
+          selected = entry;
+          openButton.disabled = restoreButton.disabled = false;
+        } });
+      };
+      const setRestored = (next: boolean) => {
+        try {
+          if (next) localStorage.setItem(RESTORED, '1');
+          else localStorage.removeItem(RESTORED);
+        } catch {
+          status.textContent = 'Cannot change the Recycle Bin while browser storage is blocked.';
+          return;
         }
-        const open = () => {
-          if (entry.joke) void messageBox({ title: entry.name, text: entry.joke });
-          else host.open('image:jared-website-2025.png');
-        };
-        row.addEventListener('click', () => {
-          body.querySelectorAll('tr').forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
-          row.focus();
-        });
-        row.addEventListener('dblclick', open);
-        row.addEventListener('pointerup', event => { if (event.pointerType === 'touch' || event.pointerType === 'pen') open(); });
-        row.addEventListener('keydown', event => {
-          if (event.key === 'Enter') { event.preventDefault(); open(); }
-          else if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
-            event.preventDefault();
-            const target = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
-            body.rows[target]?.click();
-          } else if (event.key === ' ') { event.preventDefault(); row.click(); }
-        });
-        body.append(row);
+        restored = next;
+        window.dispatchEvent(new Event('waffle:icons'));
+        draw();
+        status.textContent = next ? 'Restored to the desktop' : 'Returned to the Recycle Bin';
+        if (next) undoButton.focus();
+        else body.rows[0].focus();
+      };
+      openButton.hidden = !host.phone;
+      openButton.addEventListener('click', () => { if (selected) open(selected); });
+      restoreButton.addEventListener('click', () => {
+        if (!selected) return;
+        if (selected.refusal) status.textContent = selected.refusal;
+        else setRestored(true);
       });
+      undoButton.addEventListener('click', () => setRestored(false));
+      draw();
       return root;
     },
   };

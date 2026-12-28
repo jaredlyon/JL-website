@@ -15,9 +15,10 @@ import { createWindowManager } from './wm';
 import { attachRouter, keyForPath } from './router';
 import { resolveApp } from './apps';
 import { mountStripWindow } from './strip-window';
-import type { ShellActions, WindowManager } from './types';
+import { messageBox } from './dialog';
+import type { ShellActions, WindowKey, WindowManager } from './types';
 
-/** Scale the 480x324 wallpaper by whole device pixels per art pixel, just big enough to cover the desktop. */
+/** Scale both 480x324 wallpapers by whole device pixels per art pixel. */
 function fitWallpaper(area: HTMLElement): void {
   const fit = () => {
     const dpr = window.devicePixelRatio || 1;
@@ -47,14 +48,17 @@ function openLanding(wm: WindowManager, area: HTMLElement): void {
 }
 
 async function main(): Promise<void> {
-  const phone = matchMedia('(max-width: 719px)').matches;
+  const html = document.documentElement;
+  const phoneLayout = matchMedia('(max-width: 719px)');
+  const phone = phoneLayout.matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.toggle('phone', phone);
+  html.classList.toggle('phone', phone);
   applyDisplay(readDisplay());
   const source = document.getElementById('content');
   if (!source) throw new Error('Waffle 98 is missing #content');
   const content = readContent(source);
-  const landingKey = keyForPath(location.pathname, content);
+  const path = location.pathname;
+  const landingKey = keyForPath(path, content);
   const waffle = document.createElement('main');
   waffle.id = 'waffle';
   waffle.className = 'waffle';
@@ -76,30 +80,44 @@ async function main(): Promise<void> {
   waffle.style.visibility = 'hidden';
   waffle.setAttribute('aria-hidden', 'true');
   document.body.append(waffle);
+  let restart = false;
   try {
-    if (!localStorage.getItem('waffle.booted') && !reducedMotion && !landingKey) await runBoot();
-  } finally {
-    localStorage.setItem('waffle.booted', 'true');
-    waffle.style.visibility = '';
-    waffle.removeAttribute('aria-hidden');
-  }
+    restart = sessionStorage.getItem('waffle.restart') === '1';
+    if (restart) sessionStorage.removeItem('waffle.restart');
+  } catch { /* The desktop can still start. */ }
+  let booted = false;
+  try { booted = localStorage.getItem('waffle.booted') === 'true'; } catch { /* Treat it as a first visit. */ }
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (restart || (!booted && !reducedMotion && !landingKey && navigation?.type !== 'reload')) await runBoot();
+  try { localStorage.setItem('waffle.booted', 'true'); } catch { /* The desktop is already starting. */ }
+  waffle.style.visibility = '';
+  waffle.removeAttribute('aria-hidden');
   const actions: ShellActions = {
     shutdown: () => showShutdown(() => {}),
     openExternal: url => { window.open(url, '_blank', 'noopener'); },
     egg: id => eggs.found(id),
   };
-  const wm = createWindowManager({ layer, area, content, phone, reducedMotion, resolve: key => resolveApp(key, content), actions });
+  let phoneBack: ((key: WindowKey) => void) | undefined;
+  const wm: WindowManager = createWindowManager({
+    layer, area, content, phone, reducedMotion, resolve: key => resolveApp(key, content), actions,
+    phoneBack: key => (phoneBack ?? wm.close)(key),
+  });
   fitWallpaper(area);
   mountDesktopIcons(icons, wm, actions);
   const start = createStartMenu(document.body, wm, actions, content);
   mountTaskbar(taskbar, wm, start);
   mountStripWindow(strip, {
     mode: (import.meta.env.VITE_SFMTA_MODE ?? 'live') === 'demo' ? 'demo' : 'live',
-    feedUrl: import.meta.env.VITE_SFMTA_FEED ?? 'https://feed.jaredalyon.dev/v1/snapshot',
     reducedMotion,
   });
-  if (!landingKey) openLanding(wm, area); // every homepage visit, before the router so these windows keep "/"
-  attachRouter(wm, content);
+  if (!landingKey) openLanding(wm, area); // Open before the router so these windows keep the landing address.
+  phoneBack = attachRouter(wm, content);
+  phoneLayout.addEventListener('change', () => {
+    const active = wm.list().find(item => item.focused);
+    const addressKey = keyForPath(location.pathname, content)?.split('#', 1)[0];
+    if (active && addressKey !== active.key) history.replaceState(history.state, '', active.route + location.search + location.hash);
+    location.reload();
+  });
   watchKonami(showBsod);
   startScreensaverWatch({ phone, reducedMotion });
   let metaAlone = false;
@@ -120,6 +138,20 @@ async function main(): Promise<void> {
     metaAlone = false;
   });
   window.addEventListener('blur', () => { metaAlone = false; });
+  html.classList.remove('no-js');
+  html.classList.add('js');
+  html.dataset.waffle = 'ready';
+  if (!landingKey && path !== '/') {
+    await messageBox({ title: 'Waffle 98', icon: 'error', text: `Cannot find '${path}'. It may have been moved or never existed.` });
+  }
 }
 
-void main();
+void main().catch(error => {
+  document.getElementById('waffle')?.remove();
+  document.querySelector('.boot-screen')?.remove();
+  const html = document.documentElement;
+  delete html.dataset.waffle;
+  html.classList.remove('js');
+  html.classList.add('no-js');
+  console.error('Waffle 98 could not start', error);
+});

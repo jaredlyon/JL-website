@@ -91,7 +91,7 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
         }
         if (focus) submenu.querySelector<HTMLButtonElement>('button')?.focus();
       };
-      row.addEventListener('pointerenter', () => open(false));
+      if (!wm.phone) row.addEventListener('pointerenter', () => open(false));
       button.addEventListener('click', () => open(true));
       button.addEventListener('keydown', event => {
         if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
@@ -99,7 +99,7 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
         }
       });
     } else {
-      row.addEventListener('pointerenter', () => hideSubmenus(depth));
+      if (!wm.phone) row.addEventListener('pointerenter', () => hideSubmenus(depth));
       button.addEventListener('click', () => { close(); run?.(); });
     }
   };
@@ -117,7 +117,14 @@ export function createStartMenu(root: HTMLElement, wm: WindowManager, actions: S
         { label: 'Minesweeper', icon: 'minesweeper', run: open('minesweeper') },
       ] },
       { label: 'Accessories ▸', icon: 'programs', children: [
+        { label: 'System Tools ▸', icon: 'programs', children: [
+          { label: 'Disk Defragmenter', icon: 'defrag', run: open('defrag') },
+          { label: 'System Monitor', icon: 'sysmon', run: open('sysmon') },
+        ] },
         { label: 'ASCII Art Gallery', icon: 'notepad', run: open('gallery') },
+        { label: 'Media Player', icon: 'mediaplayer', run: open('films') },
+        { label: 'Notepad', icon: 'notepad', run: open('notepad') },
+        { label: 'Photos', icon: 'photos', run: open('photos') },
         { label: 'Terminal', icon: 'terminal', run: open('terminal') },
       ] },
       { label: 'Internet ▸', icon: 'programs', children: [

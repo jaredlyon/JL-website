@@ -1,0 +1,20 @@
+.sysmon-app { display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: auto; }
+.sysmon-panel { min-width: 0; }
+.sysmon-panel p { margin: 0; }
+.sysmon-charts { display: grid; gap: 8px; }
+.sysmon-charts figure { margin: 0; }
+.sysmon-charts figcaption { margin-bottom: 3px; }
+.sysmon-charts svg {
+  display: block;
+  width: 100%;
+  height: 63px;
+  border: 1px solid var(--w-shadow);
+  color: #57de77;
+  background: linear-gradient(to right, #24432b 1px, transparent 1px) 0 0 / 25% 100%,
+    linear-gradient(to bottom, #24432b 1px, transparent 1px) 0 0 / 100% 25%, #000;
+}
+.sysmon-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; }
+.sysmon-metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sysmon-stale .sysmon-metrics { color: color-mix(in srgb, var(--w-text) 75%, var(--w-face)); }
+.sysmon-stale svg { color: #bababa; }
+.sysmon-app .status-bar { flex-shrink: 0; margin: auto 0 0; }

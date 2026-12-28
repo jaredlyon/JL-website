@@ -1,7 +1,10 @@
 import { iconUrl, type AppFactory, type AppHost } from '../types';
 import { messageBox } from '../dialog';
 import { keyForPath } from '../router';
+import { PROJECT_MEDIA } from '../data/project-media';
 import './docs.css';
+
+export const DOC_NAMES = { about: 'About Me', resume: 'Resume', work: 'Work History', school: 'Education' } as const;
 
 export function wireContent(root: HTMLElement, host: AppHost): void {
   root.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach(button => {
@@ -32,10 +35,11 @@ export const wordpadApp: AppFactory = (key, content) => {
   if (!key.startsWith('doc:')) return null;
   const slug = key.slice(4);
   if (slug === 'skills' || slug === 'contact') return null;
-  const special = ['about', 'resume', 'work', 'school'].includes(slug);
+  const special = Object.hasOwn(DOC_NAMES, slug);
   if (!special && !content.docs.has(slug)) return null;
-  const names: Record<string, string> = { about: 'About Me', resume: 'Resume', work: 'Work History', school: 'Education' };
-  const name = names[slug] ?? slug.split('/').pop()!;
+  const name = special ? DOC_NAMES[slug as keyof typeof DOC_NAMES] : slug.split('/').pop()!;
+  const media = slug.startsWith('projects/') ? PROJECT_MEDIA[slug] : undefined;
+  let show: ((arg: string) => void) | undefined;
   let cleanup = () => {};
   return {
     key, route: `/${slug}`, title: `${name}.doc - WordPad`, icon: 'doc',
@@ -46,14 +50,36 @@ export const wordpadApp: AppFactory = (key, content) => {
       root.className = 'doc-app wordpad-app';
       root.innerHTML = `<nav class="doc-menu" aria-label="WordPad menus"></nav><div class="wordpad-ruler" aria-hidden="true"></div><div class="wordpad-desk"><div class="wordpad-page"></div></div><div class="status-bar"><p class="status-bar-field">For Help, press F1</p></div>`;
       const page = root.querySelector<HTMLElement>('.wordpad-page')!;
+      const desk = page.parentElement!;
+      const jumps = document.createElement('nav');
+      jumps.className = 'doc-toolbar wordpad-jumps';
+      jumps.setAttribute('aria-label', 'Jump to section');
+      const addJump = (label: string, target: HTMLElement, route?: string) => {
+        target.tabIndex = -1;
+        const jump = () => {
+          desk.scrollTop += target.getBoundingClientRect().top - desk.getBoundingClientRect().top - desk.clientTop;
+          target.focus({ preventScroll: true });
+          if (route) host.setRoute(route);
+        };
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.addEventListener('click', jump);
+        jumps.append(button);
+        return jump;
+      };
       const appendDoc = (docSlug: string) => {
         const doc = content.docs.get(docSlug);
-        if (doc) page.append(doc.node.cloneNode(true));
+        if (!doc) return;
+        const article = doc.node.cloneNode(true) as HTMLElement;
+        page.append(article);
+        return article;
       };
       const heading = (text: string, level = 1) => {
         const h = document.createElement(level === 1 ? 'h1' : 'h2');
         h.textContent = text;
         page.append(h);
+        if (slug === 'resume' && level === 2) addJump(text, h);
       };
       const appendGroup = (prefix: string) => {
         for (const doc of content.docs.values()) if (doc.slug.startsWith(prefix)) appendDoc(doc.slug);
@@ -70,8 +96,14 @@ export const wordpadApp: AppFactory = (key, content) => {
         page.append(portrait);
         appendDoc('about');
       } else if (slug === 'work' || slug === 'school') {
-        heading(names[slug]);
-        appendGroup(`${slug}/`);
+        heading(name);
+        const sections = new Map<string, () => void>();
+        for (const doc of content.docs.values()) {
+          if (!doc.slug.startsWith(`${slug}/`)) continue;
+          const h = appendDoc(doc.slug)?.querySelector<HTMLElement>('h3');
+          if (h) sections.set(doc.slug.slice(slug.length + 1), addJump(doc.title.split('|', 1)[0].trim(), h, `/${doc.slug}`));
+        }
+        show = arg => sections.get(arg)?.();
       } else if (slug === 'resume') {
         const bar = document.createElement('div');
         bar.className = 'resume-download';
@@ -119,22 +151,51 @@ export const wordpadApp: AppFactory = (key, content) => {
         page.append(projects);
       } else appendDoc(slug);
       wireContent(page, host);
-      // Project write-ups get a toolbar button to their code (the article's first GitHub link).
-      const repo = slug.startsWith('projects/') ? page.querySelector<HTMLAnchorElement>('a[href^="https://github.com/"]')?.href : undefined;
-      if (repo) {
-        const toolbar = document.createElement('div');
-        toolbar.className = 'doc-toolbar wordpad-toolbar';
-        const github = document.createElement('button');
-        github.type = 'button';
-        const globe = document.createElement('img');
-        globe.src = iconUrl('link');
-        globe.alt = '';
-        github.append(globe, 'View on GitHub');
-        github.addEventListener('click', () => host.openExternal(repo));
-        toolbar.append(github);
-        root.querySelector('.doc-menu')!.after(toolbar);
+      if (media) {
+        const figure = document.createElement('figure');
+        figure.className = 'doc-figure';
+        const image = document.createElement('img');
+        image.loading = 'lazy';
+        image.width = media.width;
+        image.height = media.height;
+        image.alt = media.alt;
+        image.src = media.src;
+        const caption = document.createElement('figcaption');
+        caption.textContent = media.caption;
+        const motion = media.motion;
+        if (motion) {
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.textContent = 'Play';
+          play.addEventListener('click', () => {
+            const playing = play.textContent === 'Play';
+            image.src = playing ? motion : media.src;
+            play.textContent = playing ? 'Stop' : 'Play';
+          });
+          caption.append(' ', play);
+        }
+        figure.append(image, caption);
+        page.prepend(figure);
       }
       const menuBar = root.querySelector<HTMLElement>('.doc-menu')!;
+      if (jumps.childElementCount) menuBar.after(jumps);
+      const repo = slug.startsWith('projects/') ? page.querySelector<HTMLAnchorElement>('a[href^="https://github.com/"]')?.href : undefined;
+      const links = [...(repo ? [{ label: 'View on GitHub', href: repo }] : []), ...(media?.link ? [media.link] : [])];
+      if (links.length) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'doc-toolbar wordpad-toolbar';
+        for (const { label, href } of links) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          const globe = document.createElement('img');
+          globe.src = iconUrl('link');
+          globe.alt = '';
+          button.append(globe, label);
+          button.addEventListener('click', () => host.openExternal(href));
+          toolbar.append(button);
+        }
+        menuBar.after(toolbar);
+      }
       const closeMenus = () => {
         menuBar.querySelectorAll<HTMLElement>('[role="menu"]').forEach(menu => { menu.hidden = true; });
         menuBar.querySelectorAll('[aria-expanded]').forEach(button => button.setAttribute('aria-expanded', 'false'));
@@ -210,6 +271,7 @@ export const wordpadApp: AppFactory = (key, content) => {
       cleanup = () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('afterprint', finishPrint); finishPrint(); };
       return root;
     },
+    show(arg) { show?.(arg); },
     destroy() { cleanup(); },
   };
 };

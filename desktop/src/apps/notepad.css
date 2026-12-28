@@ -1,0 +1,18 @@
+.notepad-app { display: flex; flex-direction: column; }
+.notepad-app > textarea {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  resize: none;
+  appearance: none;
+  padding: 6px 7px;
+  font: 14px/1.4 'Courier New', monospace;
+}
+.notepad-app > textarea[wrap='off'] { white-space: pre; }
+.notepad-app > textarea:focus-visible { outline-offset: -3px; }
+.notepad-app .status-bar { flex-shrink: 0; }
+.notepad-app .media-menu label { margin-inline-start: auto; margin-inline-end: 4px; }
+html.phone .notepad-app :is(summary, .media-menu label, [role='menuitem']) { min-height: 40px; }
+html.phone .notepad-app summary { display: grid; align-items: center; }
+html.phone .notepad-app > textarea { font-size: 16px; }

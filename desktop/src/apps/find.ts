@@ -1,6 +1,39 @@
-import { iconUrl, type AppFactory } from '../types';
+import type { AppFactory, Content } from '../types';
 import { keyForPath } from '../router';
+import { FILMS } from '../data/films';
+import { PHOTOS } from '../data/photos';
+import { PIECES } from '../data/pieces';
+import { renderDetailsRows, type DetailsRow } from './explorer';
+import { DOC_NAMES } from './wordpad';
 import './docs.css';
+
+function searchEntries(content: Content) {
+  const entries: Array<DetailsRow & { key: string; terms: string; text: string }> = [];
+  const add = (name: string, icon: DetailsRow['icon'], key: string, detail: string, date: string, terms: string, text: string) => {
+    entries.push({ name, icon, key, detail, date, terms: `${name}\n${terms}`.toLowerCase(), text: text.toLowerCase() });
+  };
+  const docs = [...content.docs.values()];
+  const location = 'C:\\My Documents';
+  const folderNames: Readonly<Record<string, string>> = { projects: 'My Projects', fun: 'Hobbies', archive: 'Archive', work: DOC_NAMES.work, school: DOC_NAMES.school };
+  for (const [slug, title] of Object.entries(DOC_NAMES)) {
+    const parts = docs.filter(doc => doc.slug === slug || doc.slug.startsWith(`${slug}/`)
+      || slug === 'resume' && (doc.slug.startsWith('work/') || doc.slug.startsWith('school/') || doc.slug === 'skills'));
+    add(`${title}.doc`, 'doc', `doc:${slug}`, location, '', slug, parts.map(doc => doc.node.textContent).join('\n'));
+  }
+  for (const doc of docs) {
+    if (Object.hasOwn(DOC_NAMES, doc.slug)) continue;
+    const key = keyForPath(`/${doc.slug}`, content);
+    if (!key) continue;
+    const parts = doc.slug.split('/');
+    const file = `${parts.pop()}.doc`;
+    add(file, 'doc', key, [location, ...parts.map(part => folderNames[part] ?? part)].join('\\'), doc.date ?? '',
+      `${doc.title}\n${doc.path}`, doc.node.textContent ?? '');
+  }
+  for (const photo of PHOTOS) add(photo.title, 'photos', `photos#${photo.slug}`, 'Photos', photo.when, photo.slug, photo.alt);
+  for (const film of FILMS) add(film.title, 'mediaplayer', `films#${film.slug}`, 'Media Player', String(film.year), film.slug, `${film.about}\n${film.roles.join('\n')}`);
+  for (const piece of PIECES) add(piece.title, 'image', `gallery#${piece.slug}`, 'ASCII Art Gallery', '', piece.slug, piece.about);
+  return entries;
+}
 
 export const findApp: AppFactory = (key, content) => {
   if (key !== 'find') return null;
@@ -9,67 +42,25 @@ export const findApp: AppFactory = (key, content) => {
     render(host) {
       const root = document.createElement('div');
       root.className = 'doc-app find-app';
-      root.innerHTML = '<form class="find-form"><div class="find-fields"><label>Named: <input name="named" type="text"></label><label>Containing text: <input name="containing" type="text"></label></div><div class="find-buttons"><button type="submit">Find Now</button><button type="reset">New Search</button></div></form><div class="details-scroll"><table class="doc-details" role="grid" aria-label="Search results"><thead><tr><th scope="col">Name</th><th scope="col">In Folder</th><th scope="col">Modified</th></tr></thead><tbody></tbody></table></div><div class="status-bar"><p class="status-bar-field" role="status">Enter a name or text to search for.</p></div>';
+      root.innerHTML = '<form class="find-form"><div class="find-fields"><label>Named: <input name="named" type="text"></label><label>Containing text: <input name="containing" type="text"></label></div><div class="find-buttons"><button type="submit">Find Now</button><button type="reset">New Search</button></div></form><div class="details-scroll"><table class="doc-details" role="grid" aria-label="Search results"><thead role="rowgroup"><tr><th scope="col">Name</th><th scope="col">In Folder</th><th scope="col">Date</th></tr></thead><tbody role="rowgroup"></tbody></table></div><div class="status-bar"><p class="status-bar-field" role="status">Enter a name or text to search for.</p></div>';
       const form = root.querySelector('form')!;
       const named = root.querySelector<HTMLInputElement>('[name="named"]')!;
       const containing = root.querySelector<HTMLInputElement>('[name="containing"]')!;
       const body = root.querySelector('tbody')!;
       const status = root.querySelector('.status-bar-field')!;
-      const entries = [...content.docs.values()].map(doc => ({ doc, name: `${doc.title}\n${doc.path}`.toLowerCase(), text: (doc.node.textContent ?? '').toLowerCase() }));
+      const entries = searchEntries(content);
       form.addEventListener('submit', event => {
         event.preventDefault();
-        body.replaceChildren();
         const name = named.value.trim().toLowerCase();
         const text = containing.value.trim().toLowerCase();
         if (!name && !text) {
+          body.replaceChildren();
           status.textContent = 'Enter a name or text to search for.';
           return;
         }
-        const matches = entries.filter(entry => (!name || entry.name.includes(name)) && (!text || entry.text.includes(text)));
+        const matches = entries.filter(entry => (!name || entry.terms.includes(name)) && (!text || entry.text.includes(text)));
         status.textContent = `${matches.length} file(s) found`;
-        for (const [index, { doc }] of matches.entries()) {
-          const row = document.createElement('tr');
-          row.tabIndex = index === 0 ? 0 : -1;
-          row.setAttribute('aria-selected', 'false');
-          const cell = document.createElement('td');
-          const icon = document.createElement('img');
-          icon.src = iconUrl('doc');
-          icon.alt = '';
-          icon.width = icon.height = 16;
-          cell.append(icon, document.createTextNode(`${doc.slug.split('/').pop()}.doc`));
-          row.append(cell);
-          const folders = doc.slug.split('/').slice(0, -1).map(part => part === 'projects' ? 'My Projects' : part === 'fun' ? 'Hobbies' : part === 'archive' ? 'Archive' : part === 'work' ? 'Work History' : part === 'school' ? 'Education' : part);
-          for (const value of [['C:', 'My Documents', ...folders].join('\\'), doc.date ?? '']) {
-            const detail = document.createElement('td');
-            detail.textContent = value;
-            row.append(detail);
-          }
-          const select = () => {
-            for (const other of body.rows) {
-              other.setAttribute('aria-selected', String(other === row));
-              other.tabIndex = other === row ? 0 : -1;
-            }
-            row.focus();
-          };
-          const open = () => {
-            const target = keyForPath(`/${doc.slug}`, content);
-            if (target) host.open(target);
-          };
-          row.addEventListener('click', select);
-          row.addEventListener('dblclick', open);
-          row.addEventListener('pointerup', event => {
-            if (event.pointerType === 'touch' || event.pointerType === 'pen') { select(); open(); }
-          });
-          row.addEventListener('keydown', event => {
-            if (event.key === 'Enter') { event.preventDefault(); open(); }
-            else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-              event.preventDefault();
-              const next = event.key === 'Home' ? 0 : event.key === 'End' ? matches.length - 1 : Math.max(0, Math.min(matches.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
-              body.rows[next]?.click();
-            } else if (event.key === ' ') { event.preventDefault(); select(); }
-          });
-          body.append(row);
-        }
+        renderDetailsRows(body, matches, { singleClick: host.phone, open: entry => host.open(entry.key) });
       });
       form.addEventListener('reset', () => {
         body.replaceChildren();

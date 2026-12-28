@@ -1,0 +1,15 @@
+.contact-app { overflow: hidden; }
+.contact-form { min-height: 0; overflow: auto; }
+.contact-toolbar { position: sticky; top: 0; z-index: 1; background: var(--w-face); }
+.contact-fields { display: flex; flex-direction: column; flex: 1 0 auto; padding: 4px 8px 8px; }
+.contact-app .contact-field { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 2px 8px; margin: 3px 0; }
+.contact-to { display: flex; gap: 6px; }
+.contact-field small { grid-column: 2; color: var(--w-text); font: inherit; }
+.contact-field [aria-invalid="true"] { outline: 2px solid #c00000; outline-offset: -1px; }
+.contact-app .contact-body { flex: 1 0 auto; grid-template-rows: auto minmax(130px, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.contact-body textarea { min-height: 130px; height: 100%; }
+.contact-body small { grid-column: 1; }
+.contact-app .contact-information { max-height: none; margin-top: 8px; }
+html.phone .contact-app .contact-field { grid-template-columns: minmax(0, 1fr); }
+html.phone .contact-app .contact-field small { grid-column: 1; }
+html.phone .contact-app :is(button, input) { min-height: 40px; }

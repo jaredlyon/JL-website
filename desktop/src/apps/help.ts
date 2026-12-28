@@ -4,15 +4,35 @@ import './docs.css';
 const topics = [
   {
     title: 'Welcome to Waffle 98',
-    text: '<p>You are on Jared Lyon’s personal site, dressed as a Windows 98 desktop. You can read about his work, explore projects, or just look around.</p><p>For the quickest route to his resume, open <strong>Start → Documents → Resume.doc</strong>. You can also type <strong>resume</strong> in Run.</p>',
+    text: '<p>You are on Jared Lyon’s personal site, dressed as a Windows 98 desktop. You can read about his work, explore projects, or just look around.</p><p>For the quickest route to his resume, open <strong>Start → Documents → Resume.doc</strong>. You can also type <strong>resume</strong> in Run.</p><p>Every program and document has its own address, so you can bookmark or share the one you are looking at.</p>',
   },
   {
     title: 'The Agent Transit strip',
-    text: '<p>You are watching Jared’s AI coding agents running live on his home lab. Each train is one agent. Hover over a train for details about its work.</p><p>You can read the departure board like this: <strong>ON TIME</strong> means working, <strong>DELAYED</strong> means blocked or waiting, and <strong>ARRIVED</strong> means the task is done. Idle agents stay in the yard.</p><p>When the agents are idle, you see <strong>No service</strong>. If the connection is offline or the feed is stale, you cannot treat the strip as a current update.</p>',
+    text: '<p>You are watching Jared’s AI coding agents running live on his home lab. Each train is one agent. Hover over a train, or select it, for details about its work.</p><p>You can read the departure board like this: <strong>ON TIME</strong> means working, <strong>DELAYED</strong> means blocked or waiting, and <strong>ARRIVED</strong> means the task is done. Idle agents stay in the yard.</p><p>The line under the trains counts who is working and says how old the update is. If the feed is out of date or cannot be reached, it says that instead.</p>',
   },
   {
-    title: 'Opening programs',
-    text: '<p>Double-click a desktop icon to open it. You can drag icons to rearrange them, or right-click the desktop and choose <strong>Arrange Icons</strong> to put them back.</p><p>Use the taskbar to return to an open window. You can drag a window by its title bar, minimize it, or close it with the title-bar buttons.</p><p>Open <strong>Start</strong> for programs, documents, hobbies and favorites. Follow a submenu arrow to see what is inside.</p>',
+    title: 'Windows and the taskbar',
+    text: '<p>Double-click a desktop icon to open it. Drag a window by its title bar, and resize it from any edge or corner. Double-click the title bar to maximize it.</p><p>The button beside Start is <strong>Show Desktop</strong>: press it once to put every window away, and again to bring them back. When many windows are open, the <strong>»</strong> button lists the rest.</p><p>Right-click a title bar, a taskbar button, an icon or the desktop for more choices. Right-click an empty part of the taskbar to cascade or tile your windows. Click the clock for a calendar.</p><p>You can drag icons to rearrange them. Right-click the desktop and choose <strong>Arrange Icons</strong> to put them back.</p>',
+  },
+  {
+    title: 'Art, photos and films',
+    text: '<p>The <strong>ASCII Art Gallery</strong> holds seven moving pieces. Pick one from the list, copy a link to it, or view it full screen. Some answer to the mouse: feed the koi, draw in the sand, turn the rose. Any of them can be your screen saver in <strong>Display Properties</strong>.</p><p><strong>Photos</strong> is a contact sheet of Jared’s film and digital photos. <strong>Media Player</strong> lists short films he worked on. A film loads from YouTube only when you press Play.</p>',
+  },
+  {
+    title: 'Winamp',
+    text: '<p>Winamp plays one of Jared’s playlists through Spotify’s own player, which sits under the list. If you are not signed in to Spotify, you hear short previews.</p><p>If nothing starts, press Play on the Spotify bar once. Your browser may ask for that first click. Closing Winamp stops the music; minimizing it does not.</p>',
+  },
+  {
+    title: 'System tools',
+    text: '<p><strong>System Monitor</strong> shows live readings from waffle, one of the two DGX Sparks in Jared’s home lab, and how busy his coding agents are.</p><p><strong>Disk Defragmenter</strong> sorts a year of his GitHub contributions into order, one block per day. Point at a block to see its date and count.</p><p><strong>Notepad</strong> keeps your text in this browser only.</p>',
+  },
+  {
+    title: 'Minesweeper',
+    text: '<p>Choose a level and see your best times in the <strong>Game</strong> menu. Right-click or hold to flag. Click an opened number to open its neighbours once you have flagged enough mines around it.</p><p>On the keyboard, use the arrow keys to move, Space to open and F to flag.</p>',
+  },
+  {
+    title: 'Contacting Jared',
+    text: '<p>Open <strong>Contact</strong>, write your message and press <strong>Send</strong>. It goes to his inbox, and your address is used only to reply to you. You can also copy the message or open it in your own mail app.</p>',
   },
   {
     title: 'The terminal',
@@ -20,15 +40,15 @@ const topics = [
   },
   {
     title: 'Run and Find',
-    text: '<p>Open <strong>Start → Run…</strong> and type a program name, such as <strong>calfog</strong>, <strong>winamp</strong> or <strong>resume</strong>. You can also enter a full http:// or https:// address. Your last eight successful commands appear as suggestions.</p><p>Open <strong>Start → Find → Files or Folders…</strong> to search every write-up, including the archive. Use <strong>Named</strong> for a title or path and <strong>Containing text</strong> for words inside a document. If you fill both fields, a result must match both.</p><p>Double-click a result, or select it and press Enter. Choose <strong>New Search</strong> to clear the search.</p>',
+    text: '<p>Open <strong>Start → Run…</strong> and type a program name, such as <strong>calfog</strong>, <strong>winamp</strong> or <strong>resume</strong>. You can also enter a full http:// or https:// address. Your last eight successful commands appear as suggestions.</p><p>Open <strong>Start → Find → Files or Folders…</strong> to search every document, photo, film and gallery piece. Use <strong>Named</strong> for a name and <strong>Containing text</strong> for words inside a document. If you fill both fields, a result must match both.</p><p>Double-click a result, or select it and press Enter. Choose <strong>New Search</strong> to clear the search.</p>',
   },
   {
     title: 'Keyboard shortcuts',
-    text: '<ul><li>Press <strong>Ctrl+Esc</strong> to open Start.</li><li>Press <strong>Esc</strong> to close the focused window, or dismiss an open menu first.</li><li>Use the <strong>arrow keys</strong> to move between desktop icons, then <strong>Enter</strong> to open one.</li><li>In Start, use <strong>Up</strong> and <strong>Down</strong> to move, <strong>Right</strong> to open a submenu, and <strong>Left</strong> to go back one level.</li><li>Use <strong>Tab</strong> to move between controls. In this Contents list, move with the arrow keys and press <strong>Enter</strong> to read a topic.</li></ul>',
+    text: '<ul><li>Press <strong>Ctrl+Esc</strong> to open Start.</li><li>Press <strong>Esc</strong> to close an open menu or picture first, then the focused window.</li><li>Use the <strong>arrow keys</strong> to move between desktop icons, then <strong>Enter</strong> to open one.</li><li>Press <strong>Shift+F10</strong> for the right-click menu.</li><li>In Start, use <strong>Up</strong> and <strong>Down</strong> to move, <strong>Right</strong> to open a submenu, and <strong>Left</strong> to go back one level.</li><li>Use <strong>Tab</strong> to move between controls. In this Contents list, move with the arrow keys and press <strong>Enter</strong> to read a topic.</li></ul>',
   },
   {
     title: 'On a phone',
-    text: '<p>You start with the resume on a phone. Your windows fill the available screen so you can read without managing overlapping windows.</p><p>Tap an icon or a Find result once to open it. Use Start to explore, and the taskbar to return to a window you already opened. You can scroll inside a document to keep reading.</p>',
+    text: '<p>You start with the resume on a phone. Your windows fill the available screen so you can read without managing overlapping windows.</p><p>Tap an icon or a Find result once to open it, and tap <strong>Back</strong> to return. Use Start to explore. You can scroll inside a document to keep reading.</p>',
   },
 ];
 

@@ -1,87 +1,127 @@
 import type { AppFactory } from '../types';
-import { mountCurrents } from '../currents/currents';
-import { mountJellyfish } from '../jellyfish/jellyfish';
-import { mountSakura } from '../sakura/sakura';
-import { mountPond } from '../pond/pond';
-import { mountFireworks } from '../fireworks/fireworks';
-import { mountBeach } from '../beach/beach';
-import { mountRose } from '../rose/rose';
+import { PIECES, type PieceSlug } from '../data/pieces';
+import { messageBox } from '../dialog';
+import { mountGalleryPiece, showFullScreen, type GalleryPiece } from '../screensaver';
 import './media.css';
 
-interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean, say: (line: string) => void): { destroy(): void } }
-const PIECES: Piece[] = [
-  {
-    title: 'Koi Pond',
+const notes: Partial<Record<PieceSlug, { credit?: string; hint?: string }>> = {
+  'koi-pond': {
     credit: 'Some of the koi patterns are inspired by the winners of the <a href="https://www.worldofnishikigoi.com/post/major-awards-the-national-koi-show-2025" target="_blank" rel="noopener noreferrer">2025 National Koi Show</a>, via World of Nishikigoi.',
     hint: 'Click to feed the koi.',
-    mount: (host, still) => mountPond(host, { still }),
   },
-  {
-    title: 'Fireworks over the Bay',
-    mount: (host, still) => mountFireworks(host, { still }),
-  },
-  {
-    title: 'Baker Beach',
-    hint: 'Drag to draw in the sand.',
-    mount: (host, still) => mountBeach(host, { still }),
-  },
-  {
-    title: 'Rose',
-    hint: 'Drag to turn the rose.',
-    mount: (host, still, say) => mountRose(host, { still, say }),
-  },
-  {
-    title: 'Jellyfish',
-    mount: (host, still) => mountJellyfish(host, { still }),
-  },
-  {
-    title: 'Currents',
+  'baker-beach': { hint: 'Drag to draw in the sand.' },
+  rose: { hint: 'Drag to turn the rose.' },
+  currents: {
     credit: 'I built this piece for <a href="https://chris.jaredalyon.dev/" target="_blank" rel="noopener noreferrer">Chris Zazueta</a>\'s portfolio site.',
-    mount: (host, still) => mountCurrents(host, { sound: 'button', still }),
   },
-  {
-    title: 'Cherry Blossom',
-    mount: (host, still) => mountSakura(host, { still }),
-  },
-];
+};
 
 export const galleryApp: AppFactory = key => {
   if (key !== 'gallery') return null;
-  let piece: { destroy(): void } | undefined;
+  let piece: GalleryPiece | undefined;
+  let jump: (slug: string) => void;
+  let copiedTimer = 0;
   return {
     key, route: '/gallery', title: 'ASCII Art Gallery - Notepad', icon: 'notepad',
     width: 520, height: 640, resizable: true, fill: { width: 0.45, height: 0.92 },
     render(host) {
       const root = document.createElement('div');
       root.className = 'gallery-app';
-      root.innerHTML = `<div class="media-menu"><details><summary>File</summary><div role="menu"><button type="button" role="menuitem">Close</button></div></details></div>
-        <div class="gallery-toolbar"><button type="button" data-step="-1">◀ Prev</button><span></span><button type="button" data-step="1">Next ▶</button><strong></strong></div>
+      root.innerHTML = `<div class="media-menu"><details><summary>File</summary><div role="menu">
+          <button type="button" role="menuitem">Copy Link</button>
+          <button type="button" role="menuitem">Full Screen</button>
+          <button type="button" role="menuitem">Close</button>
+        </div></details></div>
+        <div class="gallery-toolbar">
+          <div class="gallery-navigation"><button type="button">◀ Prev</button><select aria-label="Piece"></select><button type="button">Next ▶</button></div>
+          <button type="button">Copy Link</button>
+          <button type="button">Full Screen</button>
+        </div>
         <div class="gallery-stage"><div class="gallery-piece"></div></div>
         <p class="gallery-credit"></p>`;
-      root.querySelector<HTMLButtonElement>('[role="menuitem"]')!.addEventListener('click', () => host.close());
-      const [prev, next] = root.querySelectorAll<HTMLButtonElement>('[data-step]');
-      let index = 0;
-      const show = (i: number) => {
-        index = i;
-        piece?.destroy();
-        const current = PIECES[i];
-        root.querySelector('.gallery-toolbar span')!.textContent = `${i + 1} of ${PIECES.length}`;
-        root.querySelector('strong')!.textContent = current.title;
-        const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
+      const [prev, next, copy, full] = root.querySelectorAll<HTMLButtonElement>('.gallery-toolbar button');
+      const [copyItem, fullItem, closeItem] = root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+      const menu = root.querySelector('details')!;
+      const picker = root.querySelector('select')!;
+      const credit = root.querySelector<HTMLElement>('.gallery-credit')!;
+      const stage = root.querySelector<HTMLElement>('.gallery-piece')!;
+      PIECES.forEach(({ title }, i) => picker.add(new Option(`${i + 1}. ${title}`)));
+
+      let index = -1;
+      let openedWithoutSlug = true;
+      let fullScreen = false;
+      const mount = () => {
+        const { slug } = PIECES[index];
+        const note = notes[slug];
         const say = (line?: string) => {
-          credit.innerHTML = [current.credit, !host.reducedMotion && current.hint, line].filter(Boolean).join(' ');
+          credit.innerHTML = [note?.credit, !host.reducedMotion && note?.hint, line].filter(Boolean).join(' ');
           credit.hidden = !credit.innerHTML;
         };
         say();
-        prev.disabled = i === 0;
-        next.disabled = i === PIECES.length - 1;
-        piece = current.mount(root.querySelector<HTMLElement>('.gallery-piece')!, host.reducedMotion, say);
+        piece = mountGalleryPiece(stage, slug, { still: host.reducedMotion, sound: 'button', say });
       };
+      const resetCopy = () => {
+        window.clearTimeout(copiedTimer);
+        copy.textContent = 'Copy Link';
+      };
+      const show = (i: number) => {
+        if (i !== index) {
+          index = i;
+          picker.selectedIndex = i;
+          prev.disabled = i === 0;
+          next.disabled = i === PIECES.length - 1;
+          resetCopy();
+          if (!fullScreen) {
+            piece?.destroy();
+            mount();
+          }
+        }
+        host.setRoute(i === 0 && openedWithoutSlug ? '/gallery' : `/gallery/${PIECES[i].slug}`);
+      };
+      jump = slug => {
+        const i = PIECES.findIndex(piece => piece.slug === slug);
+        if (i < 0) return;
+        openedWithoutSlug = false;
+        show(i);
+      };
+      const copyLink = async () => {
+        const copied = index;
+        const url = `https://jaredalyon.dev/gallery/${PIECES[copied].slug}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (!root.isConnected || index !== copied) return;
+          window.clearTimeout(copiedTimer);
+          copy.textContent = 'Copied';
+          copiedTimer = window.setTimeout(resetCopy, 2000);
+        } catch {
+          if (root.isConnected) void messageBox({ title: 'Copy Link', text: url });
+        }
+      };
+      const enterFullScreen = () => {
+        full.focus();
+        showFullScreen(PIECES[index].slug);
+      };
+      full.addEventListener('waffle:gallery-enter', () => {
+        fullScreen = true;
+        piece?.destroy();
+        piece = undefined;
+      });
+      full.addEventListener('waffle:gallery-exit', () => {
+        fullScreen = false;
+        mount();
+      });
+      copyItem.addEventListener('click', () => { menu.open = false; menu.querySelector('summary')?.focus(); void copyLink(); });
+      fullItem.addEventListener('click', () => { menu.open = false; enterFullScreen(); });
+      closeItem.addEventListener('click', () => host.close());
       prev.addEventListener('click', () => show(index - 1));
       next.addEventListener('click', () => show(index + 1));
+      picker.addEventListener('change', () => show(picker.selectedIndex));
+      copy.addEventListener('click', copyLink);
+      full.addEventListener('click', enterFullScreen);
       show(0);
       return root;
     },
-    destroy() { piece?.destroy(); },
+    show(arg) { jump(arg); },
+    destroy() { window.clearTimeout(copiedTimer); piece?.destroy(); },
   };
 };

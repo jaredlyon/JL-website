@@ -1,0 +1,34 @@
+.films-app { display: flex; flex-wrap: wrap; align-content: start; align-items: start; gap: 8px; overflow: auto; padding: 4px; }
+.films-app [hidden] { display: none; }
+.films-player { flex: 2 1 330px; min-width: 0; }
+.films-library { flex: 1 1 210px; min-width: 0; }
+.films-deck { padding: 4px; border: 2px solid; border-color: var(--w-highlight) var(--w-shadow) var(--w-shadow) var(--w-highlight); }
+.films-screen { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.films-screen :is(img, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.films-screen img { object-fit: contain; color: #fff; }
+.films-play { position: relative; display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-width: 88px; min-height: 44px; }
+.films-play::before { content: ''; border: 7px solid transparent; border-left: 11px solid var(--w-text); border-right: 0; }
+.films-transport { display: flex; padding-top: 4px; }
+
+.films-details { padding: 8px 4px; }
+.films-details h2, .films-library h2 { margin: 0; font-size: 16px; }
+.films-details p { margin: 4px 0; }
+.films-details .films-about { margin: 8px 0; font: 13px/1.45 var(--w-doc-font); }
+.films-details a { display: inline-flex; align-items: center; color: inherit; }
+.films-library h2 { padding: 4px 6px; }
+.films-library ul { margin: 0; padding: 0; list-style: none; }
+.films-library .films-list {
+  padding: 2px;
+  border: 2px solid;
+  border-color: var(--w-shadow) var(--w-highlight) var(--w-highlight) var(--w-shadow);
+  color: var(--w-window-text);
+  background: var(--w-window);
+}
+.films-list button { display: block; width: 100%; padding: 4px 6px; color: inherit; background: transparent; box-shadow: none; text-shadow: none; text-align: left; }
+.films-list button[aria-pressed="true"] { color: var(--w-select-text); background: var(--w-select); }
+.films-list button:focus-visible { outline-color: currentColor !important; }
+.films-list span, .films-credits span { display: block; }
+.films-credits { margin-top: 6px; }
+.films-credits li { padding: 4px 6px; }
+
+html.phone .films-app button, html.phone .films-details a { min-height: 40px; }

@@ -14,9 +14,14 @@ import { galleryApp } from './gallery';
 import { runApp } from './run';
 import { findApp } from './find';
 import { helpApp } from './help';
+import { photosApp } from './photos';
+import { filmsApp } from './films';
+import { defragApp } from './defrag';
+import { sysmonApp } from './sysmon';
+import { notepadApp } from './notepad';
 import { displayApp } from '../display';
 
-const factories: readonly AppFactory[] = [wordpadApp, explorerApp, computerApp, skillsApp, contactApp, ieApp, recycleApp, imageApp, terminalApp, winampApp, minesweeperApp, galleryApp, runApp, findApp, helpApp, displayApp];
+const factories: readonly AppFactory[] = [wordpadApp, explorerApp, computerApp, skillsApp, contactApp, ieApp, recycleApp, imageApp, terminalApp, winampApp, minesweeperApp, galleryApp, runApp, findApp, helpApp, photosApp, filmsApp, defragApp, sysmonApp, notepadApp, displayApp];
 
 export function resolveApp(key: WindowKey, content: Content): AppWindowSpec | null {
   for (const factory of factories) {

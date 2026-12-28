@@ -1,5 +1,6 @@
 import { iconUrl, type IconName, type WindowManager, type ShellActions } from './types';
 import { messageBox } from './dialog';
+import { menuPoint, openMenu } from './popup';
 import { PROJECT_CLUSTER, PROJECTS } from './projects';
 
 const CELL_W = 80;
@@ -51,7 +52,7 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
   // Grouped like a lived-in desktop: resume material top left, work tools top right, fun bottom left.
   type Shortcut = { label: string; icon: IconName; key?: string; url?: string } & ({ home: Home } | { offset: readonly [number, number] });
   const projects: Shortcut[] = PROJECTS.map(project => ({ label: project.label, icon: project.icon, key: `doc:${project.slug}`, offset: project.offset }));
-  const shortcuts: Shortcut[] = [
+  const baseShortcuts: Shortcut[] = [
     { label: 'My Computer', icon: 'computer', key: 'computer', home: ['tl', 0, 0] },
     { label: 'About Me.doc', icon: 'doc', key: 'doc:about', home: ['tl', 0, 1] },
     { label: 'Resume.doc', icon: 'doc', key: 'doc:resume', home: ['tl', 1, 1] },
@@ -69,7 +70,10 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     { label: 'Minesweeper', icon: 'minesweeper', key: 'minesweeper', home: ['bl', 0, 0] },
     { label: 'ASCII Art Gallery', icon: 'notepad', key: 'gallery', home: ['bl', 1, 0] },
     { label: 'Recycle Bin', icon: 'recycle-full', key: 'recycle', home: ['br', 0, 0] },
+    { label: 'Photos', icon: 'photos', key: 'photos', home: ['bl', 2, 1] },
+    { label: 'Media Player', icon: 'mediaplayer', key: 'films', home: ['bl', 2, 0] },
   ];
+  let shortcuts = baseShortcuts;
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'Desktop');
   let selected = 0;
@@ -140,6 +144,10 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     arrange();
   };
   const render = () => {
+    const hadFocus = root.contains(document.activeElement);
+    let restored = false;
+    try { restored = localStorage.getItem('waffle.restored') === '1'; } catch { /* No saved restoration. */ }
+    shortcuts = restored ? [...baseShortcuts, { label: 'My 2025 Site', icon: 'website', key: 'image:jared-website-2025.png', home: ['br', 1, 0] }] : baseShortcuts;
     root.replaceChildren();
     buttons = shortcuts.map((shortcut, index) => {
       const button = document.createElement('button');
@@ -188,10 +196,11 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
       root.append(button);
       return button;
     });
-    select(selected);
+    select(Math.min(selected, buttons.length - 1), hadFocus);
     arrange();
   };
   render();
+  window.addEventListener('waffle:icons', render);
   new ResizeObserver(arrange).observe(root);
   root.addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); open(selected); return; }
@@ -221,91 +230,47 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     event.preventDefault();
     select(Math.max(0, Math.min(buttons.length - 1, next)), true);
   });
-  if (wm.phone) return;
-  const area = root.closest('.desktop-area') ?? root;
-  let popup: HTMLElement | null = null;
-  let restoreFocus: Element | null = null;
-  const close = () => {
-    popup?.remove(); popup = null;
-    if (restoreFocus instanceof HTMLElement && restoreFocus.isConnected) restoreFocus.focus();
-    restoreFocus = null;
+  const area = root.closest<HTMLElement>('.desktop-area') ?? root;
+  const onMenu = (event: MouseEvent | KeyboardEvent) => {
+    if (!(event.target instanceof Element) || event.target.closest('.app-window')) return;
+    const button = event.target.closest<HTMLButtonElement>('.desktop-icon');
+    const point = menuPoint(event, button ?? area);
+    if (!point) return;
+    if (button) {
+      const index = buttons.indexOf(button);
+      const shortcut = shortcuts[index];
+      if (!shortcut) return;
+      event.preventDefault();
+      select(index);
+      const type = shortcut.url ? 'Web link' : shortcut.key?.startsWith('doc:') ? 'Document'
+        : shortcut.key?.startsWith('folder:') ? 'Folder' : shortcut.key?.startsWith('image:') ? 'Image' : 'Program';
+      openMenu([
+        { label: 'Open', run: () => open(index) },
+        'separator',
+        { label: 'Properties', run: () => {
+          void messageBox({ title: `${shortcut.label} Properties`, text: `Name: ${shortcut.label}\nType: ${type} shortcut\nLocation: Desktop` });
+        } },
+      ], { ...point, label: shortcut.label, returnFocus: button });
+    } else if (!wm.phone) {
+      event.preventDefault();
+      actions.egg('context-menu');
+      const active = document.activeElement;
+      openMenu([
+        { label: 'Arrange Icons', run: () => {
+          places = {};
+          try { localStorage.removeItem(PLACES); } catch { /* Nothing saved to clear. */ }
+          arrange();
+        } },
+        { label: 'Refresh', run: render },
+        'separator',
+        { label: 'New', children: [
+          { label: 'Folder', run: () => { void messageBox({ title: 'New Folder', text: 'A new folder would imply a filing system. Let’s not make promises.' }); } },
+        ] },
+        'separator',
+        { label: 'Properties', run: () => wm.open('display') },
+      ], { ...point, label: 'Desktop', returnFocus: active instanceof HTMLElement && active !== document.body ? active : area });
+    }
   };
-  document.addEventListener('pointerdown', event => {
-    if (popup && event.target instanceof Node && !popup.contains(event.target)) close();
-  });
-  area.addEventListener('contextmenu', event => {
-    if (!(event instanceof MouseEvent) || !(event.target instanceof Element) || event.target.closest('.desktop-icon, .app-window')) return;
-    event.preventDefault();
-    close();
-    actions.egg('context-menu');
-    restoreFocus = document.activeElement;
-    popup = document.createElement('div');
-    popup.className = 'context-menu shell-menu';
-    popup.setAttribute('role', 'menu');
-    popup.setAttribute('aria-label', 'Desktop');
-    const menu = popup;
-    const add = (container: HTMLElement, text: string, run: () => void) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('role', 'menuitem');
-      button.tabIndex = -1;
-      button.textContent = text;
-      button.addEventListener('click', () => { close(); run(); });
-      container.append(button);
-      return button;
-    };
-    add(menu, 'Arrange Icons', () => {
-      places = {};
-      try { localStorage.removeItem(PLACES); } catch { /* Nothing saved to clear. */ }
-      arrange();
-    });
-    add(menu, 'Refresh', render);
-    const separator = () => { const line = document.createElement('div'); line.className = 'menu-separator'; line.setAttribute('role', 'separator'); menu.append(line); };
-    separator();
-    const row = document.createElement('div');
-    row.className = 'menu-row';
-    const newButton = document.createElement('button');
-    newButton.type = 'button';
-    newButton.textContent = 'New ▸';
-    newButton.tabIndex = -1;
-    newButton.setAttribute('role', 'menuitem');
-    newButton.setAttribute('aria-haspopup', 'menu');
-    newButton.setAttribute('aria-expanded', 'false');
-    const submenu = document.createElement('div');
-    submenu.className = 'start-submenu shell-menu';
-    submenu.setAttribute('role', 'menu');
-    submenu.setAttribute('aria-label', 'New');
-    submenu.hidden = true;
-    const folder = add(submenu, 'Folder', () => { void messageBox({ title: 'New Folder', text: 'A new folder would imply a filing system. Let’s not make promises.' }); });
-    row.append(newButton, submenu); menu.append(row);
-    const openSubmenu = () => {
-      submenu.hidden = false;
-      newButton.setAttribute('aria-expanded', 'true');
-      submenu.classList.remove('open-left');
-      if (submenu.getBoundingClientRect().right > innerWidth) submenu.classList.add('open-left');
-    };
-    row.addEventListener('pointerenter', openSubmenu);
-    row.addEventListener('pointerleave', () => { if (!row.contains(document.activeElement)) { submenu.hidden = true; newButton.setAttribute('aria-expanded', 'false'); } });
-    newButton.addEventListener('click', () => { openSubmenu(); folder.focus(); });
-    separator();
-    add(menu, 'Properties', () => wm.open('display'));
-    menu.addEventListener('keydown', key => {
-      const target = key.target;
-      if (!(target instanceof HTMLButtonElement)) return;
-      const current = target.closest<HTMLElement>('[role="menu"]')!;
-      const entries = [...current.querySelectorAll<HTMLButtonElement>(':scope > button, :scope > .menu-row > button')];
-      const index = entries.indexOf(target);
-      if (key.key === 'Escape' || key.key === 'Tab') { key.preventDefault(); key.stopPropagation(); close(); }
-      else if (key.key === 'ArrowDown' || key.key === 'ArrowUp' || key.key === 'Home' || key.key === 'End') {
-        key.preventDefault();
-        const next = key.key === 'Home' ? 0 : key.key === 'End' ? entries.length - 1 : (index + (key.key === 'ArrowDown' ? 1 : -1) + entries.length) % entries.length;
-        entries[next]?.focus();
-      } else if (key.key === 'ArrowRight' && target === newButton) { key.preventDefault(); openSubmenu(); folder.focus(); }
-      else if (key.key === 'ArrowLeft' && current === submenu) { key.preventDefault(); submenu.hidden = true; newButton.setAttribute('aria-expanded', 'false'); newButton.focus(); }
-    });
-    document.body.append(menu);
-    menu.style.left = `${Math.max(0, Math.min(event.clientX, innerWidth - menu.offsetWidth))}px`;
-    menu.style.top = `${Math.max(0, Math.min(event.clientY, innerHeight - menu.offsetHeight))}px`;
-    menu.querySelector<HTMLButtonElement>('button')?.focus();
-  });
+  area.addEventListener('contextmenu', onMenu);
+  area.addEventListener('keydown', onMenu);
 }
