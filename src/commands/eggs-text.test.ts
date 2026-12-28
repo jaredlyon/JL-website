@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { commands, hiddenFiles } from './eggs-text';
 import { createFakeCtx, lineText } from '../testing/fake-ctx';
 import { HOME, type Ctx, type SecretId } from '../types';
+import { vfsFromEntries } from '../term/vfs';
 
 async function run(ctx: Ctx, name: string, args: string[] = [], raw = [name, ...args].join(' ')): Promise<void> {
   const command = commands.find((entry) => entry.name === name || entry.aliases?.includes(name));
@@ -150,7 +151,7 @@ describe('hidden text commands', () => {
     await run(ctx, 'calfog');
     expect(lines[0]).toBe('CalFog · Central Valley tule fog outlook (demo output, not live data)');
     expect(lines).toContain('  KHJO     what road   very high');
-    expect(print).toHaveBeenCalledWith([{ text: 'the real project: projects/calfog.md', cmd: 'cat projects/calfog.md' }]);
+    expect(print).toHaveBeenCalledWith([{ text: 'the real project: projects/calfog.md', cmd: 'cat ~/projects/calfog.md' }]);
   });
 
   it('formats nvidia-smi time from ctx.now in local real-tool format', async () => {
@@ -168,6 +169,20 @@ describe('hidden text commands', () => {
     expect(stream).toHaveBeenCalledWith(expect.any(Array), 350);
     expect(lines).toContain('Verdict: strong hire.');
     expect(stream.mock.calls[0][0].at(-1)).toEqual([{ text: 'Next step: hire jared', cmd: 'hire jared' }]);
+  });
+
+  it('uses the portfolio project count including archives and the latest upstream PR count', async () => {
+    const vfs = vfsFromEntries([
+      { path: 'projects/oh-my-pi.md', summary: '24 merged PRs to an open-source AI coding-agent CLI' },
+      { path: 'projects/archive/old.md' },
+      { path: 'work/job.md' },
+    ]);
+    const { ctx, lines } = createFakeCtx({ vfs });
+    await run(ctx, 'git', ['log']);
+    expect(lines).toContain('5c1a8f4 feat: merge 24 PRs into oh-my-pi');
+    await run(ctx, 'omp');
+    expect(lines).toContain('● Reading projects/ (2 entries)');
+    expect(lines).toContain('  ├ scout: "he merged 24 PRs into me. recusing myself."');
   });
 
   it.each<[string[]]>([[[]], [['jared']]])('hire %j opens the mail client', async (args) => {

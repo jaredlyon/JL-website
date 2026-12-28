@@ -3,6 +3,7 @@ import { commands, sectionCommands, zulu } from '../commands/core';
 import { createFakeCtx } from '../testing/fake-ctx';
 import { HOME, type Line } from '../types';
 import { dispatch } from './shell';
+import { vfsFromEntries } from './vfs';
 
 it('links file-target listings to the file itself, not a duplicated child path', async () => {
   const printed: Line[] = [];
@@ -15,6 +16,13 @@ it('links file-target listings to the file itself, not a duplicated child path',
   printed.length = 0;
   await dispatch(ctx, commands, 'ls projects');
   expect(printed).toEqual([[{ text: 'calfog.md', cmd: 'cat ~/projects/calfog.md', href: '/projects/calfog' }]]);
+});
+
+it('lists root folders as runnable command links without a portfolio address', async () => {
+  const printed: Line[] = [];
+  const { ctx } = createFakeCtx({ vfs: vfsFromEntries([]), print(line = '') { printed.push(line); } });
+  await dispatch(ctx, commands, 'ls /');
+  expect(printed).toEqual([[{ text: 'home/', cmd: 'ls -lt /home/', href: undefined }]]);
 });
 
 it('switches skins without a secret and keeps light mode classic-only', async () => {

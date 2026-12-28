@@ -1,5 +1,7 @@
 import { EMAIL, HOME, type CommandSpec, type Ctx, type Line } from '../types';
 
+const ompPrCount = (ctx: Ctx) => ctx.vfs.stat(`${HOME}/projects/oh-my-pi.md`)?.summary?.match(/^(\d+) merged PRs?\b/)?.[1] ?? '16';
+
 const fortunes = [
   'The model was right. The eval was wrong. (It is never this.)',
   'A grounded claim is worth two hallucinations.',
@@ -135,7 +137,7 @@ export const commands: CommandSpec[] = [
         [
           'a3f9c21 (HEAD -> main) fix: stop putting League of Legends on my resume',
           '9d2e7b0 feat: take 2nd place at an SF Tech Week hackathon with Company Brain',
-          '5c1a8f4 feat: merge 15 PRs into oh-my-pi',
+          `5c1a8f4 feat: merge ${ompPrCount(ctx)} PRs into oh-my-pi`,
           '4f6a2c8 feat(capstone): generate synthetic COPD patients six different ways',
           'e7b3d19 feat: join Neptune Ops as ML/AI Engineer',
           'b8d0e53 feat: start Master of Data Science at UC Irvine',
@@ -170,7 +172,7 @@ export const commands: CommandSpec[] = [
         '  KMAE     1/2 mi      medium',
         "forecast: fog. It's the Central Valley in winter.",
       ].forEach((line) => ctx.print(line));
-      ctx.print([{ text: 'the real project: projects/calfog.md', cmd: 'cat projects/calfog.md' }]);
+      ctx.print([{ text: 'the real project: projects/calfog.md', cmd: 'cat ~/projects/calfog.md' }]);
       ctx.secret('calfog');
     },
   },
@@ -203,14 +205,16 @@ export const commands: CommandSpec[] = [
     name: 'omp',
     aliases: ['claude'],
     async run(ctx) {
+      let projects = 0;
+      for (const path of ctx.vfs.paths()) if (path.startsWith(`${HOME}/projects/`) && path.endsWith('.md')) projects++;
       await ctx.stream([
         'omp v99.0 · model: definitely-not-biased-1',
         '> evaluate candidate: jared lyon',
         '',
         '● Reading resume.pdf (2 pages, barely)',
-        '● Reading projects/ (13 entries)',
+        `● Reading projects/ (${projects} entries)`,
         '● Spawning 3 subagents to argue about it',
-        '  ├ scout: "he merged 15 PRs into me. recusing myself."',
+        `  ├ scout: "he merged ${ompPrCount(ctx)} PRs into me. recusing myself."`,
         '  ├ reviewer: "100% coverage gates. suspicious. approve."',
         '  └ critic: "no notes. this has never happened before."',
         '● Running hire.test.ts ... 1 passed',

@@ -1,4 +1,4 @@
-import type { CommandSpec, Ctx, Line, Program, ProgramHost } from '../types';
+import { HOME, type CommandSpec, type Ctx, type Line, type Program, type ProgramHost } from '../types';
 import './eggs-programs.css';
 
 const text = (line: Line): string => typeof line === 'string' ? line : line.map((part) => part.text).join('');
@@ -114,7 +114,13 @@ function htop(ctx: Ctx): Program {
   });
 }
 
-const MAN = `JARED(1)                      User Commands                      JARED(1)
+function man(): Program {
+  return program('man', (root, host) => {
+    const { body, footer } = frame(root);
+    const degree = host.ctx.vfs.node(`${HOME}/about.md`)?.textContent
+      ?.match(/\bI (?:also )?([^.!?]*master's[^.!?]*\.)/i)?.[1]
+      ?? "Finished a master's in Data Science at UC Irvine in December 2026.";
+    body.append(el('pre', `JARED(1)                      User Commands                      JARED(1)
 
 NAME
        jared - ML/AI engineer; builds LLM agents and RAG systems
@@ -123,9 +129,9 @@ SYNOPSIS
        jared [--agents] [--rag] [--fine-tune] [--infra] <problem>
 
 DESCRIPTION
-       ML/AI Engineer at Neptune Ops. Finishing a Master of Data Science
-       (MDS) at UC Irvine (December 2026). BS in Computer Science and
-       Biology from Northeastern University.
+       ML/AI Engineer at Neptune Ops.
+       ${degree[0].toUpperCase() + degree.slice(1)}
+       BS in Computer Science and Biology from Northeastern University.
 
 OPTIONS
        --agents     Multi-stage LLM research agents with grounding gates.
@@ -147,11 +153,7 @@ BUGS
 SEE ALSO
        github(1), linkedin(1), hire(8)
 
-jare-dev                        November 2026                    JARED(1)`;
-function man(): Program {
-  return program('man', (root, host) => {
-    const { body, footer } = frame(root);
-    body.append(el('pre', MAN));
+jare-dev                        November 2026                    JARED(1)`));
     footer.classList.add('egg-reverse');
     footer.append(el('span', ' Manual page jared(1) (press q to quit)'), button('[q]', () => host.exit()));
     return { key(e) {

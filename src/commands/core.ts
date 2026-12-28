@@ -1,4 +1,4 @@
-import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, SKINS, type CommandSpec, type Ctx, type Skin, type Span, type WindowId } from '../types';
+import { EMAIL, HOME, HOST, LINKS, RESUME_URL, SESSION, SKINS, WINDOWS, type CommandSpec, type Ctx, type Skin, type Span, type VfsNode, type WindowId } from '../types';
 import { sanitizeUser } from '../state';
 import { mountPortrait } from '../portrait';
 
@@ -41,19 +41,20 @@ export const commands: CommandSpec[] = [
     const names: Span[] = [];
     const width = Math.max(...nodes.map(n => n.name.length + (n.kind === 'dir' ? 1 : 0)));
     for (const node of nodes) {
-      const file = directory ? `${path}/${node.name}` : path;
+      const file = directory ? `${path === '/' ? '' : path}/${node.name}` : path;
       const shown = file.startsWith(HOME + '/') ? '~' + file.slice(HOME.length) : file;
       const cmd = node.kind === 'dir' ? `ls -lt ${shown}/` : `cat ${shown}`;
+      const href = routeFor(file, node.kind);
       if (!flags.includes('l')) {
         if (names.length) names.push({ text: '  ' });
-        names.push({ text: node.name + (node.kind === 'dir' ? '/' : ''), cmd, href: routeFor(file) });
+        names.push({ text: node.name + (node.kind === 'dir' ? '/' : ''), cmd, href });
         continue;
       }
       const row = document.createElement('div'); row.className = 'ls-row';
       const perms = document.createElement('span'); perms.className = 'permissions dim'; perms.textContent = node.kind === 'dir' ? 'drwxr-xr-x ' : '-rw-r--r-- ';
       const date = document.createElement('span'); date.className = 'ls-date dim'; date.textContent = (node.date ?? '').padEnd(9) + ' ';
       const name = document.createElement('a'); name.textContent = node.name + (node.kind === 'dir' ? '/' : ''); name.dataset.cmd = cmd;
-      name.href = routeFor(file);
+      name.href = href ?? '#';
       const summary = document.createElement('span'); summary.className = 'ls-summary'; summary.textContent = node.summary ?? '';
       row.style.setProperty('--name-w', `${width + 2}ch`);
       row.append(perms, date, name, summary); ctx.printNode(row);
@@ -139,10 +140,16 @@ export const commands: CommandSpec[] = [
   }),
 ];
 
-export function routeFor(path: string): string {
-  const relative = path.startsWith(HOME + '/') ? path.slice(HOME.length + 1) : path;
+export function routeFor(path: string, kind: VfsNode['kind']): string | undefined {
+  if (!path.startsWith(HOME + '/')) return;
+  const relative = path.slice(HOME.length + 1);
   if (relative === 'about.md') return '/';
-  return '/' + relative.replace(/\.(md|txt)$/, '').replace(/\/$/, '');
+  if (relative === 'skills.txt' || relative === 'contact.txt') return '/' + relative.slice(0, -4);
+  const slash = relative.indexOf('/');
+  const section = slash < 0 ? relative : relative.slice(0, slash);
+  if (section === 'home' || !WINDOWS.includes(section as WindowId)) return;
+  if (kind === 'dir') return '/' + relative;
+  if (slash >= 0 && relative.endsWith('.md')) return '/' + relative.slice(0, -3);
 }
 
 /** `rel` as typed from `cwd`: bare at home, `~/rel` anywhere else. */

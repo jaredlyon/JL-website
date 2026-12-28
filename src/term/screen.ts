@@ -271,7 +271,7 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
   input.addEventListener('input', refreshPrompt);
   input.addEventListener('keydown', event => {
     if (mounted || finishStream) return;
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && !event.shiftKey) {
       event.preventDefault(); const result = complete(input.value, win.cwd, vfs, allCommands.filter(c => c.summary).map(c => c.name)); input.value = result.completed;
       if (result.options.length > 1) win.ctx.print(result.options.join('  ')); refreshPrompt();
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -293,7 +293,9 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
       if (cmd.startsWith('cat ') || cmd.startsWith('ls -lt ')) {
         const file = cmd.slice(cmd.startsWith('cat ') ? 4 : 7).trim();
         const path = vfs.resolve(win.cwd, file);
-        if (path) history.pushState({}, '', routeFor(path));
+        const node = path && vfs.stat(path);
+        const route = path && node && routeFor(path, node.kind);
+        if (route) history.pushState({}, '', route);
       }
       void enqueue(cmd, true);
     } else if (element.dataset.copy) {
@@ -305,6 +307,11 @@ export function mountTerminal(viewport: HTMLElement, nav: HTMLElement, state: St
     if (mode === 'boot') return;
     if (mode === 'off') { event.preventDefault(); reset(); return; }
     if (mode === 'login') return;
+    if (event.key === 'Tab' && event.shiftKey && event.target === input) return;
+    if (!mounted && event.ctrlKey && event.key.toLowerCase() === 'c') {
+      const selection = document.getSelection();
+      if ((selection && !selection.isCollapsed) || (event.target === input && input.selectionStart !== input.selectionEnd)) return;
+    }
     if (event.key === konami[konamiIndex]) { if (konamiIndex >= 8) event.preventDefault(); konamiIndex++; } else konamiIndex = event.key === konami[0] ? 1 : 0;
     if (konamiIndex === konami.length) { state.setRoot(true); win.input.value = ''; win.ctx.print('sudo: access granted. Welcome, root.'); win.ctx.secret('konami'); refreshPrompt(); konamiIndex = 0; return; }
     if (finishStream) { event.preventDefault(); event.stopPropagation(); finishStream(); return; }
