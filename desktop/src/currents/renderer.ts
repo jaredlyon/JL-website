@@ -168,9 +168,9 @@ export interface SplashRenderer {
 }
 
 /** A program that runs `fragment` over the whole canvas; its one attribute, p, sits at location 0. */
-export function buildProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgram {
+export function buildProgram(gl: WebGLRenderingContext, fragment: string, vertex = VERTEX, attributes = ['p']): WebGLProgram {
   const program = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
@@ -178,7 +178,7 @@ export function buildProgram(gl: WebGLRenderingContext, fragment: string): WebGL
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
-  gl.bindAttribLocation(program, 0, 'p');
+  attributes.forEach((name, i) => gl.bindAttribLocation(program, i, name));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'Program failed');
   return program;

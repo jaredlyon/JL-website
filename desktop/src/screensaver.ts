@@ -1,5 +1,6 @@
 import { mountCurrents } from './currents/currents';
 import { readDisplay } from './display';
+import { mountFireworks } from './fireworks/fireworks';
 import { mountPond } from './pond/pond';
 import type { SaverId } from './types';
 
@@ -15,7 +16,7 @@ export function runScreensaver(saver: Exclude<SaverId, 'off'>): void {
   overlay.setAttribute('role', 'presentation');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.append(overlay);
-  const piece = saver === 'pond' ? mountPond(overlay, { still: false }) : mountCurrents(overlay, { sound: 'off', still: false });
+  const piece = saver === 'pond' ? mountPond(overlay, { still: false }) : (saver === 'fireworks' ? mountFireworks : mountCurrents)(overlay, { sound: 'off', still: false });
   const started = performance.now();
   const dismiss = (event: Event) => {
     event.preventDefault();

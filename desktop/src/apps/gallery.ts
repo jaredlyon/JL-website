@@ -3,6 +3,7 @@ import { mountCurrents } from '../currents/currents';
 import { mountJellyfish } from '../jellyfish/jellyfish';
 import { mountSakura } from '../sakura/sakura';
 import { mountPond } from '../pond/pond';
+import { mountFireworks } from '../fireworks/fireworks';
 import './media.css';
 
 interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean): { destroy(): void } }
@@ -12,6 +13,10 @@ const PIECES: Piece[] = [
     credit: 'Some of the koi patterns are inspired by the winners of the <a href="https://www.worldofnishikigoi.com/post/major-awards-the-national-koi-show-2025" target="_blank" rel="noopener noreferrer">2025 National Koi Show</a>, via World of Nishikigoi.',
     hint: 'Click to feed the koi.',
     mount: (host, still) => mountPond(host, { still }),
+  },
+  {
+    title: 'Fireworks over the Bay',
+    mount: (host, still) => mountFireworks(host, { sound: 'button', still }),
   },
   {
     title: 'Jellyfish',
