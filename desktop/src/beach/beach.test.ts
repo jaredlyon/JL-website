@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createLife } from './life';
-import { CH, createBeach, CW, HIGH, HIGH_AT, SECONDS, swash } from './surf';
+import { createLife, HUE } from './life';
+import { type Beach, CH, createBeach, CW, GLYPHS, HIGH, HIGH_AT, type RGB, SECONDS, swash } from './surf';
 
 type Size = [number, number];
 const PANEL: Size = [720, 800], SIZES: Size[] = [PANEL, [1068, 800], [2400, 800], [720, 1700]];
@@ -82,6 +82,50 @@ describe('life on the beach', () => {
         if (Math.hypot(a.d - b.d, a.s - b.s) * 15 > 420) throw new Error(`a bird jumps at ${t} in ${size}`);
       }
     }
+  });
+
+  it('never lets the water, the birds or each other cover the person and the dog', () => {
+    for (const size of SIZES) {
+      const { beach } = open(size), person = new Set<number>(), dog = new Set<number>(), birds = new Set<number>();
+      const spy: Beach = Object.create(beach, { // the same beach, noting every letter a figure is made of, even one the water would hide
+        wetAt: { value: () => false },
+        ink: { value: (i: number, g: number, tone: RGB) => {
+          if (tone === HUE.coat || tone === HUE.pale || (tone === HUE.bill && GLYPHS[g] === '0')) person.add(i);
+          else if (tone === HUE.dog || (tone === HUE.bill && GLYPHS[g] === '*')) dog.add(i);
+          else if (tone === HUE.wing || tone === HUE.bird) birds.add(i);
+        } },
+      });
+      const life = createLife(spy);
+      let seen = 0;
+      for (let t = 0; t < life.start(2); t += 0.15) { // a walk each way
+        for (const set of [person, dog, birds]) set.clear();
+        life.show(t);
+        if (person.size && dog.size) seen++;
+        for (const i of [...person, ...dog]) {
+          const [d, s] = beach.middle(i);
+          if (d < beach.waterline(t, s)) throw new Error(`water over them at ${t} in ${size}`);
+          if (birds.has(i)) throw new Error(`a bird over them at ${t} in ${size}`);
+        }
+        for (const i of dog) for (const by of [0, 1, -1, beach.cols, -beach.cols]) if (person.has(i + by)) throw new Error(`they touch at ${t} in ${size}`);
+      }
+      expect(seen).toBeGreaterThan(200);
+    }
+  });
+
+  it('sets treasures down among the grains, without a bare patch around them', () => {
+    const { beach } = open([2400, 800]), bare: number[] = [];
+    const life = createLife(Object.create(beach, { ink: { value: (i: number, g: number) => { if (!g) bare.push(i); } } }));
+    let looked = 0;
+    for (const t of [1, 2]) { // before anyone is out walking
+      life.show(t);
+      const flock = [0, 1, 2, 3, 4, 5, 6].map(i => life.piper(i, t));
+      for (const x of life.treasures(-1, ...beach.shore)) {
+        if (flock.some(p => Math.hypot(p.d - x.d, p.s - x.s) < 50)) continue;
+        looked++;
+        expect(bare.filter(i => { const [d, s] = beach.middle(i); return Math.hypot(d - x.d, s - x.s) < 24; })).toEqual([]);
+      }
+    }
+    expect(looked).toBeGreaterThan(6);
   });
 
   it('leaves and takes treasures only while the big wave covers them', () => {

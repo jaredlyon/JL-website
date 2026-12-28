@@ -6,13 +6,15 @@ import { smooth } from '../jellyfish/scene';
 import { type Beach, GLYPHS, HIGH, HIGH_AT, type RGB, rnd, SECONDS } from './surf';
 
 const TAU = Math.PI * 2;
-const HUE = {
+export const HUE = {
   print: [226, 196, 146], pale: [255, 250, 236], coat: [236, 92, 78], dog: [246, 190, 112], bird: [236, 226, 208], wing: [186, 158, 126], bill: [206, 196, 178],
   shell: [255, 188, 172], cream: [255, 240, 206], green: [112, 236, 168], blue: [120, 190, 255], amber: [255, 186, 84], groove: [255, 224, 160], shade: [96, 62, 36],
 } satisfies Record<string, RGB>;
 const FADE = 45; // seconds until the wind has filled in a footprint
 const PACE = 34; // the walk, in the reel's pixels a second
 const STRIDE = 21;
+const CLEAR = 28; // from the middle of the person or the dog to their furthest hand, boot or nose, and a little over
+const APART = 52; // and between the two of them
 
 export function createLife(beach: Beach) {
   let drawn: { d: number; s: number; way: number }[] = []; // where a visitor has dragged a finger through the sand
@@ -26,7 +28,7 @@ export function createLife(beach: Beach) {
     if (x < 0 || y < 0 || x >= cols || y >= rows || beach.wetAt(j)) return;
     beach.ink(j, g(c), tone, c === ' ' ? 0 : a);
   }
-  /** A little picture centred on a place; dots are see-through and spaces clear the sand. */
+  /** A little picture centred on a place, right in among the grains; backticks are see-through. */
   function stamp(d: number, s: number, picture: string[], tones: RGB[], a = 1) {
     const h = picture.length, w = picture[0].length;
     picture.forEach((line, y) => [...line].forEach((c, x) => { if (c !== '`') mark(d, s, c, tones[(x + y) % tones.length], a, x - (w >> 1), y - (h >> 1)); }));
@@ -67,29 +69,42 @@ export function createLife(beach: Beach) {
   function showTreasures(t: number) {
     for (const { d, s, kind } of treasures(Math.floor((t - HIGH_AT) / SECONDS), ...beach.shore)) {
       const [picture, tones] = TREASURE[kind], glass = kind > 2;
-      oval(d, s, 1, 0, 17, 17, ' ', HUE.shade);
       stamp(d, s, picture, tones, glass ? 0.8 + 0.2 * Math.sin(t * 1.7 + s) : 0.95);
     }
   }
 
   // ---- the walk --------------------------------------------------------------------------------
+  /** The furthest the water comes along the whole width of someone standing at s. */
+  function front(t: number, s: number) {
+    let top = -Infinity;
+    for (let e = -CLEAR; e <= CLEAR; e += 8) top = Math.max(top, beach.waterline(t, s + e));
+    return top;
+  }
   /** Where the walkers go: along the firm sand, stepping up out of the way before a wave arrives. */
   function firm(t: number, s: number, base: number, room: number) {
     let sum = 0;
-    for (let k = -1; k < 5; k++) sum += Math.max(base, beach.waterline(t + k * 0.6, s) + room);
-    return Math.max(sum / 6, beach.waterline(t, s) + 14, beach.waterline(t + 0.4, s) + 14);
+    for (let k = -1; k < 5; k++) sum += Math.max(base, front(t + k * 0.6, s) + room);
+    return Math.max(sum / 6, front(t, s) + CLEAR, front(t + 0.4, s) + CLEAR);
   }
   const long = () => beach.shore[1] - beach.shore[0] + 120; // from just out of sight to just out of sight
   const every = () => Math.ceil((long() / PACE + 38) / 2) * 2; // one walk at a time, and the beach empty for a while after
-  function walker(n: number, t: number) {
-    const way = n % 2 ? -1 : 1, s = way > 0 ? beach.shore[0] - 60 + PACE * (t - start(n)) : beach.shore[1] + 60 - PACE * (t - start(n));
-    return { way, s, d: firm(t, s, 640 + 26 * Math.sin(s / 90 + n) + 14 * Math.sin(s / 37), 42) };
-  }
   const start = (n: number) => 3 + n * every();
-  /** The dog keeps up in its own way: ahead, behind, and down to look at the water. */
+  const along = (n: number, t: number) => (n % 2 ? beach.shore[1] + 60 - PACE * (t - start(n)) : beach.shore[0] - 60 + PACE * (t - start(n)));
+  const lane = (n: number, s: number) => 640 + 26 * Math.sin(s / 90 + n) + 14 * Math.sin(s / 37);
+  /** The dog keeps up in its own way: ahead, behind, and down to look at the water, always on the sea side. */
   function dog(n: number, t: number) {
-    const p = walker(n, t), q = t - start(n), s = p.s + 46 * Math.sin(q * 0.62) + 16 * Math.sin(q * 1.7);
-    return { s, d: firm(t, s, p.d - 40 + 34 * Math.sin(q * 0.83 + 1), 18) };
+    const q = t - start(n), s = along(n, t) + 46 * Math.sin(q * 0.62) + 16 * Math.sin(q * 1.7);
+    return { s, d: firm(t, s, lane(n, s) - 74 + 22 * Math.sin(q * 0.83 + 1), 34) };
+  }
+  /** The person makes room for the dog when a wave drives it up the beach. */
+  function walker(n: number, t: number) {
+    const s = along(n, t), q = dog(n, t);
+    return { s, d: Math.max(firm(t, s, lane(n, s), 42), q.d + APART - 140 * smooth((Math.abs(q.s - s) - 40) / 60)) };
+  }
+  /** Whoever is out walking now. */
+  function walk(t: number) {
+    const n = Math.floor((t - 3) / every());
+    return n < 0 || t - start(n) > long() / PACE ? -1 : n;
   }
   function footprints(t: number) {
     const all = every(), last = Math.floor((t - 3) / all);
@@ -109,23 +124,26 @@ export function createLife(beach: Beach) {
           if (w < t && beach.sinceWet(q.d, q.s) > t - w) mark(q.d + (half ? 3.5 : -3.5), q.s, half ? '*' : ':', HUE.print, 0.8 * a);
         }
       }
-      if (t - t0 > end || t < t0) continue;
-      // seen from above, with the moon behind them: a hat, a coat with its arms swinging, and the dog
-      const p = walker(n, t), f = walker(n, t + 0.12), swing = Math.sin((t - t0) * TAU * PACE / STRIDE / 2), l = Math.hypot(f.d - p.d, f.s - p.s) || 1, ud = (f.d - p.d) / l, us = (f.s - p.s) / l;
-      oval(p.d, p.s, ud, us, 21, 27, ' ', HUE.shade);
-      for (const e of [-1, 1]) {
-        mark(p.d + 12 * e * swing * ud + 4 * e * us, p.s + 12 * e * swing * us - 4 * e * ud, '0', HUE.bill, 0.8); // boots
-        mark(p.d + 17 * e * us - 10 * e * swing * ud, p.s - 17 * e * ud - 10 * e * swing * us, 'o', HUE.pale, 0.7); // hands
-      }
-      oval(p.d, p.s, ud, us, 7, 15, '#', HUE.coat);
-      oval(p.d + 1.5 * ud, p.s + 1.5 * us, ud, us, 5.5, 5.5, '@', HUE.pale);
-      const q = dog(n, t), h = dog(n, t + 0.15), m = Math.hypot(h.d - q.d, h.s - q.s) || 1, vd = (h.d - q.d) / m, vs = (h.s - q.s) / m, wag = 6 * Math.sin(t * 17);
-      oval(q.d, q.s, vd, vs, 24, 13, ' ', HUE.shade);
-      mark(q.d - 17 * vd + wag * vs, q.s - 17 * vs - wag * vd, '~', HUE.dog, 0.8);
-      oval(q.d - 2 * vd, q.s - 2 * vs, vd, vs, 12, 5.5, '8', HUE.dog, 0.95);
-      mark(q.d + 14 * vd, q.s + 14 * vs, 'O', HUE.dog, 1.2);
-      mark(q.d + 19 * vd, q.s + 19 * vs, '*', HUE.bill, 0.8);
     }
+  }
+  /** Seen from above, with the moon behind them: a hat, a coat with its arms swinging, and the dog. */
+  function walkers(t: number) {
+    const n = walk(t);
+    if (n < 0) return;
+    const p = walker(n, t), f = walker(n, t + 0.12), swing = Math.sin((t - start(n)) * TAU * PACE / STRIDE / 2), l = Math.hypot(f.d - p.d, f.s - p.s) || 1, ud = (f.d - p.d) / l, us = (f.s - p.s) / l;
+    const q = dog(n, t), h = dog(n, t + 0.15), m = Math.hypot(h.d - q.d, h.s - q.s) || 1, vd = (h.d - q.d) / m, vs = (h.s - q.s) / m, wag = 6 * Math.sin(t * 17);
+    oval(p.d, p.s, ud, us, 21, 27, ' ', HUE.shade);
+    oval(q.d, q.s, vd, vs, 24, 13, ' ', HUE.shade);
+    for (const e of [-1, 1]) {
+      mark(p.d + 12 * e * swing * ud + 4 * e * us, p.s + 12 * e * swing * us - 4 * e * ud, '0', HUE.bill, 0.8); // boots
+      mark(p.d + 17 * e * us - 10 * e * swing * ud, p.s - 17 * e * ud - 10 * e * swing * us, 'o', HUE.pale, 0.7); // hands
+    }
+    oval(p.d, p.s, ud, us, 7, 15, '#', HUE.coat);
+    oval(p.d + 1.5 * ud, p.s + 1.5 * us, ud, us, 5.5, 5.5, '@', HUE.pale);
+    mark(q.d - 17 * vd + wag * vs, q.s - 17 * vs - wag * vd, '~', HUE.dog, 0.8);
+    oval(q.d - 2 * vd, q.s - 2 * vs, vd, vs, 12, 5.5, '8', HUE.dog, 0.95);
+    mark(q.d + 14 * vd, q.s + 14 * vs, 'O', HUE.dog, 1.2);
+    mark(q.d + 19 * vd, q.s + 19 * vs, '*', HUE.bill, 0.8);
   }
 
   // ---- the sandpipers --------------------------------------------------------------------------
@@ -142,15 +160,18 @@ export function createLife(beach: Beach) {
     return { s, d: Math.max(sum / 4 + gap, beach.waterline(t, s) + 14) };
   }
   function pipers(t: number) {
+    const n = walk(t), near = n < 0 ? [] : [walker(n, t), dog(n, t)];
     for (let i = 0; i < FLOCK; i++) {
-      const p = piper(i, t), was = piper(i, t - 0.22), dd = p.d - was.d, ds = p.s - was.s, l = Math.hypot(dd, ds), run = l > 2.2;
+      const p = piper(i, t), a = near.reduce((a, q) => Math.min(a, smooth((Math.hypot(p.d - q.d, p.s - q.s) - 42) / 22)), 1);
+      if (a < 0.05) continue; // it slips off as they come by, and is back once they have passed
+      const was = piper(i, t - 0.22), dd = p.d - was.d, ds = p.s - was.s, l = Math.hypot(dd, ds), run = l > 2.2;
       const face = run ? [dd / l, ds / l] : [-0.8, i % 2 ? 0.6 : -0.6]; // at rest they face the sea
       const peck = !run && Math.sin(t * 9 + i * 1.9) > 0.2 ? 4 : 0, [fd, fs] = face;
-      oval(p.d, p.s, fd, fs, 19, 12, ' ', HUE.shade);
-      for (const e of [-1, 1]) if (run) mark(p.d - 3 * fd + 7 * e * fs, p.s - 3 * fs - 7 * e * fd, Math.floor(t * 14 + i + e / 2) % 2 ? '\'' : ',', HUE.bill, 0.9); // legs, a blur
-      oval(p.d - 3 * fd, p.s - 3 * fs, fd, fs, 8.5, 4.6, '8', HUE.wing);
-      mark(p.d + 5.5 * fd, p.s + 5.5 * fs, '0', HUE.bird);
-      mark(p.d + (13 + peck) * fd, p.s + (13 + peck) * fs, slope(fd, fs), HUE.bill);
+      if (a > 0.5) oval(p.d, p.s, fd, fs, 19, 12, ' ', HUE.shade);
+      for (const e of [-1, 1]) if (run) mark(p.d - 3 * fd + 7 * e * fs, p.s - 3 * fs - 7 * e * fd, Math.floor(t * 14 + i + e / 2) % 2 ? '\'' : ',', HUE.bill, 0.9 * a); // legs, a blur
+      oval(p.d - 3 * fd, p.s - 3 * fs, fd, fs, 8.5, 4.6, '8', HUE.wing, a);
+      mark(p.d + 5.5 * fd, p.s + 5.5 * fs, '0', HUE.bird, a);
+      mark(p.d + (13 + peck) * fd, p.s + (13 + peck) * fs, slope(fd, fs), HUE.bill, a);
     }
   }
 
@@ -179,6 +200,7 @@ export function createLife(beach: Beach) {
       footprints(t);
       drawing(t);
       pipers(t);
+      walkers(t);
     },
   };
 }
