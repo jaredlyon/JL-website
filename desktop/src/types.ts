@@ -46,7 +46,7 @@ export const EGG_IDS: readonly EggId[] = ['konami', 'shutdown', 'context-menu', 
  *   'photos' | 'films' | 'defrag' | 'sysmon' | 'notepad' (accessories)
  *   'computer' | 'skills' | 'contact' | 'ie' | 'recycle' | 'terminal' | 'winamp' | 'minesweeper' | 'gallery'
  *   'display'      Display Properties
- *   'image:<name>' image viewer on /pictures/<name>
+ *   'image:<name>' image viewer on /recycle/<name>.png; the address leaves out .png, or Cloudflare would cache the page as a picture
  * A key passed to open() may end in '#<arg>' ('gallery#rose', 'photos#neowise', 'doc:work#mit-biomicro'): the part
  * before '#' names the window, and the arg goes to that window's show().
  */

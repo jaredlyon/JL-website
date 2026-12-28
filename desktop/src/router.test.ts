@@ -23,7 +23,7 @@ const mappings = [
   ['/gallery/rose', 'gallery#rose'], ['/photos', 'photos'], ['/photos/neowise', 'photos#neowise'],
   ['/films', 'films'], ['/films/short', 'films#short'], ['/ie/friends', 'ie#friends'], ['/ie/unknown', 'ie#unknown'],
   ['/defrag', 'defrag'], ['/sysmon', 'sysmon'], ['/notepad', 'notepad'],
-  ['/recycle/jared-website-2025.png', 'image:jared-website-2025.png'],
+  ['/recycle/jared-website-2025', 'image:jared-website-2025'],
 ] as const;
 
 describe('desktop routes', () => {

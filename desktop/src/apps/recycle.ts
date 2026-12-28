@@ -30,7 +30,7 @@ export const recycleApp: AppFactory = key => {
       let selected: typeof rows[number] | undefined;
       const open = (entry: typeof rows[number]) => {
         if (entry.joke) void messageBox({ title: entry.name, text: entry.joke });
-        else host.open(`image:${SITE}`);
+        else host.open('image:jared-website-2025');
       };
       const draw = () => {
         selected = undefined;

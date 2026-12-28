@@ -147,7 +147,7 @@ export function mountDesktopIcons(root: HTMLElement, wm: WindowManager, actions:
     const hadFocus = root.contains(document.activeElement);
     let restored = false;
     try { restored = localStorage.getItem('waffle.restored') === '1'; } catch { /* No saved restoration. */ }
-    shortcuts = restored ? [...baseShortcuts, { label: 'My 2025 Site', icon: 'website', key: 'image:jared-website-2025.png', home: ['br', 1, 0] }] : baseShortcuts;
+    shortcuts = restored ? [...baseShortcuts, { label: 'My 2025 Site', icon: 'website', key: 'image:jared-website-2025', home: ['br', 1, 0] }] : baseShortcuts;
     root.replaceChildren();
     buttons = shortcuts.map((shortcut, index) => {
       const button = document.createElement('button');

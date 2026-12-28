@@ -32,7 +32,7 @@ test('each article and album entry has exactly one named, described page', () =>
     description: expect.stringMatching(/^ML forecasting for California tule fog\. Built an hourly fog-forecasting pipeline/),
   });
   expect(byPath.get('/ie/friends')?.index).toBe(true);
-  expect(byPath.get('/recycle/jared-website-2025.png')?.index).toBe(false);
+  expect(byPath.get('/recycle/jared-website-2025')?.index).toBe(false);
 });
 
 test('descriptions and titles round-trip as plain text, and rendering escapes metadata', () => {

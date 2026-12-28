@@ -116,7 +116,7 @@ export function buildPages(contentHtml: string): Page[] {
     ...[
       ['/computer', 'My Computer', 'Inspect the computers in Jared Lyon’s home lab.'],
       ['/recycle', 'Recycle Bin', 'Open the Waffle 98 Recycle Bin.'],
-      ['/recycle/jared-website-2025.png', 'My 2025 Site', 'A screenshot of Jared Lyon’s previous website.'],
+      ['/recycle/jared-website-2025', 'My 2025 Site', 'A screenshot of Jared Lyon’s previous website.'],
       ['/terminal', 'Terminal', 'Open the terminal edition of Jared Lyon’s site.'],
       ['/display', 'Display Properties', 'Change the Waffle 98 wallpaper, color scheme or screen saver.'],
       ['/run', 'Run', 'Launch programs by name on the Waffle 98 desktop.'],
