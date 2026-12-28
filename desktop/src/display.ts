@@ -3,7 +3,7 @@ import { runScreensaver } from './screensaver';
 
 const schemes: Array<[SchemeId, string]> = [['standard', 'Waffle Standard'], ['high-contrast', 'High Contrast Black'], ['eggplant', 'Eggplant'], ['rainy-day', 'Rainy Day']];
 const backgrounds: Array<[BackgroundId, string]> = [['baker', 'Baker Beach'], ['teal', '(None)'], ['clouds', 'Clouds'], ['waffle', 'Waffle'], ['fog', 'Fog']];
-const savers: Array<[SaverId, string]> = [['off', '(None)'], ['pond', 'Koi Pond'], ['fireworks', 'Fireworks over the Bay'], ['currents', 'Currents']];
+const savers: Array<[SaverId, string]> = [['off', '(None)'], ['pond', 'Koi Pond'], ['fireworks', 'Fireworks over the Bay'], ['beach', 'Baker Beach'], ['currents', 'Currents']];
 const waits = [1, 2, 5, 10] as const;
 
 export function readDisplay(): DisplaySettings {

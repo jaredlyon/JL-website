@@ -120,6 +120,6 @@ export interface StripHandle { destroy(): void }
 export type SchemeId = 'standard' | 'high-contrast' | 'eggplant' | 'rainy-day';          // 'waffle.scheme'
 // 'waffle.wallpaper' replaced 'waffle.background' when Baker Beach became the default (every earlier visitor had stored 'teal').
 export type BackgroundId = 'baker' | 'teal' | 'clouds' | 'waffle' | 'fog';               // 'waffle.wallpaper'
-export type SaverId = 'pond' | 'fireworks' | 'currents' | 'off';
-export interface DisplaySettings { scheme: SchemeId; background: BackgroundId; saver: SaverId; saverMinutes: 1 | 2 | 5 | 10 } // 'waffle.saver' ('pond'|'fireworks'|'currents'|'off'; 'on' from before there was a choice), 'waffle.saverMinutes'
+export type SaverId = 'pond' | 'fireworks' | 'beach' | 'currents' | 'off';
+export interface DisplaySettings { scheme: SchemeId; background: BackgroundId; saver: SaverId; saverMinutes: 1 | 2 | 5 | 10 } // 'waffle.saver' ('pond'|'fireworks'|'beach'|'currents'|'off'; 'on' from before there was a choice), 'waffle.saverMinutes'
 export const DEFAULT_DISPLAY: DisplaySettings = { scheme: 'standard', background: 'baker', saver: 'pond', saverMinutes: 2 };

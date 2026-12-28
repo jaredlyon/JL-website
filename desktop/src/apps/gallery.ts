@@ -4,6 +4,7 @@ import { mountJellyfish } from '../jellyfish/jellyfish';
 import { mountSakura } from '../sakura/sakura';
 import { mountPond } from '../pond/pond';
 import { mountFireworks } from '../fireworks/fireworks';
+import { mountBeach } from '../beach/beach';
 import './media.css';
 
 interface Piece { title: string; credit?: string; hint?: string /* only when it moves */; mount(host: HTMLElement, still: boolean): { destroy(): void } }
@@ -17,6 +18,11 @@ const PIECES: Piece[] = [
   {
     title: 'Fireworks over the Bay',
     mount: (host, still) => mountFireworks(host, { still }),
+  },
+  {
+    title: 'Baker Beach',
+    hint: 'Drag to draw in the sand.',
+    mount: (host, still) => mountBeach(host, { still }),
   },
   {
     title: 'Jellyfish',

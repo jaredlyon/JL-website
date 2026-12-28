@@ -120,3 +120,7 @@
   .gallery-toolbar { gap: 6px; }
   .gallery-credit { font-size: 12px; }
 }
+.beach { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; isolation: isolate; }
+.beach canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.beach-open { cursor: crosshair; touch-action: none; }
+.beach-glow { pointer-events: none; filter: blur(4px); opacity: .85; mix-blend-mode: screen; }
