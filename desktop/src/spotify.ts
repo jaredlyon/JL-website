@@ -1,4 +1,5 @@
 export interface PlaybackUpdate {
+  uri: string;
   position: number;
   duration: number;
   paused: boolean;
@@ -7,7 +8,7 @@ export interface PlaybackUpdate {
 
 interface EmbedEvents {
   ready: unknown;
-  playback_update: { position: number; duration: number; isPaused: boolean; isBuffering: boolean };
+  playback_update: { position: number; duration: number; isPaused: boolean; isBuffering: boolean; playingURI: string };
 }
 
 interface EmbedController {
@@ -32,7 +33,7 @@ declare global {
 }
 
 const READY_TIMEOUT = 10_000;
-const trackUri = (id: string) => `spotify:track:${id}`;
+const playlistUri = (id: string) => `spotify:playlist:${id}`;
 let apiPromise: Promise<SpotifyApi> | undefined;
 
 function loadApi() {
@@ -75,6 +76,13 @@ function loadApi() {
   });
 }
 
+/** The player reports only the song's address, so its name comes from Spotify's public lookup. */
+export async function songTitle(uri: string): Promise<string> {
+  const response = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(uri)}`);
+  if (!response.ok) throw new Error(`Spotify lookup: ${response.status}`);
+  return (await response.json()).title;
+}
+
 export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: () => void, onError: () => void) {
   let controller: EmbedController | undefined;
   let onUpdate: ((update: PlaybackUpdate) => void) | undefined;
@@ -106,7 +114,7 @@ export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: ()
       if (closed) return;
       const initialId = id;
       expectReady();
-      api.createController(target, { uri: trackUri(initialId), width: '100%', height: 80 }, embed => {
+      api.createController(target, { uri: playlistUri(initialId), width: '100%', height: 352 }, embed => {
         if (closed || connecting !== attempt) { embed.destroy(); return; }
         connecting = undefined;
         controller = embed;
@@ -120,25 +128,26 @@ export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: ()
         });
         embed.addListener('playback_update', ({ data }) => {
           if (!closed && ready) onUpdate?.({
+            uri: data.playingURI,
             position: data.position / 1000,
             duration: data.duration / 1000,
             paused: data.isPaused,
             buffering: data.isBuffering,
           });
         });
-        if (id !== initialId) embed.loadUri(trackUri(id));
+        if (id !== initialId) embed.loadUri(playlistUri(id));
       });
     }).catch(() => { if (!closed) fail(); });
   };
   connect();
 
   return {
-    load(trackId: string) {
-      id = trackId;
+    load(playlistId: string) {
+      id = playlistId;
       pending = undefined;
       if (controller) {
         expectReady();
-        controller.loadUri(trackUri(id));
+        controller.loadUri(playlistUri(id));
       } else {
         connect();
       }
@@ -146,7 +155,8 @@ export function createSpotifyPlayer(target: HTMLElement, id: string, onReady: ()
     play() { start('play'); },
     pause() { pending = undefined; if (ready) controller?.pause(); },
     resume() { start('resume'); },
-    seek(seconds: number) { if (ready) controller?.seek(Math.floor(seconds)); },
+    // Spotify ignores a seek below one second, or skips to the next song.
+    seek(seconds: number) { if (ready) controller?.seek(Math.max(1, Math.floor(seconds))); },
     onUpdate(listener: (update: PlaybackUpdate) => void) { onUpdate = listener; },
     destroy() {
       closed = true;

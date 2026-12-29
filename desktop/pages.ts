@@ -109,7 +109,7 @@ export function buildPages(contentHtml: string): Page[] {
     page('/ie/friends', 'Friends of the Site', 'Friends of Jared Lyon’s site.'),
     page('/ie/construction', 'Under Construction', 'Recent changes to Jared Lyon’s site.'),
     page('/ie/about-this-site', 'About This Site', 'How Jared Lyon’s Waffle 98 desktop was built.'),
-    page('/winamp', 'Winamp', 'Play Jared Lyon’s playlist from Spotify in the Waffle 98 Winamp window.'),
+    page('/winamp', 'Winamp', 'Play Jared Lyon’s Spotify playlists in the Waffle 98 Winamp window.'),
     page('/minesweeper', 'Minesweeper', 'Play Minesweeper on Jared Lyon’s Waffle 98 desktop.'),
     page('/defrag', 'Disk Defragmenter', 'Watch a year of Jared Lyon’s GitHub contributions sort into date order.'),
     page('/sysmon', 'System Monitor', 'Live readings from waffle, one of Jared Lyon’s two DGX Sparks.'),

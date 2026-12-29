@@ -1,4 +1,5 @@
 import { HOME, type CommandSpec, type Ctx, type Line, type Program, type ProgramHost } from '../types';
+import { PLAYLISTS, playlistUrl } from '../playlists';
 import './eggs-programs.css';
 
 const text = (line: Line): string => typeof line === 'string' ? line : line.map((part) => part.text).join('');
@@ -273,93 +274,20 @@ function removal(ctx: Ctx): Program {
   });
 }
 
-const TRACKS = [
-  'Andras, Oscar Key Sung - What They Say.mp3',
-  'Intr0beatz - Fly Like Love.mp3',
-  'Jesse Bru - Psychedelic Brain Paint.mp3',
-  'Loure - Smooth Talk.mp3',
-  "Magic In Threes, Fouk - Beatin' Tha Breaks - Fouk Remix.mp3",
-  'Philip Budny - Eclipses.mp3',
-  'Rhode & Brown - St. Hippolyte.mp3',
-  'Sandboards - Nothing But A Freak.mp3',
-  'Tell - I Remember.mp3',
-].map((file) => {
-  const split = file.indexOf(' - ');
-  return { url: encodeURI('/' + file), artist: file.slice(0, split), title: file.slice(split + 3, -4) };
-});
-let audio: HTMLAudioElement | undefined;
-let trackIndex = 0;
-let musicSystem: Ctx['system'] | undefined;
-let playbackError = '';
-const musicListeners = new Set<() => void>();
-const musicUpdate = () => {
-  musicSystem?.setStatusNote(audio && !audio.paused ? `♪ ${TRACKS[trackIndex]!.title}` : null, 'music');
-  musicListeners.forEach((render) => render());
-};
-function player(): HTMLAudioElement {
-  if (!audio) {
-    audio = new Audio();
-    audio.preload = 'none';
-    for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange']) audio.addEventListener(event, musicUpdate);
-    audio.addEventListener('ended', () => { void playTrack(trackIndex + 1); });
-  }
-  return audio;
-}
-async function playTrack(index: number): Promise<void> {
-  const a = player();
-  playbackError = '';
-  const next = (index + TRACKS.length) % TRACKS.length;
-  if (!a.getAttribute('src') || next !== trackIndex) {
-    trackIndex = next;
-    a.src = TRACKS[trackIndex]!.url;
-  }
-  try { await a.play(); } catch { playbackError = 'music: playback blocked. Press play or select a track to try again.'; musicUpdate(); }
-}
-const time = (n: number): string => Number.isFinite(n) ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${Math.floor(n % 60).toString().padStart(2, '0')}` : '00:00';
 function music(ctx: Ctx): Program {
   return program('music', (root, host) => {
-    musicSystem = ctx.system;
-    const a = player();
     const { body, footer } = frame(root);
-    body.append(el('div', 'music'));
+    body.append(el('div', 'music'), el('div', 'My playlists. Each one opens on Spotify in a new tab.', 'egg-dim'));
     const list = el('div', '', 'egg-tracks');
-    const rows = TRACKS.map((track, i) => {
-      const row = button(`${i + 1}. ${track.title} — ${track.artist}`, () => { void playTrack(i); });
-      list.append(row);
-      return row;
-    });
+    const open = (id: string) => ctx.system.openUrl(playlistUrl(id));
+    list.append(...PLAYLISTS.map(({ id, name }, i) => button(`${i + 1}. ${name}`, () => open(id))));
     body.append(list);
-    const now = el('div');
-    const error = el('div', '', 'egg-dim');
-    body.append(now, error);
-    const render = () => {
-      now.textContent = `${a.paused ? 'paused' : '►'} ${TRACKS[trackIndex]!.title}  ${time(a.currentTime)} / ${time(a.duration)}  vol ${Math.round(a.volume * 100)}%`;
-      error.textContent = playbackError;
-      rows.forEach((row, i) => { row.classList.toggle('egg-reverse', i === trackIndex); row.setAttribute('aria-pressed', String(i === trackIndex && !a.paused)); });
-    };
-    const failed = () => { error.textContent = 'music: could not play this track. Select a track or press play to try again.'; };
-    a.addEventListener('error', failed);
-    musicListeners.add(render);
-    render();
-    if (!a.getAttribute('src')) void playTrack(trackIndex);
-    const toggle = () => { if (a.paused) void playTrack(trackIndex); else a.pause(); };
-    const volume = (delta: number) => { a.volume = Math.min(1, Math.max(0, a.volume + delta)); };
-    footer.append(
-      button('[space] play/pause', toggle),
-      button('[n] next', () => { void playTrack(trackIndex + 1); }),
-      button('[p] prev', () => { void playTrack(trackIndex - 1); }),
-      button('[-] volume', () => volume(-.1)),
-      button('[+] volume', () => volume(.1)),
-      button('[q] quit', () => host.exit()),
-    );
-    return {
-      key(e) {
-        if (e.key === 'Tab' || e.key === 'Enter') return;
-        const action = ({ ' ': toggle, n: () => { void playTrack(trackIndex + 1); }, p: () => { void playTrack(trackIndex - 1); }, '-': () => volume(-.1), '+': () => volume(.1), '=': () => volume(.1), q: () => host.exit(), Escape: () => host.exit() })[e.key];
-        if (action) { e.preventDefault(); action(); }
-      },
-      cleanup() { musicListeners.delete(render); a.removeEventListener('error', failed); },
-    };
+    footer.append(el('span', `[1-${PLAYLISTS.length}] open`), button('[q] quit', () => host.exit()));
+    return { key(e) {
+      const playlist = PLAYLISTS[Number(e.key) - 1];
+      if (playlist) { e.preventDefault(); open(playlist.id); }
+      else if (e.key === 'q' || e.key === 'Escape') { e.preventDefault(); host.exit(); }
+    } };
   });
 }
 

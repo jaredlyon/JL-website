@@ -29,7 +29,7 @@ const pages = new Map([
       <h2>What changed lately</h2>
       <ul>
         <li>Installed <a href="/photos">Photos</a>, <a href="/films">Media Player</a>, <a href="/defrag">Disk Defragmenter</a>, <a href="/sysmon">System Monitor</a> and <a href="/notepad">Notepad</a>.</li>
-        <li>Winamp now plays through Spotify.</li>
+        <li><a href="/winamp">Winamp</a> now plays eight of my Spotify playlists.</li>
         <li>Outlook Express can really send mail.</li>
         <li>Added Rose, Baker Beach and Fireworks over the Bay to the <a href="/gallery">ASCII Art Gallery</a>.</li>
         <li>Gave the koi pond ripples, feeding, seasons and names for the fish.</li>

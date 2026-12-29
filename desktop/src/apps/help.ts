@@ -20,7 +20,7 @@ const topics = [
   },
   {
     title: 'Winamp',
-    text: '<p>Winamp plays one of Jared’s playlists through Spotify’s own player, which sits under the list. If you are not signed in to Spotify, you hear short previews.</p><p>If nothing starts, press Play on the Spotify bar once. Your browser may ask for that first click. Closing Winamp stops the music; minimizing it does not.</p>',
+    text: '<p>Winamp plays eight of Jared’s playlists through Spotify’s own player, which lists the songs. Double-click a playlist to play it, or tap it on a phone. To skip to another song, pick it in the Spotify player. If you are not signed in to Spotify, you hear short previews.</p><p>If nothing starts, press Play in the Spotify player once. Your browser may ask for that first click. Closing Winamp stops the music; minimizing it does not.</p>',
   },
   {
     title: 'System tools',

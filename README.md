@@ -15,7 +15,7 @@ I'm Jared Lyon, an ML/AI engineer. The resume is [one click away](https://jareda
 | [ASCII Art Gallery](https://jaredalyon.dev/gallery) | Seven animated pieces drawn with text characters |
 | [Photos](https://jaredalyon.dev/photos) | A contact sheet of my film and digital photos |
 | [Media Player](https://jaredalyon.dev/films) | Short films I worked on, with my role on each |
-| [Winamp](https://jaredalyon.dev/winamp) | My playlist, played through Spotify's embedded player |
+| [Winamp](https://jaredalyon.dev/winamp) | Eight of my playlists, played through Spotify's embedded player |
 | [Minesweeper](https://jaredalyon.dev/minesweeper) | Three levels, chording and best times |
 | [Disk Defragmenter](https://jaredalyon.dev/defrag) | A year of my GitHub contributions, sorted block by block |
 | [System Monitor](https://jaredalyon.dev/sysmon) | Live readings from the DGX Spark in my home lab |
@@ -83,7 +83,7 @@ The site began as a terminal, and it still runs at [terminal.jaredalyon.dev](htt
 index.html, src/     the terminal, and all written content
 desktop/src/         the desktop: window manager, shell, programs, art
 desktop/src/apps/    one file per program
-desktop/src/data/    photos, films, playlist, contributions
+desktop/src/data/    photos, films, contributions
 feed/                the live feed: publisher and Worker
 functions/, server/  byte ranges for the site's audio
 tools/               scripts that draw the wallpapers and refresh data
